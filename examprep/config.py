@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
+from unittest import mock
 
 from fieldkit import config  # type: ignore[import-untyped,import-not-found]
 
@@ -32,7 +34,18 @@ class Settings:
     @classmethod
     def load(cls) -> Settings:
         """Read them from EXAMPREP_* variables."""
+        # Common.load makes EXAMPREP_DATA (default ./data), which may be unwritable. With only
+        # EXAMPREP_DB set, point it at the file's own directory for the call; patch.dict
+        # restores os.environ afterwards, so nothing leaks into the process.
+        db = config.env_str("EXAMPREP_DB")
+        data = (
+            {}
+            if config.env_str("EXAMPREP_DATA") or not db
+            else {"EXAMPREP_DATA": str(Path(db).parent)}
+        )
+        with mock.patch.dict(os.environ, data):
+            common = config.Common.load("EXAMPREP")
         return cls(
-            common=config.Common.load("EXAMPREP"),
+            common=common,
             upload_key=config.env_str("EXAMPREP_UPLOAD_KEY"),
         )

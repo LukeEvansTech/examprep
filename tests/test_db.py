@@ -7,6 +7,7 @@ Nothing else: no table, column, index or journal setting differs. ``TS_SCHEMA`` 
 ``openDb`` in ``server/db.ts`` (its own PRAGMAs included) and ``TS_ALTER`` is its ``email`` step.
 """
 
+import os
 import sqlite3
 from pathlib import Path
 
@@ -256,3 +257,21 @@ def test_db_path_with_only_data_dir(tmp_path: Path, monkeypatch):
     s = config.Settings.load()
     assert s.db_path == tmp_path / "d" / "examprep.db"
     assert s.db_path != ts_db_path({})
+
+
+def test_load_with_db_set_makes_no_data_dir(tmp_path: Path, monkeypatch):
+    cwd = tmp_path / "app"
+    cwd.mkdir()
+    vol = tmp_path / "vol"
+    vol.mkdir()
+    monkeypatch.chdir(cwd)
+    monkeypatch.setenv("EXAMPREP_DB", str(vol / "examprep.db"))
+    monkeypatch.delenv("EXAMPREP_DATA", raising=False)
+    cwd.chmod(0o500)  # the image's /app: not writable
+    try:
+        s = config.Settings.load()
+    finally:
+        cwd.chmod(0o700)
+    assert s.db_path == vol / "examprep.db"
+    assert not (cwd / "data").exists()
+    assert "EXAMPREP_DATA" not in os.environ
