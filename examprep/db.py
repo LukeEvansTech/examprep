@@ -5,12 +5,13 @@ opens as is. ``DB`` adds only the ``kv`` table; nothing is renamed or dropped, w
 image able to open the file. The two PRAGMAs of ``db.ts`` are set by ``DB.tx`` on every connection.
 """
 
+# pylint: disable=duplicate-code  # the test file holds the original DDL on purpose
 from __future__ import annotations
 
 import sqlite3
 from pathlib import Path
 
-from fieldkit.db import DB, add_column
+from fieldkit.db import DB, add_column  # type: ignore[import-untyped,import-not-found]
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
@@ -119,8 +120,10 @@ CREATE TABLE IF NOT EXISTS reviews (
 
 
 def migrate(c: sqlite3.Connection) -> None:
+    """Columns added after the first release."""
     add_column(c, "users", "email", "TEXT")  # db.ts adds it the same way
 
 
 def open_db(path: Path | str) -> DB:
+    """Open (or create) the file with the live schema."""
     return DB(path, SCHEMA, migrate)

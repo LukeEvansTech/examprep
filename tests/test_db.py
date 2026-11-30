@@ -1,4 +1,5 @@
-# pylint: disable=redefined-outer-name
+# pylint: disable=redefined-outer-name,missing-function-docstring,duplicate-code,line-too-long
+# (pytest fixtures; test names are the docs; the original DDL is copied on purpose)
 """The Python code opens the file the TypeScript app wrote and changes only what is listed here.
 
 Listed change: the ``kv`` table (and its automatic primary-key index) that fieldkit's DB adds.
@@ -134,13 +135,18 @@ def ts_open(path: Path) -> None:
 def snapshot(path: Path) -> dict:
     """Everything a reader of the file could tell apart: DDL text, columns, indexes, FKs, journal."""
     c = sqlite3.connect(path)
-    master = {r[1]: r for r in c.execute("SELECT type, name, tbl_name, sql FROM sqlite_master")}
+    master = {
+        r[1]: r
+        for r in c.execute("SELECT type, name, tbl_name, sql FROM sqlite_master")
+    }
     tables = [n for n, r in master.items() if r[0] == "table"]
     out = {
         "master": master,
         "columns": {t: c.execute(f"PRAGMA table_info({t})").fetchall() for t in tables},
         "indexes": {t: c.execute(f"PRAGMA index_list({t})").fetchall() for t in tables},
-        "fks": {t: c.execute(f"PRAGMA foreign_key_list({t})").fetchall() for t in tables},
+        "fks": {
+            t: c.execute(f"PRAGMA foreign_key_list({t})").fetchall() for t in tables
+        },
         "journal_mode": c.execute("PRAGMA journal_mode").fetchone()[0],
     }
     c.close()
@@ -149,7 +155,9 @@ def snapshot(path: Path) -> dict:
 
 def without_added(s: dict) -> dict:
     return {
-        k: ({n: v for n, v in x.items() if n not in ADDED} if isinstance(x, dict) else x)
+        k: (
+            {n: v for n, v in x.items() if n not in ADDED} if isinstance(x, dict) else x
+        )
         for k, x in s.items()
     }
 
@@ -161,7 +169,9 @@ def ts_file(tmp_path: Path) -> Path:
     c = sqlite3.connect(p)
     c.execute("INSERT INTO exams VALUES ('AZ-104', '{}', '2026-01-01')")
     c.execute("INSERT INTO questions VALUES ('q1', 'AZ-104', 1, '{}', 0)")
-    c.execute("INSERT INTO answers VALUES ('s:q1', 1, 'q1', 'AZ-104', 'study', '[]', 1, 't')")
+    c.execute(
+        "INSERT INTO answers VALUES ('s:q1', 1, 'q1', 'AZ-104', 'study', '[]', 1, 't')"
+    )
     c.execute("UPDATE users SET email = 'me@example.com' WHERE id = 1")
     c.commit()
     c.close()
@@ -170,7 +180,9 @@ def ts_file(tmp_path: Path) -> Path:
 
 def test_opening_changes_nothing_but_kv(ts_file: Path):
     before = snapshot(ts_file)
-    assert before["journal_mode"] == "wal"  # the TypeScript app already runs the file in WAL
+    assert (
+        before["journal_mode"] == "wal"
+    )  # the TypeScript app already runs the file in WAL
     db.open_db(ts_file)
     after = snapshot(ts_file)
     assert set(after["master"]) - set(before["master"]) == ADDED
@@ -189,7 +201,9 @@ def test_rows_survive(ts_file: Path):
     d = db.open_db(ts_file)
     assert d.one("SELECT email FROM users WHERE id = 1")["email"] == "me@example.com"
     assert d.one("SELECT count(*) AS n FROM answers")["n"] == 1
-    assert d.one("SELECT count(*) AS n FROM users")["n"] == 1  # the seed row is not doubled
+    assert (
+        d.one("SELECT count(*) AS n FROM users")["n"] == 1
+    )  # the seed row is not doubled
 
 
 def test_fresh_python_file_matches_fresh_typescript_file(tmp_path: Path):
