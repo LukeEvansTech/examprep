@@ -224,9 +224,35 @@ def test_old_image_can_still_open_the_file(ts_file: Path):
     assert snapshot(ts_file) == before
 
 
-def test_settings_read_the_same_file(tmp_path: Path, monkeypatch):
-    monkeypatch.setenv("EXAMPREP_DATA", str(tmp_path))
+def ts_db_path(env: dict) -> Path:
+    """server/main.ts: process.env.EXAMPREP_DB ?? "./data/examprep.db"."""
+    return Path(env.get("EXAMPREP_DB", "./data/examprep.db"))
+
+
+def test_db_path_prefers_examprep_db(tmp_path: Path, monkeypatch):
+    # The image sets EXAMPREP_DB=/data/examprep.db; the cluster manifest does not override it.
+    target = tmp_path / "vol" / "examprep.db"
+    monkeypatch.setenv("EXAMPREP_DB", str(target))
+    monkeypatch.setenv("EXAMPREP_DATA", str(tmp_path / "other"))
     monkeypatch.setenv("EXAMPREP_UPLOAD_KEY", "k")
     s = config.Settings.load()
-    assert s.common.db_path == tmp_path / "examprep.db"
+    assert s.db_path == ts_db_path({"EXAMPREP_DB": str(target)}) == target
     assert s.upload_key == "k"
+
+
+def test_db_path_with_neither_is_the_typescript_default(tmp_path: Path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("EXAMPREP_DB", raising=False)
+    monkeypatch.delenv("EXAMPREP_DATA", raising=False)
+    assert config.Settings.load().db_path == ts_db_path({}) == Path("data/examprep.db")
+
+
+def test_db_path_with_only_data_dir(tmp_path: Path, monkeypatch):
+    # The TypeScript ignores EXAMPREP_DATA (it would use ./data/examprep.db); Python honours it.
+    # No deployment sets it without EXAMPREP_DB, so this is the one listed difference.
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("EXAMPREP_DB", raising=False)
+    monkeypatch.setenv("EXAMPREP_DATA", str(tmp_path / "d"))
+    s = config.Settings.load()
+    assert s.db_path == tmp_path / "d" / "examprep.db"
+    assert s.db_path != ts_db_path({})
