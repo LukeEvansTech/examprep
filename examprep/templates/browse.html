@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Questions in {{ exam | upper }} · Examprep{% endblock %}
+{% block main %}
+<p><a href="/x/{{ exam }}">&larr; {{ exam | upper }}</a></p>
+<h1>Questions</h1>
+<p class="muted">{{ title }} &middot; <span class="num">{{ rows | length }}</span> of <span class="num">{{ total }}</span> shown</p>
+<form class="filters" method="get" action="/x/{{ exam }}/browse">
+  <input type="hidden" name="filter" value="{{ f.filter }}">
+  <label class="grow"><span class="visually-hidden">Search</span>
+    <input class="input" type="search" name="q" value="{{ f.q }}" placeholder="Search text, or #number"></label>
+  <button class="btn" type="submit">Search</button>
+</form>
+<nav class="chips" aria-label="Filter">
+  {% for k in filters %}<a class="chip" href="/x/{{ exam }}/browse?filter={{ k }}{% if f.q %}&amp;q={{ f.q | urlencode }}{% endif %}" {% if k == f.filter %}aria-current="true"{% endif %}>{{ k }}</a>{% endfor %}
+</nav>
+<div class="panel">
+{% if not total %}
+  <div class="state"><p class="muted">This exam has no questions yet. Upload its bank with the importer.</p></div>
+{% elif not rows %}
+  <div class="state"><p class="muted">No question matches. <a href="/x/{{ exam }}/browse">Clear the search and filter</a>.</p></div>
+{% else %}
+  <table class="q-list">
+    <thead><tr><th>#</th><th>Last try</th><th>Question</th><th>Marks</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td><a href="/x/{{ exam }}/q/{{ r.id | urlencode }}"><span class="num">Q{{ r.number }}</span></a></td>
+        <td data-label="Last try">{% if r.dot == 'ok' %}<span class="badge ok">Right</span>{% elif r.dot == 'bad' %}<span class="badge bad">Wrong</span>{% else %}<span class="muted">Unseen</span>{% endif %}</td>
+        <td data-label="Question">{{ r.text }}</td>
+        <td data-label="Marks">
+          {% if r.flagged %}<span class="badge">Flagged</span> {% endif %}
+          {% if r.noted %}<span class="badge">Note</span> {% endif %}
+          {% if r.disputed %}<span class="badge warn">Disputed</span> {% endif %}
+          {% if r.needsReview %}<span class="badge warn">Needs review</span>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+{% endif %}
+</div>
+{% endblock %}
