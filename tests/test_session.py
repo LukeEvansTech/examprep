@@ -752,5 +752,6 @@ def test_the_countdown_script_is_served_and_is_plain(tmp_path):
     w = World(tmp_path / "js.db")
     r = w.client.get("/static/countdown.js")
     assert r.status_code == 200 and "performance.now()" in r.text
-    assert "Date" not in r.text  # the device clock plays no part
+    assert "new Date" not in r.text  # no absolute device time, only time passed
+    assert "Date.now() - startedWall" in r.text  # sleep does not stall the clock
     assert "http" not in r.text  # no library or CDN
