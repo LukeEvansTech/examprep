@@ -2,6 +2,8 @@
 // tests/oracle.json, which tests/test_oracle.py asserts the Python port reproduces exactly.
 //   TZ=Europe/London LC_ALL=en_US.UTF-8 node tests/py/gen-oracle.mjs
 // Needs the TypeScript dependencies installed (ts-fsrs is imported by logic.ts).
+// Without --full it writes a deterministic sample under 1 MB: every hand-picked case plus a
+// seeded random subset of each area. With --full it writes the whole battery (about 8 MB).
 import { writeFileSync } from "node:fs";
 import { resolve } from "../../shared/resolve.ts";
 import * as L from "../../web/src/logic.ts";
@@ -15,11 +17,14 @@ const pickOf = (xs) => xs[ri(xs.length)];
 const LETTERS = ["A", "B", "C", "D", "E", "F", "é", "Z", "a", "😀", "～", "\ud83d", "́"];
 const word = (n) => Array.from({ length: 1 + ri(n) }, () => pickOf(LETTERS)).join("");
 const TOPICS = ["Topic 1", "topic 1", "Topic 10", "Topic 2", "Éclair", "eclair", "Eclair", "zebra", "Zebra", "_x", "-x", "a b", "ab", "a-b", "a_b", "1", "10", "2", "Ä", "Z", "ä", "ß", "ss", "ñ", "n", "o", "😀", "", " ", "Topic  1", "A", "a", "B", "b", "éclair", "éclair", "Alpha (1)", "Alpha 1", "alpha", "Beta", "beta ", "Design identity", "Manage resources", "Plan & design", "Plan and design", "Q&A"];
+const full = process.argv.includes("--full");
 const cases = {};
-const add = (area, input, output) => (cases[area] ??= []).push({ in: input, out: output });
+let hand = true; // false while a loop of generated cases runs
+const add = (area, input, output) => (cases[area] ??= []).push({ in: input, out: output, ...(hand ? { hand: true } : {}) });
 const out = (x) => JSON.parse(JSON.stringify(x === undefined ? null : x));
 
 // ---- resolve ----
+hand = true;
 const mkQ = (over = {}) => ({ id: "1", number: 1, topic: "", kind: "single", stemHtml: "", images: [], choices: [], pick: 1, suggested: "D", suggestedImage: null, votes: [], discussionId: null, ...over });
 const mkE = (over = {}) => ({ id: "1", explanation: "", docsAnswer: "D", docsVerdict: "agrees", sources: [], review: "unreviewed", ...over });
 const verdicts = ["agrees", "disagrees", "unclear"];
@@ -33,6 +38,7 @@ resolveCase(mkQ(), mkE({ docsAnswer: "CA", docsVerdict: "disagrees" }));
 resolveCase(mkQ());
 resolveCase(mkQ({ kind: "hotspot", suggested: null }), mkE({ docsAnswer: null, docsVerdict: "disagrees", interactive: { type: "hotspot", items: [{ label: "1", options: ["x", "y"], answer: "x", docsAnswer: "y" }, { label: "2", options: ["a", "b"], answer: "a" }] } }));
 for (let n = 0; n < 500; n++) {
+  hand = false;
   const nv = ri(4);
   const votes = Array.from({ length: nv }, () => ({ answer: word(3), percent: pickOf([0, 33.3, 50, 69.99, 70, 70.01, 100, ri(101)]), votes: ri(5) }));
   const q = mkQ({ votes, suggested: pickOf([null, "", word(3)]) });
@@ -47,6 +53,7 @@ for (let n = 0; n < 500; n++) {
 }
 
 // ---- grading ----
+hand = true;
 const mkBq = (id, topic, over = {}) => ({ ...mkQ({ id, number: Number(id) || 0, topic }), enrichment: null, resolved: { answer: "A", items: null, basis: "suggested", disputed: false }, ...over });
 const emptyState = () => ({ session: null, results: [], answers: [], srs: [], overrides: [], notes: [], flags: [], reviews: [], ourVotes: {} });
 const interactiveEnr = (review) => ({ id: "x", explanation: "", docsAnswer: null, docsVerdict: "agrees", sources: [], review, interactive: { type: "hotspot", items: [{ label: "x", options: ["a", "b"], answer: "a" }] } });
@@ -74,6 +81,7 @@ const randState = (qs) => {
 };
 add("grading", { fn: "togglePick", q: mkBq("1", "t"), given: "A", letter: "C" }, L.togglePick(mkBq("1", "t"), "A", "C"));
 for (let n = 0; n < 600; n++) {
+  hand = false;
   const q = randBq(String(n % 7));
   const s = randState([q]);
   const given = word(4);
@@ -87,6 +95,7 @@ for (let n = 0; n < 600; n++) {
 }
 
 // ---- pick, stats, topic stats ----
+hand = true;
 const FAR_PAST = "2000-01-01T00:00:00.000Z";
 const FAR_FUTURE = "2999-01-01T00:00:00.000Z";
 const ats = ["2026-10-08T01:00:00Z", "2026-10-08T02:00:00Z", "2026-10-08T01:00:00.000Z", "2026-10-08T01:00:00.001Z", "～", "😀", "", "2026-10-08", "z"];
@@ -100,6 +109,7 @@ const randBank = () => {
   return { qs, s };
 };
 for (let n = 0; n < 300; n++) {
+  hand = false;
   const { qs, s } = randBank();
   add("stats", { qs, s }, { stats: L.stats(qs, s), topics: L.topicStats(qs, s), last: [...L.lastAnswers(s)].map(([k, v]) => [k, v.id]) });
   for (const mode of ["exam", "study", "weak", "srs"]) {
@@ -110,6 +120,7 @@ for (let n = 0; n < 300; n++) {
   }
 }
 // the cases of logic.test.ts, verbatim
+hand = true;
 {
   const qs = [mkBq("1", "T1"), mkBq("2", "T1"), mkBq("3", "T2")];
   const s = emptyState();
@@ -119,13 +130,16 @@ for (let n = 0; n < 300; n++) {
 }
 
 // ---- topic order (localeCompare) ----
+hand = true;
 for (let n = 0; n < 60; n++) {
+  hand = false;
   const topics = Array.from({ length: 2 + ri(8) }, () => pickOf(TOPICS));
   const qs = topics.map((t, i) => mkBq(String(i + 1), t));
   add("topics", { qs, s: emptyState() }, L.topicStats(qs, emptyState()).map((t) => t.topic));
 }
 
 // ---- dueIds against a fixed clock, in a zone with daylight saving ----
+hand = true;
 const NOWS = ["2026-10-08T12:00:00.000Z", "2026-03-29T01:30:00.000Z", "2026-10-25T00:30:00.000Z", "2026-10-25T01:30:00.000Z", "2026-06-15T23:30:00.000Z"];
 const DUES = ["2026-10-08T12:00:00.000Z", "2026-10-08T12:00:00.001Z", "2026-10-08T11:59:59.999Z", "2026-10-08T12:00:00Z", "2026-10-08T12:00:00.0009Z", "2026-10-08T12:00:00.1Z", "2026-10-08", "2026-10-08T00:00", "2026-10-08T13:00:00", "2026-10-08T13:00", "2026-10-08 13:00:00", "2026-10-08T14:00:00+02:00", "2026-10-08T14:00:00+0200", "2026-10-08T05:00:00-07:00", "2026-03-29T01:30:00", "2026-03-29T00:30:00", "2026-03-29T02:30:00", "2026-10-25T01:30:00", "2026-10-25T00:30:00", "2026-10-25T00:30:00Z", "2026-06-16T00:30:00", "2026-02-30T00:00:00Z", "2026-13-01", "not a date", "", "2026-10-08T24:00:00Z", "2026-10-08T12:00:60Z", "+002026-10-08T12:00:00Z", "2026-10-08T12:00:00.123456Z", "2026-10-08T12", "2026-10-08T12:00:00z", "2026-10-08T12:00:00 Z"];
 for (const now of NOWS) {
@@ -135,24 +149,42 @@ for (const now of NOWS) {
 }
 
 // ---- reconcile ----
+hand = true;
 for (let n = 0; n < 300; n++) {
+  hand = false;
   const ids = Array.from({ length: ri(7) }, (_, i) => pickOf(["a", "b", "c", "d", "e", "f", "g", "😀", "a"]) + (rnd() < 0.8 ? i : ""));
   const bank = { questions: ids.filter(() => rnd() < 0.6).map((id) => ({ id })) };
   const s = { ids, index: pickOf([0, 1, 2, ri(ids.length + 1), ids.length, -1, ids.length + 2]), extra: "kept" };
   const r = L.reconcile(s, bank);
   add("reconcile", { s, bank }, { r, same: r === s });
 }
+hand = true;
 add("reconcile", { s: { ids: ["a", "b", "c"], index: 1 }, bank: { questions: [{ id: "b" }, { id: "c" }] } }, out({ r: L.reconcile({ ids: ["a", "b", "c"], index: 1 }, { questions: [{ id: "b" }, { id: "c" }] }), same: false }));
 
 // ---- md ----
+hand = true;
 const MD = ["", "  ", "plain", "a\n\nb", "a\nb", "- one\n- two", "* one\n* two", "• one\n• two", "1. one\n2) two", "1. one\n- two", "**bold** and *em* and `code`", "*a*b*", "**a**b**", "***x***", "* not em *", "a * b * c", "`a*b*c`", "[t](https://x.y/z?a=1&b=2)", "[t](http://x y)", "[t](ftp://x)", "[a](https://x)[b](https://y)", "<script>alert(\"x\")</script> & more", "1 < 2 > 0", "  nbsp  ", "﻿bom", " em space", "x\u001fy", "\x85next\x85", "line\r\nline two\r\n\r\nnext", "a\n\n\n\nb", "- a\n\n- b", "-  spaced", "- nbsp bullet", "-  x", "١. arabic digit", "1.x", "10. ten", "- **a** *b*\n- `c`", "😀 **😀** *😀*", "* x*", "*​x*", "*　x*", "*\x1cx*", "tab\there", "é *é*", "Ünïcode İ ß"];
+hand = true;
 for (const src of MD) add("md", { src }, md(src));
 for (let n = 0; n < 300; n++) {
+  hand = false;
   const parts = ["*", "**", "`", "[", "](", ")", "https://a.b", " ", "\n", "\n\n", "- ", "1. ", "x", "é", "😀", "<", "&", "\"", " ", " ", "﻿", "•", "_"];
   const src = Array.from({ length: 1 + ri(14) }, () => pickOf(parts)).join("");
   add("md", { src }, md(src));
 }
 
-const meta = { node: process.version, tz: process.env.TZ ?? null, locale: Intl.DateTimeFormat().resolvedOptions().locale, counts: Object.fromEntries(Object.entries(cases).map(([k, v]) => [k, v.length])) };
+// Sample: all hand-picked cases, then a seeded subset of the generated ones (full set unchanged).
+const QUOTA = { resolve: 60, grading: 200, stats: 24, pick: 60, topics: 20, reconcile: 60, md: 60 };
+if (!full) {
+  let sseed = 7;
+  const srnd = () => ((sseed = (Math.imul(sseed, 1664525) + 1013904223) >>> 0) / 2 ** 32);
+  for (const [area, list] of Object.entries(cases)) {
+    const rest = list.filter((c) => !c.hand);
+    for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(srnd() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+    const keep = new Set(rest.slice(0, QUOTA[area] ?? 0));
+    cases[area] = list.filter((c) => c.hand || keep.has(c));
+  }
+}
+const meta = { full, node: process.version, tz: process.env.TZ ?? null, locale: Intl.DateTimeFormat().resolvedOptions().locale, counts: Object.fromEntries(Object.entries(cases).map(([k, v]) => [k, v.length])) };
 writeFileSync(new URL("../oracle.json", import.meta.url), JSON.stringify({ meta, cases }));
 console.log(JSON.stringify(meta));

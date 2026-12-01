@@ -5,6 +5,15 @@ The file is written by ``tests/py/gen-oracle.mjs``, which runs the real TypeScri
 It holds inputs where JavaScript and Python differ: UTF-16 against code point order, emoji and
 lone surrogates, ``\\s`` and ``trim`` white space, ``localeCompare``, falsy ``[]``/``{}``, ISO
 dates read in local time across a daylight-saving change, and a half-open float count.
+
+The checked-in file is a deterministic sample (under 1 MB): every hand-picked case plus a seeded
+random subset of each area. To regenerate the sample or the whole battery (about 8 MB), run from
+a worktree with the TypeScript dependencies installed::
+
+    TZ=Europe/London LC_ALL=en_US.UTF-8 node tests/py/gen-oracle.mjs          # the sample
+    TZ=Europe/London LC_ALL=en_US.UTF-8 node tests/py/gen-oracle.mjs --full   # everything
+
+then run this module against it. Do not check the full file in.
 """
 
 import json
