@@ -8,3 +8,5 @@ data/
 .playwright-mcp/
 .syncthing.*
 *sync-conflict-*
+__pycache__/
+.pytest_cache/
