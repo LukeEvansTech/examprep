@@ -347,10 +347,13 @@ def mount(  # pylint: disable=too-many-locals,too-many-statements
         return await question_action(code, qid, f, request, change)
 
 
-def _player_view(ctx: play.Ctx, s: play.Session) -> dict[str, Any]:
+def _player_view(  # pylint: disable=too-many-locals
+    ctx: play.Ctx, s: play.Session
+) -> dict[str, Any]:
     qs = play.questions(ctx, s)
     q = qs[s["index"]] if qs else None
     exam = s["mode"] == "exam"
+    left_ms = play.remaining_ms(s, ctx.now) if exam else None
     answered = sum(1 for i in s["ids"] if s["given"].get(i))
     view: dict[str, Any] = {
         "sid": s["id"],
@@ -359,7 +362,8 @@ def _player_view(ctx: play.Ctx, s: play.Session) -> dict[str, Any]:
         "index": s["index"],
         "total": len(qs),
         "answered": answered,
-        "left": play.remaining(s, ctx.now) if exam else None,
+        "left_ms": left_ms,
+        "left": None if left_ms is None else play.clock_text(left_ms),
         "q": q,
         "grid": [
             {

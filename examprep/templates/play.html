@@ -1,5 +1,9 @@
 {% extends "base.html" %}
 {% block title %}{{ p.mode }} · {{ exam | upper }} · Examprep{% endblock %}
+{% block head %}{% if p.left_ms is not none %}
+  <noscript><meta http-equiv="refresh" content="{{ (p.left_ms // 1000) + 2 }};url=/x/{{ exam }}/play"></noscript>
+  <script src="/static/countdown.js?v={{ version }}" defer></script>
+{% endif %}{% endblock %}
 {% block main %}
 {% if not q %}
 <div class="panel"><div class="state"><p class="muted">No questions match.</p>
@@ -8,7 +12,7 @@
 <p class="bar-top"><a href="/x/{{ exam }}">&larr; Leave (progress is kept)</a>
   <span class="badge">{{ p.mode }}</span>
   <span class="num">{{ p.index + 1 }} / {{ p.total }}</span>
-  {% if p.left %}<span class="timer num" title="Time left when this page was drawn">{{ p.left }} left</span>{% endif %}</p>
+  {% if p.left %}<span class="timer num" data-left-ms="{{ p.left_ms }}" data-play-url="/x/{{ exam }}/play" title="Time left; the server's clock decides">{{ p.left }} left</span>{% endif %}</p>
 <h1><span class="num">Q{{ q.number }}</span> <span class="muted">{{ q.topic | topic }}</span></h1>
 
 <div class="panel"><div class="pad">

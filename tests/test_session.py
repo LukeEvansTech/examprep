@@ -718,3 +718,39 @@ def test_no_matches_after_an_expiry_keeps_the_expiry(tmp_path):
     )  # the exam ended, though the new session did not start
     assert w.db.one("SELECT total FROM results WHERE id = 'dl-1'") is not None
     assert len(answers(w, "dl-1")) == 1
+
+
+# --- the clock on the page ---
+
+
+def test_a_timed_exam_page_carries_the_clock_the_script_and_the_refresh(tmp_path):
+    w = exam_world(tmp_path, minutes=30)
+    w.at("2026-11-02T10:10:30Z")  # 19 min 30 s left by the server's clock
+    page = w.client.get(f"/x/{CODE}/play").text
+    assert (
+        'data-left-ms="1170000"' in page and f'data-play-url="/x/{CODE}/play"' in page
+    )
+    assert "19:30 left" in page
+    assert re.search(
+        r'<script src="/static/countdown\.js\?v=[^"]*" defer></script>', page
+    )
+    assert (
+        f'<noscript><meta http-equiv="refresh" content="1172;url=/x/{CODE}/play"></noscript>'
+        in page
+    )
+    assert "<script>" not in page  # no inline script
+
+
+def test_an_untimed_session_has_no_clock_script_or_refresh(tmp_path):
+    w = study_world(tmp_path)
+    page = w.client.get(f"/x/{CODE}/play").text
+    assert "data-left-ms" not in page and "countdown.js" not in page
+    assert "refresh" not in page and "<noscript" not in page
+
+
+def test_the_countdown_script_is_served_and_is_plain(tmp_path):
+    w = World(tmp_path / "js.db")
+    r = w.client.get("/static/countdown.js")
+    assert r.status_code == 200 and "performance.now()" in r.text
+    assert "Date" not in r.text  # the device clock plays no part
+    assert "http" not in r.text  # no library or CDN

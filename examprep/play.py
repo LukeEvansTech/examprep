@@ -311,13 +311,17 @@ def expire(ctx: Ctx, s: Session) -> Session | None:
     return None if done is None else save(then, done)
 
 
-def remaining(s: Session, now: datetime) -> str | None:
-    """Time left in an exam as ``m:ss``, or ``None`` with no deadline."""
+def remaining_ms(s: Session, now: datetime) -> int | None:
+    """Milliseconds left in an exam by the server's clock, or ``None`` with no deadline."""
     deadline = parse_date_ms(s.get("deadline") or "")
     if deadline is None:
         return None
-    left = max(0, int(deadline - now.timestamp() * 1000))
-    return f"{left // 60000}:{left % 60000 // 1000:02d}"
+    return max(0, int(deadline - now.timestamp() * 1000))
+
+
+def clock_text(left_ms: int) -> str:
+    """Time left as ``m:ss``, whole seconds rounded down (``static/countdown.js`` does the same)."""
+    return f"{left_ms // 60000}:{left_ms % 60000 // 1000:02d}"
 
 
 # --- flag, note, override: the question page's own actions ---
