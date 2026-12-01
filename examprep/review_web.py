@@ -37,6 +37,19 @@ def _row(qid: str, status: str, items: list[str] | None, at: str) -> dict[str, A
     return {"questionId": qid, "status": status, "items": items, "at": at}
 
 
+def _chosen(f: dict[str, str], items: list[dict[str, Any]]) -> list[str]:
+    """The bank's own option strings for the posted option numbers (a browser changes the line
+    breaks of text it posts, so text would not match). An absent or out-of-range number is 400.
+    """
+    out = []
+    for i, it in enumerate(items):
+        n = f.get(f"item-{i}", "")
+        if not (n.isascii() and n.isdigit() and int(n) < len(it["options"])):
+            raise HTTPException(400, "Each item needs one of its own options.")
+        out.append(it["options"][int(n)])
+    return out
+
+
 def _view(q: dict[str, Any], rev: str, choices: list[str]) -> dict[str, Any]:
     return {
         "q": q,
@@ -110,9 +123,7 @@ def mount(app: FastAPI, env: play_web.Env) -> None:
                     ctx.c, USER_ID, _row(qid, "unreviewed", None, ctx.at())
                 )
                 return f"/x/{code}/review"
-            items = [f.get(f"item-{i}", "") for i in range(len(inter["items"]))]
-            if any(v not in it["options"] for v, it in zip(items, inter["items"])):
-                raise HTTPException(400, "Each item needs one of its own options.")
+            items = _chosen(f, inter["items"])
             was = q["resolved"]["items"] or []
             changed = any(
                 v != (was[i] if i < len(was) else None) for i, v in enumerate(items)

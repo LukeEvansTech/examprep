@@ -18,6 +18,7 @@ Deviations from the TypeScript, each with its test below:
 import json
 import re
 from pathlib import Path
+from urllib.parse import urlencode
 
 import pytest
 from examprep import play, store
@@ -58,7 +59,13 @@ class ReviewWorld(World):
         return out
 
     def review(self, qid: str, picks: list[str], rev: str | None = None, **more):
-        data = {f"item-{i}": v for i, v in enumerate(picks)}
+        inter = (store.bank(self.db, CODE) or {"questions": []})["questions"]
+        inter = next(x for x in inter if x["id"] == qid)
+        opts = [i["options"] for i in inter["enrichment"]["interactive"]["items"]]
+        data = {  # the form posts the option's number, not its text
+            f"item-{i}": str(opts[i].index(v) if v in opts[i] else 99)
+            for i, v in enumerate(picks)
+        }
         data |= {"rev": self.rev(qid) if rev is None else rev, "action": "accept"}
         return self.post(f"/x/{CODE}/review/{qid}", **data, **more)
 
@@ -118,8 +125,8 @@ def test_the_queue_lists_what_waits_and_an_item_shows_its_choices(world):
     one = world.get(f"/x/{CODE}/review/111").text
     assert "docs differ from ExamTopics" in one and "ExamTopics</span>" in one
     assert re.findall(r'name="(item-[0-9])" value="([^"]+)" checked', one) == [
-        ("item-0", "Yes"),
-        ("item-1", "Off"),
+        ("item-0", "0"),
+        ("item-1", "1"),
     ]
     assert "Not right" in one and "formnovalidate" in one
     assert f'href="/x/{CODE}/review"' in world.get(f"/x/{CODE}").text
@@ -156,7 +163,7 @@ def test_a_review_of_a_transcription_that_changed_is_refused_and_shows_the_new_o
     before = world.tables()
     r = world.review("111", ["Yes", "Off"], rev=held)
     assert r.status_code == 409 and "nothing was saved" in r.text
-    assert 'value="Maybe"' in r.text  # the page is the current version
+    assert "> Maybe" in r.text  # the page is the current version
     assert world.tables() == before
     assert world.rev("111") != held
     ok = world.review(
@@ -297,3 +304,63 @@ def test_sw_js_removes_the_old_worker_and_is_not_cached_by_the_browser(world):
     assert not re.search(r"""addEventListener\(\s*["']fetch""", text)
     assert "examprep-v5" not in text  # the old worker's cache name is not reused
     assert text == (HERE.parent / "examprep" / "sw.js").read_text(encoding="utf-8")
+
+
+# --- a browser changes the line breaks of the text it posts ---
+
+
+def browser_post(w: ReviewWorld, path: str, **data):
+    """A form post with every LF in a value sent as CRLF, as a browser does."""
+    body = urlencode({k: v.replace("\n", "\r\n") for k, v in data.items()})
+    return w.client.post(
+        path,
+        content=body,
+        headers={"content-type": "application/x-www-form-urlencoded"},
+        follow_redirects=False,
+    )
+
+
+def test_a_multi_line_option_can_be_confirmed_and_is_stored_as_the_bank_has_it(world):
+    with world.db.tx() as c:
+        data = json.loads(
+            c.execute("SELECT data FROM questions WHERE id = '111'").fetchone()[0]
+        )
+        data["enrichment"]["interactive"]["items"][0]["options"] = ["Yes", "a\nb"]
+        c.execute("UPDATE questions SET data = ? WHERE id = '111'", (json.dumps(data),))
+    page = world.get(f"/x/{CODE}/review/111").text
+    assert 'value="1"' in page  # options are posted by number
+    form = {"rev": world.rev("111"), "action": "accept", "item-0": "1", "item-1": "1"}
+    assert browser_post(world, f"/x/{CODE}/review/111", **form).status_code == 303
+    assert json.loads(world.reviews()[-1]["items"]) == ["a\nb", "Off"]
+    assert json.loads(world.reviews()[-1]["items"]) == ["a\nb", "Off"]
+
+
+def test_an_out_of_range_option_number_is_refused_and_writes_nothing(world):
+    before = world.tables()
+    form = {"rev": world.rev("111"), "action": "accept", "item-0": "2", "item-1": "0"}
+    assert world.post(f"/x/{CODE}/review/111", **form).status_code == 400
+    assert (
+        world.post(f"/x/{CODE}/review/111", **{**form, "item-0": "-1"}).status_code
+        == 400
+    )
+    assert world.tables() == before
+
+
+def test_text_a_browser_posts_with_crlf_matches_the_banks_lf(world):
+    world.post(f"/x/{CODE}/start", start="study-number", confirmed="1", topic="x")
+    with world.db.tx() as c:
+        data = json.loads(
+            c.execute("SELECT data FROM questions WHERE id = '101'").fetchone()[0]
+        )
+        data["topic"] = "Alpha\nBeta"
+        c.execute("UPDATE questions SET data = ? WHERE id = '101'", (json.dumps(data),))
+    start = {"start": "study-number", "topic": "Alpha\nBeta", "confirmed": "1"}
+    start["expect"] = world.open_session_id()
+    assert browser_post(world, f"/x/{CODE}/start", **start).status_code == 303
+    assert json.loads(world.tables()["sessions"][0][2])["ids"] == ["101"]
+    note = browser_post(world, f"/x/{CODE}/q/101/note", text="one\ntwo")
+    assert note.status_code == 303
+    assert (
+        world.db.one("SELECT text FROM notes WHERE question_id = '101'")["text"]
+        == "one\ntwo"
+    )

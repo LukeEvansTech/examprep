@@ -14,7 +14,7 @@
   {% set at = loop.index0 %}
   <fieldset class="hs-item"><legend>{{ item.label }}{% if item.docsAnswer and item.docsAnswer != item.answer %} &middot; docs differ from ExamTopics{% endif %}</legend>
     <ul class="options">{% for o in item.options %}
-      <li><label><input type="radio" name="item-{{ at }}" value="{{ o }}" {% if o == picked[at] %}checked{% endif %}> {{ o }}
+      <li><label><input type="radio" name="item-{{ at }}" value="{{ loop.index0 }}" {% if o == picked[at] %}checked{% endif %}> {{ o }}
         {% if o == item.answer %}<span class="badge">ExamTopics</span>{% endif %}
         {% if o == item.docsAnswer %}<span class="badge ok">docs</span>{% endif %}</label></li>
     {% endfor %}</ul>

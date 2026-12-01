@@ -51,7 +51,9 @@ class Env:
 
 
 async def read_form(request: Request) -> dict[str, str]:
-    """A urlencoded body as a dict (the last value of a repeated name)."""
+    """A urlencoded body as a dict (the last value of a repeated name). A browser posts every line
+    break as CRLF; the app stores and compares LF, as the TypeScript's DOM values were.
+    """
     if not request.headers.get("content-type", "").startswith(
         "application/x-www-form-urlencoded"
     ):
@@ -62,7 +64,7 @@ async def read_form(request: Request) -> dict[str, str]:
         if len(body) > MAX_FORM:
             raise HTTPException(413, "That form is too large.")
     return {
-        k: v[-1]
+        k: v[-1].replace("\r\n", "\n")
         for k, v in parse_qs(
             body.decode("utf-8", "replace"), keep_blank_values=True
         ).items()
@@ -333,9 +335,7 @@ def mount(  # pylint: disable=too-many-locals,too-many-statements
     @app.post("/x/{code}/q/{qid}/note", dependencies=ok)
     async def note(request: Request, code: str, qid: str):
         f = await read_form(request)
-        text = f.get("text", "").replace(
-            "\r\n", "\n"
-        )  # a browser sends CRLF for a new line
+        text = f.get("text", "")
         return await question_action(
             code, qid, f, request, lambda ctx, _q: play.save_note(ctx, qid, text)
         )
