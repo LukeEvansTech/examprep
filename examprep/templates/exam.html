@@ -18,7 +18,7 @@
 <p class="status"><span><i class="dot warn"></i>A {{ v.resume.mode | lower }} session is in progress (<span class="num">{{ v.resume.answered }}/{{ v.resume.total }}</span> answered). <a href="/x/{{ exam }}/play">Resume</a></span></p>
 {% endif %}
 {% if v.stats.toReview %}
-<p class="status"><span><i class="dot warn"></i><span class="num">{{ v.stats.toReview }}</span> transcribed question{{ ' waits' if v.stats.toReview == 1 else 's wait' }} to be reviewed before {{ 'it counts' if v.stats.toReview == 1 else 'they count' }}.</span></p>
+<p class="status"><span><i class="dot warn"></i><span class="num">{{ v.stats.toReview }}</span> transcribed question{{ ' waits' if v.stats.toReview == 1 else 's wait' }} to be reviewed before {{ 'it counts' if v.stats.toReview == 1 else 'they count' }}. <a href="/x/{{ exam }}/review">Review</a></span></p>
 {% endif %}
 
 <h2>Practise</h2>
@@ -95,4 +95,10 @@
   </table>
 {% endif %}
 </div>
+
+<h2>Start over</h2>
+<div class="panel"><form class="pad" method="post" action="/x/{{ exam }}/reset">
+  <p class="muted">Clears your answers, schedule, flags, history and any open session. Your notes and own answers stay.</p>
+  <button class="btn" type="submit">Reset progress</button>
+</form></div>
 {% endblock %}

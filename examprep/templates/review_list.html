@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Review transcriptions · {{ exam | upper }} · Examprep{% endblock %}
+{% block main %}
+<p><a href="/x/{{ exam }}">&larr; {{ exam | upper }}</a></p>
+<h1>Review transcriptions</h1>
+<p class="muted">A hotspot or drag-drop question counts in practice only once its transcribed answers are confirmed.</p>
+<div class="panel">
+{% if not rows %}
+  <div class="state"><p class="muted">Nothing to review.</p></div>
+{% else %}
+  <ul class="list">
+  {% for r in rows %}
+    <li><a href="/x/{{ exam }}/review/{{ r.id | urlencode }}"><span class="num">Q{{ r.number }}</span> {{ r.text }}</a></li>
+  {% endfor %}
+  </ul>
+{% endif %}
+</div>
+{% endblock %}

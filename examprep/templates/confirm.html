@@ -5,6 +5,6 @@
   <p><b>{{ message }}</b></p>
   {% for k, val in fields.items() %}<input type="hidden" name="{{ k }}" value="{{ val }}">{% endfor %}
   <button class="btn primary" type="submit">{{ yes }}</button>
-  <a class="btn" href="/x/{{ exam }}/play">Go back</a>
+  <a class="btn" href="{{ back or '/x/' ~ exam ~ '/play' }}">Go back</a>
 </form></div>
 {% endblock %}
