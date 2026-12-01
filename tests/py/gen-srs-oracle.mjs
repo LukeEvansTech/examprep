@@ -4,8 +4,9 @@
 //     node tests/py/gen-srs-oracle.mjs [--full]
 // Without --full a deterministic sample under 1 MB is written (every hand-picked sequence plus a
 // seeded random subset); --full writes all of them (several MB, not checked in).
+import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const dir = process.env.TS_FSRS_DIR;
 if (!dir) throw new Error("set TS_FSRS_DIR to a directory holding node_modules/ts-fsrs@6.0.1");
@@ -93,5 +94,9 @@ if (!full) {
   keep = pick.concat(rest.filter((s) => { const k = s.allRatings ? "all" : s.fuzz ? "on" : "off"; return left[k]-- > 0; }));
 }
 meta.kept = keep.length;
-writeFileSync(new URL("../srs-oracle.json", import.meta.url), JSON.stringify({ meta, legacy, seqs: keep.map(({ edge, ...s }) => s) }));
+// Plain ASCII, then formatted the way the repository's JSON formatter expects (npx fetches prettier).
+const file = fileURLToPath(new URL("../srs-oracle.json", import.meta.url));
+const ascii = JSON.stringify({ meta, legacy, seqs: keep.map(({ edge, ...s }) => s) }, null, 2).replace(/[\u007f-\uffff]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+writeFileSync(file, `${ascii}\n`);
+execFileSync("npx", ["--yes", "prettier@3", "--write", file], { stdio: "inherit" });
 console.log(JSON.stringify({ ...meta, w: undefined }));

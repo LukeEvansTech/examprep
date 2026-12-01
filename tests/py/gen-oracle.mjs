@@ -4,7 +4,9 @@
 // Needs the TypeScript dependencies installed (ts-fsrs is imported by logic.ts).
 // Without --full it writes a deterministic sample under 1 MB: every hand-picked case plus a
 // seeded random subset of each area. With --full it writes the whole battery (about 8 MB).
+import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { resolve } from "../../shared/resolve.ts";
 import * as L from "../../web/src/logic.ts";
 import { md } from "../../web/src/md.ts";
@@ -25,26 +27,26 @@ const out = (x) => JSON.parse(JSON.stringify(x === undefined ? null : x));
 
 // ---- resolve ----
 hand = true;
-const mkQ = (over = {}) => ({ id: "1", number: 1, topic: "", kind: "single", stemHtml: "", images: [], choices: [], pick: 1, suggested: "D", suggestedImage: null, votes: [], discussionId: null, ...over });
-const mkE = (over = {}) => ({ id: "1", explanation: "", docsAnswer: "D", docsVerdict: "agrees", sources: [], review: "unreviewed", ...over });
+const mkQuestion = (over = {}) => ({ id: "1", number: 1, topic: "", kind: "single", stemHtml: "", images: [], choices: [], pick: 1, suggested: "D", suggestedImage: null, votes: [], discussionId: null, ...over });
+const mkEnrichment = (over = {}) => ({ id: "1", explanation: "", docsAnswer: "D", docsVerdict: "agrees", sources: [], review: "unreviewed", ...over });
 const verdicts = ["agrees", "disagrees", "unclear"];
 const resolveCase = (q, e) => add("resolve", { q, e: e ?? null }, resolve(q, e ?? undefined));
 // the six cases of resolve.test.ts
-resolveCase(mkQ({ votes: [{ answer: "A", percent: 100, votes: 3 }] }), mkE({ docsAnswer: "A", docsVerdict: "disagrees" }));
-resolveCase(mkQ({ votes: [{ answer: "A", percent: 60, votes: 3 }, { answer: "B", percent: 40, votes: 2 }] }), mkE({ docsAnswer: "A" }));
-resolveCase(mkQ({ votes: [{ answer: "A", percent: 100, votes: 4 }] }), mkE({ docsAnswer: "D" }));
-resolveCase(mkQ({ votes: [{ answer: "A", percent: 100, votes: 2 }] }), mkE());
-resolveCase(mkQ(), mkE({ docsAnswer: "CA", docsVerdict: "disagrees" }));
-resolveCase(mkQ());
-resolveCase(mkQ({ kind: "hotspot", suggested: null }), mkE({ docsAnswer: null, docsVerdict: "disagrees", interactive: { type: "hotspot", items: [{ label: "1", options: ["x", "y"], answer: "x", docsAnswer: "y" }, { label: "2", options: ["a", "b"], answer: "a" }] } }));
+resolveCase(mkQuestion({ votes: [{ answer: "A", percent: 100, votes: 3 }] }), mkEnrichment({ docsAnswer: "A", docsVerdict: "disagrees" }));
+resolveCase(mkQuestion({ votes: [{ answer: "A", percent: 60, votes: 3 }, { answer: "B", percent: 40, votes: 2 }] }), mkEnrichment({ docsAnswer: "A" }));
+resolveCase(mkQuestion({ votes: [{ answer: "A", percent: 100, votes: 4 }] }), mkEnrichment({ docsAnswer: "D" }));
+resolveCase(mkQuestion({ votes: [{ answer: "A", percent: 100, votes: 2 }] }), mkEnrichment());
+resolveCase(mkQuestion(), mkEnrichment({ docsAnswer: "CA", docsVerdict: "disagrees" }));
+resolveCase(mkQuestion());
+resolveCase(mkQuestion({ kind: "hotspot", suggested: null }), mkEnrichment({ docsAnswer: null, docsVerdict: "disagrees", interactive: { type: "hotspot", items: [{ label: "1", options: ["x", "y"], answer: "x", docsAnswer: "y" }, { label: "2", options: ["a", "b"], answer: "a" }] } }));
 for (let n = 0; n < 500; n++) {
   hand = false;
   const nv = ri(4);
   const votes = Array.from({ length: nv }, () => ({ answer: word(3), percent: pickOf([0, 33.3, 50, 69.99, 70, 70.01, 100, ri(101)]), votes: ri(5) }));
-  const q = mkQ({ votes, suggested: pickOf([null, "", word(3)]) });
+  const q = mkQuestion({ votes, suggested: pickOf([null, "", word(3)]) });
   let e = null;
   if (rnd() < 0.85) {
-    e = mkE({ docsAnswer: pickOf([null, "", word(3)]), docsVerdict: pickOf(verdicts) });
+    e = mkEnrichment({ docsAnswer: pickOf([null, "", word(3)]), docsVerdict: pickOf(verdicts) });
     if (rnd() < 0.2) e.interactive = { type: "hotspot", items: Array.from({ length: ri(4) }, () => ({ label: "l", options: ["x", "y"], answer: pickOf(["x", "y", ""]), ...(rnd() < 0.5 ? { docsAnswer: pickOf(["x", "y", "", null]) } : {}) })) };
     if (rnd() < 0.05) e.interactive = {};
   }
@@ -54,7 +56,7 @@ for (let n = 0; n < 500; n++) {
 
 // ---- grading ----
 hand = true;
-const mkBq = (id, topic, over = {}) => ({ ...mkQ({ id, number: Number(id) || 0, topic }), enrichment: null, resolved: { answer: "A", items: null, basis: "suggested", disputed: false }, ...over });
+const mkBq = (id, topic, over = {}) => ({ ...mkQuestion({ id, number: Number(id) || 0, topic }), enrichment: null, resolved: { answer: "A", items: null, basis: "suggested", disputed: false }, ...over });
 const emptyState = () => ({ session: null, results: [], answers: [], srs: [], overrides: [], notes: [], flags: [], reviews: [], ourVotes: {} });
 const interactiveEnr = (review) => ({ id: "x", explanation: "", docsAnswer: null, docsVerdict: "agrees", sources: [], review, interactive: { type: "hotspot", items: [{ label: "x", options: ["a", "b"], answer: "a" }] } });
 const randBq = (id) => {
@@ -174,7 +176,7 @@ for (let n = 0; n < 300; n++) {
 }
 
 // Sample: all hand-picked cases, then a seeded subset of the generated ones (full set unchanged).
-const QUOTA = { resolve: 60, grading: 200, stats: 24, pick: 60, topics: 20, reconcile: 60, md: 60 };
+const QUOTA = { resolve: 25, grading: 70, stats: 8, pick: 20, topics: 10, reconcile: 25, md: 25 };
 if (!full) {
   let sseed = 7;
   const srnd = () => ((sseed = (Math.imul(sseed, 1664525) + 1013904223) >>> 0) / 2 ** 32);
@@ -186,5 +188,10 @@ if (!full) {
   }
 }
 const meta = { full, node: process.version, tz: process.env.TZ ?? null, locale: Intl.DateTimeFormat().resolvedOptions().locale, counts: Object.fromEntries(Object.entries(cases).map(([k, v]) => [k, v.length])) };
-writeFileSync(new URL("../oracle.json", import.meta.url), JSON.stringify({ meta, cases }));
+// Plain ASCII (every non-ASCII character as \uXXXX, lone surrogates included), then formatted
+// the way the repository's JSON formatter expects (needs network the first time, for npx).
+const file = fileURLToPath(new URL("../oracle.json", import.meta.url));
+const ascii = JSON.stringify({ meta, cases }, null, 2).replace(/[\u007f-\uffff]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+writeFileSync(file, `${ascii}\n`);
+execFileSync("npx", ["--yes", "prettier@3", "--write", file], { stdio: "inherit" });
 console.log(JSON.stringify(meta));
