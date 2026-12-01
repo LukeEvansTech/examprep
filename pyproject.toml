@@ -1,0 +1,9 @@
+[project]
+name = "examprep"
+version = "0.0.0"
+description = "Exam practice app, Python rebuild on fieldkit (not yet deployed)"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
