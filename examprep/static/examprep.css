@@ -1,14 +1,21 @@
 /* Parts the shared sheet has no component for yet; tokens only. */
-.stats { display: flex; flex-wrap: wrap; gap: 1.5rem; padding: 1rem; margin: 0; }
-.stats > div { min-width: 7rem; }
+html { background: var(--color-paper); }
+body { min-height: 100vh; min-height: 100dvh; }
+/* Facts as tiles: label above value, both left-aligned. .stats is four across, .stacked wraps. */
+.facts.stats, .facts.stacked { display: grid; gap: 1rem; margin: 0; }
+.facts.stats { grid-template-columns: repeat(4, 1fr); padding: 1rem; }
+.facts.stacked { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
+.facts.stats > div, .facts.stacked > div { display: grid; gap: 0.25rem; align-content: start; }
+.facts.stats dd, .facts.stacked dd { text-align: left; margin: 0; }
+.facts.stats dd { font-size: var(--text-xl, 1.4rem); }
+@media (width <= 40rem) { .facts.stats { grid-template-columns: repeat(2, 1fr); } }
 .filters { display: flex; gap: 0.5rem; align-items: end; margin: 1rem 0 0.5rem; }
 .filters .grow { flex: 1; }
 .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0 1rem; }
 .chip { padding: 0.25rem 0.75rem; border: 1px solid var(--color-rule-2); border-radius: 999px; color: var(--color-ink); text-decoration: none; }
 .chip[aria-current] { border-color: var(--accent); color: var(--accent); }
-.question { max-width: 48rem; }
-.choices, .options { list-style: none; margin: 1rem 0; padding: 0; display: grid; gap: 0.5rem; }
-.choices li, .options li { display: flex; gap: 0.75rem; align-items: baseline; padding: 0.5rem 0.75rem; border: 1px solid var(--color-rule); border-radius: 0.5rem; }
+.choices, .options { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; width: 100%; }
+.choices li, .options li { width: 100%; background: var(--color-surface); display: flex; gap: 0.75rem; align-items: baseline; padding: 0.5rem 0.75rem; border: 1px solid var(--color-rule); border-radius: 0.5rem; }
 .choices li.right, .options li.right { border-color: var(--color-ok); }
 .letter { font-weight: 600; min-width: 1.25rem; }
 .hs-item { border: 1px solid var(--color-rule); border-radius: 0.5rem; margin: 0.75rem 0; }

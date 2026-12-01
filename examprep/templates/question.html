@@ -8,7 +8,7 @@
   {% if v.flagged %}<span class="badge">Flagged</span>{% endif %}
 </p>
 
-<div class="panel"><div class="pad question">
+<div class="panel"><div class="pad">
   <div class="stem">{{ q.stemHtml | bank_html(exam) }}</div>
   {% if interactive %}
     {% if interactive.context %}<pre class="context">{{ interactive.context }}</pre>{% endif %}
@@ -31,7 +31,7 @@
 
 <h2>Where the answer comes from</h2>
 <div class="panel"><div class="pad">
-  <dl class="facts">
+  <dl class="facts stacked">
     <div><dt>ExamTopics said</dt><dd>{% if v.suggested %}{{ v.suggested }}{% elif v.suggestedImage %}<a href="/img/{{ exam }}/{{ v.suggestedImage | urlencode }}" target="_blank" rel="noopener noreferrer">answer image</a>{% else %}&mdash;{% endif %}</dd></div>
     {% if v.docsAnswer %}<div><dt>Docs say</dt><dd>{{ v.docsAnswer }}</dd></div>{% endif %}
     <div><dt>Community (<span class="num">{{ v.etTotal }}</span> vote{{ '' if v.etTotal == 1 else 's' }})</dt>

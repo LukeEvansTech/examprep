@@ -416,3 +416,17 @@ def test_nothing_from_a_bank_reaches_a_page_as_markup(hostile):
     assert "&lt;script&gt;alert(14)" in hostile.get(f"/x/{CODE}").text
     assert "&lt;script&gt;alert(15)" in hostile.get(f"/x/{CODE}/q/102").text
     assert 'href="https://e.com/?a=1&amp;b=2"' in shown
+
+
+def test_main_module_builds_the_app_and_rejects_other_commands(
+    dbfile, monkeypatch, capsys
+):
+    from examprep import __main__ as entry  # pylint: disable=import-outside-toplevel
+
+    monkeypatch.setenv("EXAMPREP_DB", str(dbfile))
+    served = {}
+    monkeypatch.setattr("uvicorn.run", lambda a, **kw: served.update(app=a, **kw))
+    assert entry.main(["serve"]) == 0
+    assert TestClient(served["app"]).get("/health").status_code == 200
+    assert served["host"] == "127.0.0.1" and served["port"] == 8080
+    assert entry.main(["nope"]) == 2 and "usage" in capsys.readouterr().err
