@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Exams · Examprep{% endblock %}
+{% block main %}
+<h1>Exams</h1>
+{% if not exams %}
+<div class="panel"><div class="state"><p class="muted">No exams uploaded yet. The importer sends each exam's questions to this app; once one arrives it appears here.</p></div></div>
+{% else %}
+<div class="panel">
+  <table>
+    <thead><tr><th>Exam</th><th>Title</th><th class="r">Questions imported</th></tr></thead>
+    <tbody>
+    {% for e in exams %}
+      <tr>
+        <td><a href="/x/{{ e.code }}"><b>{{ e.code | upper }}</b></a></td>
+        <td data-label="Title">{{ e.title }}</td>
+        <td class="r" data-label="Imported"><span class="num">{{ e.count }}</span> of <span class="num">{{ e.totalOnSite }}</span> questions imported</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

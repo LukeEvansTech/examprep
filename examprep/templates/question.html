@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Question {{ q.number }}, {{ exam | upper }} · Examprep{% endblock %}
+{% block main %}
+<p><a href="/x/{{ exam }}/browse">&larr; Questions</a></p>
+<h1><span class="num">Q{{ q.number }}</span> <span class="muted">{{ q.topic | topic }}</span></h1>
+<p class="status">
+  <span><i class="dot {{ 'ok' if not v.disputed else 'warn' }}"></i>Answer: <b>{% if interactive %}see the items below{% elif v.want %}{{ v.want }}{% else %}&mdash;{% endif %}</b> &middot; {{ v.badge }}{% if v.disputed %} &middot; Disputed{% endif %}</span>
+  {% if v.flagged %}<span class="badge">Flagged</span>{% endif %}
+</p>
+
+<div class="panel"><div class="pad question">
+  <div class="stem">{{ q.stemHtml | bank_html(exam) }}</div>
+  {% if interactive %}
+    {% if interactive.context %}<pre class="context">{{ interactive.context }}</pre>{% endif %}
+    {% if review != 'reviewed' %}<p class="muted">The transcription of this question has not been reviewed yet.</p>{% endif %}
+    {% for item in interactive['items'] %}
+    {% set right = want[loop.index0] %}
+    <fieldset class="hs-item"><legend>{{ item.label }}</legend>
+      <ul class="options">{% for o in item.options %}<li class="{{ 'right' if o == right }}">{{ o }}{% if o == right %} <span class="badge ok">Answer</span>{% endif %}</li>{% endfor %}</ul>
+    </fieldset>
+    {% endfor %}
+  {% else %}
+    {% if q.pick > 1 %}<p class="muted">Choose {{ q.pick }}.</p>{% endif %}
+    <ul class="choices">
+    {% for c in q.choices %}
+      <li class="{{ 'right' if v.want and c.letter in v.want }}"><span class="letter">{{ c.letter }}</span><span class="text">{{ c.html | bank_html(exam) }}</span>{% if v.want and c.letter in v.want %} <span class="badge ok">Answer</span>{% endif %}</li>
+    {% endfor %}
+    </ul>
+  {% endif %}
+</div></div>
+
+<h2>Where the answer comes from</h2>
+<div class="panel"><div class="pad">
+  <dl class="facts">
+    <div><dt>ExamTopics said</dt><dd>{% if v.suggested %}{{ v.suggested }}{% elif v.suggestedImage %}<a href="/img/{{ exam }}/{{ v.suggestedImage | urlencode }}" target="_blank" rel="noopener noreferrer">answer image</a>{% else %}&mdash;{% endif %}</dd></div>
+    {% if v.docsAnswer %}<div><dt>Docs say</dt><dd>{{ v.docsAnswer }}</dd></div>{% endif %}
+    <div><dt>Community (<span class="num">{{ v.etTotal }}</span> vote{{ '' if v.etTotal == 1 else 's' }})</dt>
+      <dd>{% if v.community %}{% for a, pct in v.community %}<span class="bar"><span class="bar-label">{{ a }}</span><span class="bar-track"><span class="bar-fill" style="width: {{ [pct, 4] | max }}%"></span></span><span class="num">{{ pct }}%</span></span>{% endfor %}{% else %}no votes{% endif %}</dd></div>
+    <div><dt>Our votes (<span class="num">{{ v.oursTotal }}</span>)</dt>
+      <dd>{% if v.ours %}{% for a, pct in v.ours %}<span class="bar"><span class="bar-label">{{ a }}</span><span class="bar-track"><span class="bar-fill" style="width: {{ [pct, 4] | max }}%"></span></span><span class="num">{{ pct }}%</span></span>{% endfor %}{% else %}none yet{% endif %}</dd></div>
+    {% if v.override %}<div><dt>Your override</dt><dd>{{ v.override }}</dd></div>{% endif %}
+  </dl>
+</div></div>
+
+{% if explanation %}
+<h2>Why <span class="muted">AI-written from the docs{{ '' if review == 'reviewed' else ', unreviewed' }}</span></h2>
+<div class="panel"><div class="pad explanation">
+  {{ explanation | markdown }}
+  {% if v.sources %}<ul class="links">{% for src in v.sources %}<li>{% if src.url.startswith(('http://', 'https://')) %}<a href="{{ src.url }}" target="_blank" rel="noopener noreferrer">{{ src.title }}</a>{% else %}{{ src.title }}{% endif %}</li>{% endfor %}</ul>{% endif %}
+</div></div>
+{% endif %}
+
+<h2>My notes</h2>
+<div class="panel">
+{% if v.note.strip() %}
+  <div class="pad"><p class="note">{{ v.note }}</p></div>
+{% else %}
+  <div class="state"><p class="muted">No notes on this question.</p></div>
+{% endif %}
+</div>
+
+<p class="pager">
+  {% if before %}<a class="btn" href="/x/{{ exam }}/q/{{ before.id | urlencode }}">&larr; Q{{ before.number }}</a>{% endif %}
+  {% if after %}<a class="btn" href="/x/{{ exam }}/q/{{ after.id | urlencode }}">Q{{ after.number }} &rarr;</a>{% endif %}
+</p>
+{% endblock %}
