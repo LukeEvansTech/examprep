@@ -10,9 +10,11 @@ The checked-in file is a deterministic sample under 1 MB. To regenerate the samp
 battery (500+ sequences with fuzz on, 250+ off, over 13,000 reviews, several MB; do not check
 that in), install ts-fsrs outside the repository and point the generator at it::
 
-    mkdir /tmp/tsfsrs && cd /tmp/tsfsrs && echo '{"type":"module"}' > package.json
-    npm install ts-fsrs@6.0.1
+    mkdir /tmp/tsfsrs && echo '{"type":"module"}' > /tmp/tsfsrs/package.json
+    npm install --prefix /tmp/tsfsrs ts-fsrs@6.0.1
     TS_FSRS_DIR=/tmp/tsfsrs TZ=Europe/London node tests/py/gen-srs-oracle.mjs [--full]
+
+Run all three from the repository root.
 """
 
 import json
