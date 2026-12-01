@@ -155,11 +155,16 @@ def mount(  # pylint: disable=too-many-locals,too-many-statements
                 raise HTTPException(400, "That is not a way to start.")
             cur = play.saved(ctx)
             if cur is not None:  # an exam past its deadline ends; it is not abandoned
-                cur = play.expire(ctx, cur) or cur
+                ended = play.expire(ctx, cur)
+                if ended is not None:
+                    cur = ended
+                    ctx.reload()  # its answers are written; the new picks must see them
+            # The confirmation names the session it abandons; if another tab has started a
+            # newer one since, ask again about that one and write nothing.
             if (
                 cur is not None
                 and not cur.get("finished")
-                and f.get("confirmed") != "1"
+                and not (f.get("confirmed") == "1" and f.get("expect") == cur["id"])
             ):
                 return (
                     "confirm.html",
@@ -167,7 +172,7 @@ def mount(  # pylint: disable=too-many-locals,too-many-statements
                         "message": "A session is in progress. Abandon it and start a new one?",
                         "action": f"/x/{code}/start",
                         "yes": "Abandon and start",
-                        "fields": {**f, "confirmed": "1"},
+                        "fields": {**f, "confirmed": "1", "expect": cur["id"]},
                     },
                 )
             st = rules.stats(ctx.bank["questions"], ctx.state, ctx.now)
@@ -310,7 +315,11 @@ def mount(  # pylint: disable=too-many-locals,too-many-statements
     async def flag(request: Request, code: str, qid: str):
         f = await read_form(request)
         return await question_action(
-            code, qid, f, request, lambda ctx, _q: play.toggle_flag(ctx, qid)
+            code,
+            qid,
+            f,
+            request,
+            lambda ctx, _q: play.toggle_flag(ctx, qid, f.get("to", "")),
         )
 
     @app.post("/x/{code}/q/{qid}/note", dependencies=ok)

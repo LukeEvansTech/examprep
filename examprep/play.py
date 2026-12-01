@@ -53,6 +53,10 @@ class Ctx:
     def __post_init__(self) -> None:
         self.by_id = {q["id"]: q for q in self.bank["questions"]}
 
+    def reload(self) -> None:
+        """Read the person's state again, after writes this request made to it."""
+        self.state = store.state(store.Conn(self.c), self.user_id, self.code)
+
     def at(self) -> str:
         """The request's time as the stored ``at``."""
         return stamp(self.now)
@@ -319,11 +323,12 @@ def remaining(s: Session, now: datetime) -> str | None:
 # --- flag, note, override: the question page's own actions ---
 
 
-def toggle_flag(ctx: Ctx, qid: str) -> None:
-    """Flag the question for weak-spot practice, or take the flag off."""
-    store.put_flag(
-        ctx.c, ctx.user_id, qid, not rules.is_flagged(ctx.state, qid), ctx.at()
-    )
+def toggle_flag(ctx: Ctx, qid: str, to: str = "") -> None:
+    """Flag the question for weak-spot practice, or take the flag off. A form says which it
+    wants (``on`` or ``off``), so a stale page repeats the same state instead of flipping it.
+    """
+    want = {"on": True, "off": False}.get(to, not rules.is_flagged(ctx.state, qid))
+    store.put_flag(ctx.c, ctx.user_id, qid, want, ctx.at())
 
 
 def save_note(ctx: Ctx, qid: str, text: str) -> bool:

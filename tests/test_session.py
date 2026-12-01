@@ -29,7 +29,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 import pytest
-from examprep import play, store
+from examprep import play, rules, store
 from examprep.config import Settings
 from examprep.web import create_app
 from fastapi.testclient import TestClient
@@ -83,6 +83,8 @@ class World:
         """A form post as a browser sends it, even with no fields. A player form carries the id of
         the session it was drawn for; unless the test says otherwise that is the open one.
         """
+        if path.endswith("/start") and data.get("confirmed") and "expect" not in data:
+            data["expect"] = self.open_session_id()
         if "/play/" in path and "sid" not in data:
             row = self.db.one(
                 "SELECT data FROM sessions WHERE user_id = 1 AND exam = ?", CODE
@@ -95,6 +97,12 @@ class World:
             headers={"content-type": "application/x-www-form-urlencoded"},
             follow_redirects=False,
         )
+
+    def open_session_id(self) -> str:
+        row = self.db.one(
+            "SELECT data FROM sessions WHERE user_id = 1 AND exam = ?", CODE
+        )
+        return json.loads(row["data"]).get("id", "") if row and row["data"] else ""
 
     def at(self, text: str):
         self.now = when(text)
@@ -634,3 +642,61 @@ def test_back_from_a_session_with_no_questions_left_clears_it(tmp_path):
     w.post(f"/x/{CODE}/play/done")
     assert store.state(w.db, 1, CODE)["session"]["data"] is None
     assert "Resume" not in w.client.get(f"/x/{CODE}").text
+
+
+def test_confirming_an_abandon_from_an_old_tab_does_not_replace_the_newer_session(
+    tmp_path,
+):
+    w = study_world(tmp_path)  # idem-1
+    old = w.client.post(f"/x/{CODE}/start", data={"start": "study"})  # tab one asks
+    assert old.status_code == 200 and 'name="expect" value="idem-1"' in old.text
+    w.next_id[0] = "idem-2"  # tab two abandons idem-1 and starts its own, and answers
+    w.post(f"/x/{CODE}/start", start="study-number", confirmed="1", expect="idem-1")
+    w.post(f"/x/{CODE}/play/pick", qid=w.current(), pick="A")
+    before = w.snapshot()
+    w.next_id[0] = "idem-3"
+    again = w.post(f"/x/{CODE}/start", start="study", confirmed="1", expect="idem-1")
+    assert again.status_code == 200 and 'name="expect" value="idem-2"' in again.text
+    assert w.snapshot() == before  # nothing written, and idem-2 keeps its answer
+    assert (
+        w.post(f"/x/{CODE}/start", start="study", confirmed="1", expect="").status_code
+        == 200
+    )
+
+
+def test_starting_after_an_expired_exam_sees_the_answers_it_just_graded(tmp_path):
+    w = exam_world(tmp_path, minutes=5)
+    qid = w.current()
+    q = next(x for x in store.bank(w.db, CODE)["questions"] if x["id"] == qid)
+    st = store.state(w.db, 1, CODE)
+    wrong = next(
+        c["letter"]
+        for c in q["choices"]
+        if c["letter"] not in rules.effective_answer(q, st)
+    )
+    w.at("2026-11-02T10:01:00Z")
+    w.post(f"/x/{CODE}/play/pick", qid=qid, pick=wrong)
+    w.at(
+        "2026-11-02T10:30:00Z"
+    )  # past the deadline: starting ends the exam, then picks
+    w.next_id[0] = "wk-1"
+    assert w.post(f"/x/{CODE}/start", start="weak").status_code == 303
+    assert (
+        qid in store.state(w.db, 1, CODE)["session"]["data"]["ids"]
+    )  # the new miss counts
+
+
+def test_a_flag_form_says_which_state_it_wants(tmp_path):
+    w = World(tmp_path / "fl.db")
+
+    def flagged():
+        flags = store.state(w.db, 1, CODE)["flags"]
+        return next(f["flagged"] for f in flags if f["questionId"] == "101")
+
+    w.post(f"/x/{CODE}/q/101/flag", to="on")
+    w.at("2026-11-02T09:00:05Z")
+    w.post(f"/x/{CODE}/q/101/flag", to="on")  # a stale page sent again: still on
+    assert flagged()
+    w.at("2026-11-02T09:00:10Z")
+    w.post(f"/x/{CODE}/q/101/flag", to="off")
+    assert not flagged()

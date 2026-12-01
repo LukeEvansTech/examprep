@@ -86,6 +86,7 @@
 {% else %}
 <form class="flag" method="post" action="/x/{{ exam }}/q/{{ q.id | urlencode }}/flag">
   <input type="hidden" name="back" value="{{ back }}">
+  <input type="hidden" name="to" value="{{ 'off' if v.flagged else 'on' }}">
   <button class="btn" type="submit">{{ 'Remove flag' if v.flagged else 'Flag for weak-spot practice' }}</button>
 </form>
 {% endif %}
