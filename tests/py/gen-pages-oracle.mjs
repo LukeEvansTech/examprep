@@ -74,6 +74,8 @@ const questions = [
   q("108", 8, "Topic 2, Manage resources", { stemHtml: "<p>Mentions café costs and the numbers 12 and 112.</p>", suggested: "B", votes: [{ answer: "B", percent: 100, votes: 3 }] }),
   q("109", 9, "Topic 1, Design identity", { suggested: "A", votes: [{ answer: "A", percent: 60, votes: 4 }, { answer: "D", percent: 40, votes: 3 }] }),
   q("110", 10, "Topic 3, Misc", { suggested: "B" }),
+  // A transcription nobody has confirmed (107 is confirmed and corrected by a reviews row; 106 arrives reviewed).
+  q("111", 11, "Topic 3, Misc", { kind: "hotspot", suggested: null }, hot("unreviewed")),
 ];
 const bank = {
   exam: { code: CODE, vendor: "Acme", title: "Fictional exam XX-100", totalOnSite: 40, settings: { examQuestions: 5, minutes: 30, passPct: 70 } },
@@ -227,6 +229,7 @@ for (const e of exams) {
       note: s.notes.find((n) => n.questionId === x.id)?.text ?? "",
       flagged: isFlagged(s, x.id),
       override,
+      needsReview: needsReview(x, s),
     };
   }
 }

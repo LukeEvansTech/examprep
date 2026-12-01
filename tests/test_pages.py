@@ -90,7 +90,7 @@ def test_bank_and_state_equal_the_typescript(app, code):
 
 def test_archived_questions_are_not_in_the_bank(app):
     ids = [q["id"] for q in store.bank(app.state.db, CODE)["questions"]]
-    assert "199" not in ids and len(ids) == 10
+    assert "199" not in ids and len(ids) == 11
 
 
 def test_unknown_exam_has_no_bank(app):
@@ -133,7 +133,7 @@ def test_browse_rows_equal_the_typescript(app, case):
 
 def test_question_panels_equal_the_typescript(app):
     b, st = store.bank(app.state.db, CODE), store.state(app.state.db, 1, CODE)
-    assert len(b["questions"]) == len(PAGES["questions"]) == 10
+    assert len(b["questions"]) == len(PAGES["questions"]) == 11
     for q in b["questions"]:
         want = PAGES["questions"][q["id"]]
         got = views.question(q, st)
@@ -234,6 +234,18 @@ def test_reviewed_correction_is_the_answer_shown(client):
     # Question 107's reviewed items override the transcription: the options marked are the user's
     page = client.get(f"/x/{CODE}/q/107").text
     assert re.findall(r'<li class="right">(\w+)', page) == ["No", "Off"]
+
+
+def test_unreviewed_warning_follows_the_review_queue_not_the_bank(client):
+    # 107 arrives unreviewed but was confirmed (and corrected) in the queue; 106 arrives
+    # reviewed; 111 was never reviewed. Only 111 carries the warning, as needs_review says.
+    warned = {
+        qid: "has not been reviewed yet" in client.get(f"/x/{CODE}/q/{qid}").text
+        for qid in ("106", "107", "111", "101")
+    }
+    assert warned == {"106": False, "107": False, "111": True, "101": False}
+    assert warned["111"] == PAGES["questions"]["111"]["needsReview"]
+    assert not PAGES["questions"]["107"]["needsReview"]
 
 
 def test_hotspot_with_docs_disagreeing_marks_the_docs_answer(client):

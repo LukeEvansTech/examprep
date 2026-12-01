@@ -201,4 +201,5 @@ def question(q: dict[str, Any], state: dict[str, Any]) -> dict[str, Any]:
         ),
         "flagged": rules.is_flagged(state, q["id"]),
         "override": override,
+        "needsReview": rules.needs_review(q, state),
     }

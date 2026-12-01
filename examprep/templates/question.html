@@ -12,7 +12,7 @@
   <div class="stem">{{ q.stemHtml | bank_html(exam) }}</div>
   {% if interactive %}
     {% if interactive.context %}<pre class="context">{{ interactive.context }}</pre>{% endif %}
-    {% if review != 'reviewed' %}<p class="muted">The transcription of this question has not been reviewed yet.</p>{% endif %}
+    {% if v.needsReview %}<p class="muted">This transcription has not been reviewed yet, so the question does not count in practice.</p>{% endif %}
     {% for item in interactive['items'] %}
     {% set right = want[loop.index0] %}
     <fieldset class="hs-item"><legend>{{ item.label }}</legend>

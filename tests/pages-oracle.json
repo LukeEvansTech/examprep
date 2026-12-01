@@ -11,7 +11,7 @@
         "passPct": 70
       },
       "importedAt": "2026-10-09T08:30:00Z",
-      "count": 10
+      "count": 11
     },
     {
       "code": "yy-200",
@@ -562,6 +562,73 @@
             "basis": "suggested",
             "disputed": false
           }
+        },
+        {
+          "id": "111",
+          "number": 11,
+          "topic": "Topic 3, Misc",
+          "kind": "hotspot",
+          "stemHtml": "<p>Stem 11: which <b>option</b> is right?</p>",
+          "images": [],
+          "choices": [
+            {
+              "letter": "A",
+              "html": "Choice A of 11"
+            },
+            {
+              "letter": "B",
+              "html": "Choice B of 11"
+            },
+            {
+              "letter": "C",
+              "html": "Choice C of 11"
+            },
+            {
+              "letter": "D",
+              "html": "Choice D of 11"
+            }
+          ],
+          "pick": 1,
+          "suggested": null,
+          "suggestedImage": null,
+          "votes": [],
+          "discussionId": null,
+          "enrichment": {
+            "id": "x",
+            "explanation": "It is **A** because of [the docs](https://example.com/docs).\n\n- one\n- two",
+            "docsAnswer": null,
+            "docsVerdict": "disagrees",
+            "sources": [
+              {
+                "title": "Docs page",
+                "url": "https://example.com/docs"
+              }
+            ],
+            "review": "unreviewed",
+            "interactive": {
+              "type": "hotspot",
+              "context": "code <here>",
+              "items": [
+                {
+                  "label": "First",
+                  "options": ["Yes", "No"],
+                  "answer": "Yes"
+                },
+                {
+                  "label": "Second",
+                  "options": ["On", "Off"],
+                  "answer": "On",
+                  "docsAnswer": "Off"
+                }
+              ]
+            }
+          },
+          "resolved": {
+            "answer": null,
+            "items": ["Yes", "Off"],
+            "basis": "docs",
+            "disputed": true
+          }
         }
       ]
     },
@@ -872,17 +939,17 @@
       "head": {
         "code": "XX-100",
         "title": "Fictional exam XX-100",
-        "count": 10,
+        "count": 11,
         "totalOnSite": 40,
         "imported": "2026-10-09"
       },
       "stats": {
-        "total": 10,
+        "total": 11,
         "seen": 6,
         "correct": 4,
         "weak": 3,
         "due": 2,
-        "toReview": 0,
+        "toReview": 1,
         "pct": 67
       },
       "resume": {
@@ -919,7 +986,7 @@
           "topic": "Topic 3, Misc",
           "name": "Misc",
           "seen": 0,
-          "total": 1,
+          "total": 2,
           "pct": null,
           "cls": ""
         }
@@ -1063,6 +1130,16 @@
             "disputed": false,
             "needsReview": false,
             "text": "Stem 10: which option is right?"
+          },
+          {
+            "id": "111",
+            "number": 11,
+            "dot": "",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": true,
+            "text": "Stem 11: which option is right?"
           }
         ]
       },
@@ -1149,6 +1226,16 @@
             "disputed": false,
             "needsReview": false,
             "text": "Stem 10: which option is right?"
+          },
+          {
+            "id": "111",
+            "number": 11,
+            "dot": "",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": true,
+            "text": "Stem 11: which option is right?"
           }
         ]
       },
@@ -1235,6 +1322,16 @@
             "disputed": false,
             "needsReview": false,
             "text": "Stem 10: which option is right?"
+          },
+          {
+            "id": "111",
+            "number": 11,
+            "dot": "",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": true,
+            "text": "Stem 11: which option is right?"
           }
         ]
       },
@@ -1404,6 +1501,16 @@
             "disputed": false,
             "needsReview": false,
             "text": "Stem 10: which option is right?"
+          },
+          {
+            "id": "111",
+            "number": 11,
+            "dot": "",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": true,
+            "text": "Stem 11: which option is right?"
           }
         ]
       },
@@ -1450,6 +1557,16 @@
             "disputed": false,
             "needsReview": false,
             "text": "Stem 10: which option is right?"
+          },
+          {
+            "id": "111",
+            "number": 11,
+            "dot": "",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": true,
+            "text": "Stem 11: which option is right?"
           }
         ]
       },
@@ -1496,6 +1613,16 @@
             "disputed": false,
             "needsReview": false,
             "text": "Stem 10: which option is right?"
+          },
+          {
+            "id": "111",
+            "number": 11,
+            "dot": "",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": true,
+            "text": "Stem 11: which option is right?"
           }
         ]
       },
@@ -1542,6 +1669,16 @@
             "disputed": false,
             "needsReview": false,
             "text": "Stem 10: which option is right?"
+          },
+          {
+            "id": "111",
+            "number": 11,
+            "dot": "",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": true,
+            "text": "Stem 11: which option is right?"
           }
         ]
       },
@@ -1618,6 +1755,16 @@
             "disputed": false,
             "needsReview": false,
             "text": "Stem 10: which option is right?"
+          },
+          {
+            "id": "111",
+            "number": 11,
+            "dot": "",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": true,
+            "text": "Stem 11: which option is right?"
           }
         ]
       },
@@ -2099,6 +2246,16 @@
             "disputed": true,
             "needsReview": false,
             "text": "Stem 9: which option is right?"
+          },
+          {
+            "id": "111",
+            "number": 11,
+            "dot": "",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": true,
+            "text": "Stem 11: which option is right?"
           }
         ]
       },
@@ -2135,6 +2292,16 @@
             "disputed": true,
             "needsReview": false,
             "text": "Stem 9: which option is right?"
+          },
+          {
+            "id": "111",
+            "number": 11,
+            "dot": "",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": true,
+            "text": "Stem 11: which option is right?"
           }
         ]
       },
@@ -2171,6 +2338,16 @@
             "disputed": true,
             "needsReview": false,
             "text": "Stem 9: which option is right?"
+          },
+          {
+            "id": "111",
+            "number": 11,
+            "dot": "",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": true,
+            "text": "Stem 11: which option is right?"
           }
         ]
       },
@@ -2247,6 +2424,16 @@
             "disputed": true,
             "needsReview": false,
             "text": "Stem 9: which option is right?"
+          },
+          {
+            "id": "111",
+            "number": 11,
+            "dot": "",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": true,
+            "text": "Stem 11: which option is right?"
           }
         ]
       },
@@ -2350,7 +2537,8 @@
         ],
         "note": "",
         "flagged": false,
-        "override": "A"
+        "override": "A",
+        "needsReview": false
       },
       "102": {
         "want": "C",
@@ -2372,7 +2560,8 @@
         ],
         "note": "Check <b>the</b> docs\nagain",
         "flagged": false,
-        "override": null
+        "override": null,
+        "needsReview": false
       },
       "103": {
         "want": "AC",
@@ -2394,7 +2583,8 @@
         ],
         "note": "",
         "flagged": false,
-        "override": null
+        "override": null,
+        "needsReview": false
       },
       "104": {
         "want": "C",
@@ -2411,7 +2601,8 @@
         "sources": [],
         "note": "",
         "flagged": true,
-        "override": "C"
+        "override": "C",
+        "needsReview": false
       },
       "105": {
         "want": "A",
@@ -2428,7 +2619,8 @@
         "sources": [],
         "note": "   ",
         "flagged": false,
-        "override": null
+        "override": null,
+        "needsReview": false
       },
       "106": {
         "want": "Yes\u001fOff",
@@ -2450,7 +2642,8 @@
         ],
         "note": "",
         "flagged": false,
-        "override": null
+        "override": null,
+        "needsReview": false
       },
       "107": {
         "want": "No\u001fOff",
@@ -2472,7 +2665,8 @@
         ],
         "note": "",
         "flagged": false,
-        "override": null
+        "override": null,
+        "needsReview": false
       },
       "108": {
         "want": "B",
@@ -2489,7 +2683,8 @@
         "sources": [],
         "note": "",
         "flagged": false,
-        "override": null
+        "override": null,
+        "needsReview": false
       },
       "109": {
         "want": "D",
@@ -2512,7 +2707,8 @@
         "sources": [],
         "note": "",
         "flagged": false,
-        "override": "D"
+        "override": "D",
+        "needsReview": false
       },
       "110": {
         "want": "B",
@@ -2529,7 +2725,31 @@
         "sources": [],
         "note": "",
         "flagged": false,
-        "override": null
+        "override": null,
+        "needsReview": false
+      },
+      "111": {
+        "want": "Yes\u001fOff",
+        "badge": "Docs (overrules ExamTopics)",
+        "disputed": true,
+        "suggested": null,
+        "suggestedImage": null,
+        "docsAnswer": null,
+        "etTotal": 0,
+        "community": [],
+        "oursTotal": 0,
+        "ours": [],
+        "explanation": "<p>It is <strong>A</strong> because of <a href=\"https://example.com/docs\" target=\"_blank\" rel=\"noopener\">the docs</a>.</p><ul><li>one</li><li>two</li></ul>",
+        "sources": [
+          {
+            "title": "Docs page",
+            "url": "https://example.com/docs"
+          }
+        ],
+        "note": "",
+        "flagged": false,
+        "override": null,
+        "needsReview": true
       }
     }
   }
