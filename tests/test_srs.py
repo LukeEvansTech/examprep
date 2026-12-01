@@ -66,6 +66,23 @@ def test_free_running_chain_from_a_new_card(seq):
         assert srs.card_json(card) == step["after"]
 
 
+FIELDS = [
+    pytest.param(c, id=f"{i}-{c['name']}") for i, c in enumerate(ORACLE["fields"])
+]
+
+
+@pytest.mark.parametrize("case", FIELDS)
+def test_stored_card_with_a_field_missing_or_null_or_in_an_older_shape(case):
+    """Missing and null fields behave as in ts-fsrs 6.0.1: a default, a null result or a refusal."""
+    card = srs.read_card(case["before"])
+    if case["after"] == "THROW":
+        with pytest.raises(ValueError):
+            srs.review(card, case["at"], case["rating"], case["fuzz"])
+    else:
+        got = _finish(srs.review(card, case["at"], case["rating"], case["fuzz"]))
+        assert srs.card_json(got) == case["after"]
+
+
 def test_a_card_from_an_older_ts_fsrs_passes_through():
     for case in ORACLE["legacy"]:
         got = _finish(

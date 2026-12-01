@@ -83,20 +83,69 @@ const legacy = [];
   for (const rating of [G, A]) legacy.push({ before: JSON.stringify(c), at: Date.UTC(2026, 9, 2, 8), rating, after: JSON.stringify(f.next(c, new Date(Date.UTC(2026, 9, 2, 8)), rating).card) });
 }
 
+// Stored cards with a field missing or null, and cards in the shape older ts-fsrs versions wrote.
+// "after" is the card JSON ts-fsrs wrote, or "THROW" when it refuses the card.
+const fields = [];
+{
+  const make = (fuzz, plan) => {
+    const f = fsrs(generatorParameters({ enable_fuzz: fuzz }));
+    let at = Date.UTC(2026, 9, 1, 9, 0, 0, 123);
+    let card = createEmptyCard(new Date(at));
+    const cards = [{ name: "new", card: JSON.parse(JSON.stringify(card)), at }];
+    plan.forEach(({ rating, gap: g }, i) => {
+      at += g;
+      card = f.next(card, new Date(at), rating).card;
+      cards.push({ name: `step${i + 1}-state${card.state}`, card: JSON.parse(JSON.stringify(card)), at });
+    });
+    return cards;
+  };
+  const bases = [];
+  for (const fuzz of full ? [true, false] : [true]) {
+    const cards = make(fuzz, [{ rating: G, gap: 0 }, { rating: G, gap: 10 * MIN }, { rating: G, gap: DAY }, { rating: G, gap: 6 * DAY }, { rating: A, gap: 30 * DAY }]);
+    // new, learning, review (two ages) and relearning cards
+    for (const i of [0, 1, 3, 4, 5]) bases.push({ fuzz, ...cards[i] });
+  }
+  // Shapes older ts-fsrs versions wrote: elapsed_days, no learning_steps, no last_review while new.
+  const old5 = { due: "2026-10-01T10:00:00.000Z", stability: 12.5, difficulty: 5.5, elapsed_days: 4, scheduled_days: 12, reps: 6, lapses: 1, state: 2, last_review: "2026-09-19T10:00:00.000Z" };
+  const old4New = { due: "2026-10-01T10:00:00.000Z", stability: 0, difficulty: 0, elapsed_days: 0, scheduled_days: 0, reps: 0, lapses: 0, state: 0 };
+  const old4Learning = { due: "2026-10-01T10:10:00.000Z", stability: 2.3065, difficulty: 2.11810397, elapsed_days: 0, scheduled_days: 0, reps: 1, lapses: 0, state: 1, last_review: "2026-10-01T10:00:00.000Z" };
+  const old4Relearning = { due: "2026-10-01T10:10:00.000Z", stability: 1.5, difficulty: 6.1, elapsed_days: 20, scheduled_days: 0, reps: 9, lapses: 2, state: 3, last_review: "2026-10-01T10:00:00.000Z" };
+  const legacyShapes = [["old5-review", old5], ["old4-new", old4New], ["old4-learning", old4Learning], ["old4-relearning", old4Relearning], ["old5-review-nullreview", { ...old5, last_review: null }]];
+  for (const [name, c] of legacyShapes) bases.push({ fuzz: true, name, card: c, at: new Date(c.last_review ?? c.due).getTime() });
+  const offsets = full ? [0, 30 * SEC, 3 * DAY, 40 * DAY, 800 * DAY] : [3 * DAY];
+  for (const base of bases) {
+    const f = fsrs(generatorParameters({ enable_fuzz: base.fuzz }));
+    const variants = [["as stored", base.card]];
+    for (const k of Object.keys(base.card)) {
+      for (const mode of ["missing", "null"]) {
+        const c = { ...base.card };
+        if (mode === "missing") delete c[k]; else c[k] = null;
+        variants.push([`${k} ${mode}`, c]);
+      }
+    }
+    for (const [what, c] of variants) for (const off of offsets) for (const rating of [G, A]) {
+      const at = new Date(base.at + off);
+      let after;
+      try { after = JSON.stringify(f.next(JSON.parse(JSON.stringify(c)), at, rating).card); } catch { after = "THROW"; }
+      fields.push({ name: `${base.name} ${what}`, fuzz: base.fuzz, before: JSON.stringify(c), at: at.getTime(), rating, after });
+    }
+  }
+}
+
 const meta = { tsFsrs: version, tz: process.env.TZ ?? null, node: process.version, full, generated: seqs.length, steps: seqs.reduce((n, s) => n + s.steps.length, 0), w: generatorParameters({ enable_fuzz: true }).w };
 let keep = seqs;
 if (!full) {
   const pick = seqs.filter((s) => s.edge);
   const rest = seqs.filter((s) => !s.edge);
   for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
-  const quota = { on: 55, off: 30, all: 8 };
+  const quota = { on: 40, off: 20, all: 6 };
   const left = { ...quota };
   keep = pick.concat(rest.filter((s) => { const k = s.allRatings ? "all" : s.fuzz ? "on" : "off"; return left[k]-- > 0; }));
 }
 meta.kept = keep.length;
 // Plain ASCII, then formatted the way the repository's JSON formatter expects (npx fetches prettier).
 const file = fileURLToPath(new URL("../srs-oracle.json", import.meta.url));
-const ascii = JSON.stringify({ meta, legacy, seqs: keep.map(({ edge, ...s }) => s) }, null, 2).replace(/[\u007f-\uffff]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+const ascii = JSON.stringify({ meta, legacy, fields, seqs: keep.map(({ edge, ...s }) => s) }, null, 2).replace(/[\u007f-\uffff]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
 writeFileSync(file, `${ascii}\n`);
 execFileSync("npx", ["--yes", "prettier@3", "--write", file], { stdio: "inherit" });
 console.log(JSON.stringify({ ...meta, w: undefined }));

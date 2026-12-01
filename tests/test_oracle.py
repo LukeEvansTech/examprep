@@ -22,7 +22,7 @@ from datetime import datetime
 from pathlib import Path
 
 import pytest
-from examprep import md, resolve, rules
+from examprep import jsx, md, resolve, rules
 
 ORACLE = json.loads(
     (Path(__file__).parent / "oracle.json").read_text(encoding="utf-8")
@@ -112,3 +112,8 @@ def test_reconcile(given, want):
 @pytest.mark.parametrize("given,want", _cases("md"))
 def test_md(given, want):
     assert md.md(given["src"]) == want
+
+
+@pytest.mark.parametrize("given,want", _cases("dates"))
+def test_dates(given, want):
+    assert jsx.parse_date_ms(given["s"]) == want

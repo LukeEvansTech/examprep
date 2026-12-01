@@ -37,8 +37,48 @@ MS_DAY = 86400000
 _UNDEF = object()  # a key whose value is undefined: kept in place, left out of the JSON
 
 
+NAN = math.nan
+
+
+def _min(*xs: float) -> float:
+    """``Math.min``: NaN wins."""
+    return NAN if any(math.isnan(x) for x in xs) else min(xs)
+
+
+def _max(*xs: float) -> float:
+    """``Math.max``: NaN wins."""
+    return NAN if any(math.isnan(x) for x in xs) else max(xs)
+
+
+def _div(a: float, b: float) -> float:
+    """``a / b`` where dividing by zero gives infinity or NaN, not an error."""
+    if b == 0:
+        return (
+            NAN
+            if a == 0 or math.isnan(a)
+            else math.copysign(math.inf, a) * math.copysign(1, b)
+        )
+    return a / b
+
+
+def _floor(x: float) -> float:
+    return x if not math.isfinite(x) else math.floor(x)
+
+
+def _ms(x: float) -> float:
+    """``new Date(x).getTime()``: whole milliseconds, NaN for an invalid date."""
+    return x if not math.isfinite(x) else int(x)
+
+
+def _num(card: dict[str, Any], key: str) -> float:
+    """A card field read in arithmetic: missing is NaN (undefined), null is 0."""
+    if key not in card:
+        return NAN
+    return 0.0 if card[key] is None else card[key]
+
+
 def _clamp(x: float, lo: float, hi: float) -> float:
-    return min(max(x, lo), hi)
+    return _min(_max(x, lo), hi)
 
 
 def _round_to(x: float, decimals: int = 8) -> float:
@@ -51,7 +91,7 @@ _FACTOR = _round_to(math.exp((1 / _DECAY) * math.log(0.9)) - 1)
 
 
 def _forgetting_curve(t: float, s: float) -> float:
-    return _round_to(math.pow(1 + _FACTOR * t / s, _DECAY))
+    return _round_to(math.pow(1 + _div(_FACTOR * t, s), _DECAY))
 
 
 def _init_difficulty(g: int) -> float:
@@ -88,14 +128,17 @@ def _forget_stability(d: float, s: float, r: float) -> float:
 
 def _short_term_stability(s: float, g: int) -> float:
     sinc = math.pow(s, -W[19]) * math.exp(W[17] * (g - 3 + W[18]))
-    return _round_to(_clamp(s * (max(sinc, 1) if g >= HARD else sinc), S_MIN, S_MAX))
+    return _round_to(_clamp(s * (_max(sinc, 1) if g >= HARD else sinc), S_MIN, S_MAX))
 
 
-def _step(d: float, s: float, t: int, g: int, r: float | None) -> tuple[float, float]:
+def _step(
+    mem: tuple[float, float, bool], t: int, g: int, r: float | None
+) -> tuple[float, float]:
     """The new (difficulty, stability) of the model's ``next_state``."""
+    d, s, fresh = mem
     if t < 0:
         raise ValueError(f"Invalid delta_t {t}")
-    if d == 0 and s == 0:
+    if fresh:  # difficulty === 0 && stability === 0 (null is not 0 here)
         return _clamp(_init_difficulty(g), 1, 10), _clamp(W[g - 1], S_MIN, S_MAX)
     if d < 1 or s < S_MIN:
         raise ValueError("Invalid memory state")
@@ -110,8 +153,8 @@ def _step(d: float, s: float, t: int, g: int, r: float | None) -> tuple[float, f
     return _next_difficulty(d, g), new_s
 
 
-def _next_interval(s: float) -> int:
-    return max(js_round(s / _FACTOR * (math.pow(RETENTION, 1 / _DECAY) - 1)), 1)
+def _next_interval(s: float) -> float:
+    return _max(js_round(s / _FACTOR * (math.pow(RETENTION, 1 / _DECAY) - 1)), 1)
 
 
 def _fnv1a32(text: str) -> int:
@@ -133,25 +176,25 @@ def _imul(a: int, b: int) -> int:
     return (a * b) & 0xFFFFFFFF
 
 
-def _fuzz_range(interval: float, elapsed: int) -> tuple[int, int]:
+def _fuzz_range(interval: float, elapsed: int) -> tuple[float, float]:
     delta = 1.0
     for start, end, factor in ((2.5, 7, 0.15), (7, 20, 0.1), (20, math.inf, 0.05)):
-        delta += factor * max(min(interval, end) - start, 0)
-    capped = min(interval, MAX_INTERVAL)
-    low = max(2, js_round(capped - delta))
-    high = min(js_round(capped + delta), MAX_INTERVAL)
+        delta += factor * _max(_min(interval, end) - start, 0)
+    capped = _min(interval, MAX_INTERVAL)
+    low = _max(2, js_round(capped - delta))
+    high = _min(js_round(capped + delta), MAX_INTERVAL)
     if capped > elapsed:
-        low = max(low, elapsed + 1)
-    return min(low, high), high
+        low = _max(low, elapsed + 1)
+    return _min(low, high), high
 
 
-def _interval(s: float, elapsed: int, seed: str, fuzz: bool) -> int:
+def _interval(s: float, elapsed: int, seed: str, fuzz: bool) -> float:
     """``scheduler_next_interval``."""
     base = _next_interval(s)
     if not fuzz or base < 2.5:
         return js_round(base)
     low, high = _fuzz_range(base, elapsed)
-    return math.floor(_rng(seed) * (high - low + 1) + low)
+    return _floor(_rng(seed) * (high - low + 1) + low)
 
 
 def _learning_steps(state: int, step: int) -> dict[int, tuple[float, int]]:
@@ -186,7 +229,7 @@ def _apply_steps(
     to_state: int,
 ) -> None:
     now, elapsed, seed, fuzz = when
-    cur["learning_steps"] = cur["learning_steps"] or 0
+    cur["learning_steps"] = cur.get("learning_steps") or 0
     minutes, next_step = _learning_steps(cur["state"], cur["learning_steps"]).get(
         grade, (0, 0)
     )
@@ -196,23 +239,41 @@ def _apply_steps(
         nxt["learning_steps"] = next_step
         nxt["scheduled_days"] = 0
         nxt["state"] = to_state
-        nxt["due"] = int(now + minutes * 60 * 1000)
+        nxt["due"] = _ms(now + minutes * 60 * 1000)
     else:
         nxt["state"] = REVIEW
         if minutes >= 1440:
             nxt["learning_steps"] = next_step
-            nxt["due"] = int(now + minutes * 60 * 1000)
+            nxt["due"] = _ms(now + minutes * 60 * 1000)
             nxt["scheduled_days"] = math.floor(minutes / 1440)
         else:
             nxt["learning_steps"] = 0
             days = _interval(nxt["stability"], elapsed, seed, fuzz)
             nxt["scheduled_days"] = days
-            nxt["due"] = int(now + days * 24 * 60 * 60 * 1000)
+            nxt["due"] = _ms(now + days * 24 * 60 * 60 * 1000)
+
+
+_STATE_NAMES = {
+    "New": NEW,
+    "Learning": LEARNING,
+    "Review": REVIEW,
+    "Relearning": RELEARNING,
+}
+
+
+def _state(v: Any) -> int:
+    """``TypeConvert.state`` plus the scheduler's refusal of anything it cannot switch on."""
+    if isinstance(v, str):
+        v = _STATE_NAMES.get(v[:1].upper() + v[1:].lower())
+    if isinstance(v, bool) or v not in (NEW, LEARNING, REVIEW, RELEARNING):
+        raise ValueError("Invalid state")
+    return int(v)
 
 
 def _convert(card: dict[str, Any]) -> dict[str, Any]:
     """``TypeConvert.card``: a spread copy, so the key order of the input is kept."""
     out = dict(card)
+    out["state"] = _state(card.get("state"))
     out["due"] = _parse(card.get("due"))
     last = card.get("last_review")
     out["last_review"] = _parse(last) if last and last is not _UNDEF else _UNDEF
@@ -236,13 +297,18 @@ def review(
     if last_state != NEW and cur["last_review"] is not _UNDEF:
         elapsed = int(at // MS_DAY - int(cur["last_review"]) // MS_DAY)
     cur["last_review"] = at
-    cur["reps"] += 1
-    seed = f"{at}_{js_num(cur['reps'])}_{js_num(cur['difficulty'] * cur['stability'])}"
+    cur["reps"] = _num(cur, "reps") + 1
+    d0, s0 = _num(cur, "difficulty"), _num(cur, "stability")
+    fresh = all(
+        isinstance(cur.get(k), (int, float)) and cur[k] == 0
+        for k in ("difficulty", "stability")
+    )
+    seed = f"{at}_{js_num(cur['reps'])}_{js_num(d0 * s0)}"
 
     when = (at, elapsed, seed, fuzz)
 
     def ds(t: int, g: int, r: float | None = None) -> dict[str, Any]:
-        d, s = _step(cur["difficulty"], cur["stability"], t, g, r)
+        d, s = _step((d0, s0, fresh), t, g, r)
         out = dict(cur)
         out["difficulty"], out["stability"] = d, s
         return out
@@ -253,19 +319,19 @@ def review(
             nxt, cur, when, grade, LEARNING if last_state == NEW else last_state
         )
         return nxt
-    r = _forgetting_curve(elapsed, cur["stability"])
+    r = _forgetting_curve(elapsed, s0)
     again, hard, good, easy = (ds(elapsed, g, r) for g in (AGAIN, HARD, GOOD, EASY))
     raw = [_interval(c["stability"], elapsed, seed, fuzz) for c in (hard, good, easy)]
-    first = min(raw[0], MAX_INTERVAL)
-    second = min(max(raw[1], 0 if first == 0 else first + 1), MAX_INTERVAL)
-    third = min(max(raw[2], 0 if second == 0 else second + 1), MAX_INTERVAL)
+    first = _min(raw[0], MAX_INTERVAL)
+    second = _min(_max(raw[1], 0 if first == 0 else first + 1), MAX_INTERVAL)
+    third = _min(_max(raw[2], 0 if second == 0 else second + 1), MAX_INTERVAL)
     for c, days in ((hard, first), (good, second), (easy, third)):
         c["scheduled_days"] = days
-        c["due"] = int(at + days * 24 * 60 * 60 * 1000)
+        c["due"] = _ms(at + days * 24 * 60 * 60 * 1000)
         c["state"] = REVIEW
         c["learning_steps"] = 0
     _apply_steps(again, cur, when, AGAIN, RELEARNING)
-    again["lapses"] += 1
+    again["lapses"] = _num(again, "lapses") + 1
     return {AGAIN: again, HARD: hard, GOOD: good, EASY: easy}[grade]
 
 

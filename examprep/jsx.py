@@ -10,7 +10,7 @@ import math
 import re
 import unicodedata
 from collections.abc import Iterable
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone, tzinfo
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
@@ -21,9 +21,10 @@ WS = "\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff"
 LOCAL = ZoneInfo("Europe/London")
 
 _ISO = re.compile(
-    r"^([+-]\d{6}|\d{4})-(\d\d)-(\d\d)"
-    r"(?:[T ](\d\d):(\d\d)(?::(\d\d)(?:\.(\d+))?)?(Z|z|[+-]\d\d:?\d\d)?)?$"
+    r"^([+-]\d{6}|\d{4})(?:-(\d\d)(?:-(\d\d)"
+    r"(?:[T ](\d\d):(\d\d)(?::(\d\d)(?:\.(\d+))?)?(Z|z|[+-]\d\d:?\d\d)?|[Zz])?)?)?$"
 )
+_EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 
 
 def u16(s: str) -> bytes:
@@ -41,42 +42,57 @@ def js_trim(s: str) -> str:
     return re.sub(f"^[{WS}]+|[{WS}]+$", "", s)
 
 
-def _offset(zone: str) -> timezone:
+def _offset(zone: str) -> timezone | None:
+    """The zone of ``+HH:MM`` or ``-HHMM``; ``None`` where JavaScript rejects it."""
     digits = zone[1:].replace(":", "")
-    delta = timedelta(hours=int(digits[:2]), minutes=int(digits[2:]))
+    hours, minutes = int(digits[:2]), int(digits[2:])
+    if hours > 23 or minutes > 59:
+        return None
+    delta = timedelta(hours=hours, minutes=minutes)
     return timezone(-delta if zone[0] == "-" else delta)
 
 
+def _valid_fields(parts: tuple[int, ...], frac: str) -> bool:
+    mo, d, hour, minute, second = parts
+    if not (1 <= mo <= 12 and 1 <= d <= 31) or minute > 59 or second > 59 or hour > 24:
+        return False
+    return hour != 24 or not (minute or second or int(frac or 0))
+
+
 def parse_date_ms(s: str) -> float | None:
-    """``Date.parse`` for the ISO shapes the app writes; ``None`` where JavaScript gives NaN."""
+    """``Date.parse`` for ISO 8601 strings; ``None`` wherever JavaScript gives NaN.
+
+    shortcut: not the legacy forms V8 also takes (``2026-1-8``, ``2026/10/08``, padded
+    spaces) nor years outside 1 to 9999; those read as invalid. The app only writes ISO.
+    """
     m = _ISO.match(s)
     if not m:
         return None
     y, mo, d, h, mi, sec, frac, zone = m.groups()
-    hour, minute, second = int(h or 0), int(mi or 0), int(sec or 0)
-    if (
-        not (1 <= int(mo) <= 12 and 1 <= int(d) <= 31)
-        or minute > 59
-        or second > 59
-        or hour > 24
-    ):
-        return None
-    if hour == 24 and (minute or second or int(frac or 0)):
+    mo, d = mo or "01", d or "01"
+    parts = (int(mo), int(d), int(h or 0), int(mi or 0), int(sec or 0))
+    if not _valid_fields(parts, frac or ""):
         return None
     try:
         # V8 lets the day run past the month's end (30 February is 2 March) and allows 24:00.
-        naive = datetime(int(y), int(mo), 1) + timedelta(
-            days=int(d) - 1, hours=hour, minutes=minute, seconds=second
+        naive = datetime(int(y), parts[0], 1) + timedelta(
+            days=parts[1] - 1, hours=parts[2], minutes=parts[3], seconds=parts[4]
         )
     except (ValueError, OverflowError):
         return None
-    if zone in ("Z", "z") or (zone is None and h is None):  # date-only forms are UTC
-        aware = naive.replace(tzinfo=UTC)
+    tz: tzinfo | None
+    if h is None or zone in ("Z", "z"):  # date-only forms are UTC
+        tz = UTC
     elif zone:
-        aware = naive.replace(tzinfo=_offset(zone))
+        tz = _offset(zone)
+        if tz is None:
+            return None
     else:
-        aware = naive.replace(tzinfo=LOCAL)
-    return aware.timestamp() * 1000 + int((frac or "0")[:3].ljust(3, "0"))
+        tz = LOCAL
+    aware = naive.replace(tzinfo=tz)
+    return (aware - _EPOCH) // timedelta(milliseconds=1) + int(
+        (frac or "0")[:3].ljust(3, "0")
+    )
 
 
 # ICU root order of the ASCII punctuation and symbols (all before digits).
@@ -130,8 +146,10 @@ def locale_sorted(items: list, key) -> list:
     return sorted(items, key=lambda x: locale_key(key(x)))
 
 
-def js_round(x: float) -> int:
-    """``Math.round``: halves go up (``-2.5`` gives ``-2``)."""
+def js_round(x: float) -> float:
+    """``Math.round``: halves go up (``-2.5`` gives ``-2``); NaN and infinity pass through."""
+    if not math.isfinite(x):
+        return x
     f = math.floor(x)
     return f + 1 if x - f >= 0.5 else f
 
@@ -161,8 +179,10 @@ def js_num(x: float) -> str:
     return ("-" if sign else "") + body
 
 
-def iso_ms(ms: float) -> str:
-    """``new Date(ms).toISOString()``."""
+def iso_ms(ms: float) -> str | None:
+    """``new Date(ms).toISOString()``; ``None`` for an invalid date (JSON null)."""
+    if math.isnan(ms):
+        return None
     ms = int(ms)
     d = datetime(1970, 1, 1) + timedelta(milliseconds=ms)
     return f"{d:%Y-%m-%dT%H:%M:%S}.{ms % 1000:03d}Z"
