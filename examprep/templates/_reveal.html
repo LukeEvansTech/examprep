@@ -23,7 +23,7 @@
 <div class="panel"><form class="pad" method="post" action="/x/{{ exam }}/q/{{ q.id | urlencode }}/note">
   <input type="hidden" name="back" value="{{ back }}">
   <label class="field"><span class="visually-hidden">Note</span>
-    <textarea class="input" name="text" rows="3">{{ v.note }}</textarea></label>
+    <textarea class="input" name="text" rows="3">{{ "\n" }}{{ v.note }}</textarea></label>
   <button class="btn" type="submit">Save note</button>
 </form></div>
 
