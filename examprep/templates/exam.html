@@ -15,13 +15,45 @@
 </div>
 
 {% if v.resume %}
-<p class="status"><span><i class="dot warn"></i>A {{ v.resume.mode | lower }} session is in progress (<span class="num">{{ v.resume.answered }}/{{ v.resume.total }}</span> answered). Carry on in the old app until sessions move here.</span></p>
+<p class="status"><span><i class="dot warn"></i>A {{ v.resume.mode | lower }} session is in progress (<span class="num">{{ v.resume.answered }}/{{ v.resume.total }}</span> answered).. <a href="/x/{{ exam }}/play">Resume</a></span></p>
 {% endif %}
 {% if v.stats.toReview %}
 <p class="status"><span><i class="dot warn"></i><span class="num">{{ v.stats.toReview }}</span> transcribed question{{ '' if v.stats.toReview == 1 else 's' }} wait to be reviewed before they count.</span></p>
 {% endif %}
 
-<p><a class="btn primary" href="/x/{{ exam }}/browse">Browse and search all questions</a></p>
+<h2>Practise</h2>
+<form class="modes" method="post" action="/x/{{ exam }}/start">
+  <div class="panel"><div class="pad mode">
+    <h3>Exam</h3>
+    <p class="muted">Timed, and scored only at the end.</p>
+    <label class="field">Questions <input class="input" type="number" name="count" min="1" max="{{ v.stats.total }}" value="{{ start.count }}"></label>
+    <label class="field">Minutes <input class="input" type="number" name="minutes" min="1" value="{{ start.minutes }}"></label>
+    <button class="btn primary" type="submit" name="start" value="exam">Start exam</button>
+  </div></div>
+  <div class="panel"><div class="pad mode">
+    <h3>Study</h3>
+    <p class="muted">Shows the answer and explanation as soon as you pick.</p>
+    <button class="btn primary" type="submit" name="start" value="study">Shuffled</button>
+    <button class="btn" type="submit" name="start" value="study-number">In order</button>
+  </div></div>
+  <div class="panel"><div class="pad mode">
+    <h3>Spaced repetition</h3>
+    <p class="muted"><span class="num">{{ v.stats.due }}</span> due, topped up with new questions.</p>
+    <button class="btn primary" type="submit" name="start" value="srs">Start</button>
+  </div></div>
+  <div class="panel"><div class="pad mode">
+    <h3>Weak spots</h3>
+    <p class="muted">Questions you last got wrong or flagged (<span class="num">{{ v.stats.weak }}</span>).</p>
+    <button class="btn primary" type="submit" name="start" value="weak" {% if not v.stats.weak %}disabled{% endif %}>Start</button>
+  </div></div>
+  <label class="field">Topic filter, for every mode
+    <select class="input" name="topic">
+      <option value="">All topics</option>
+      {% for t in v.topics %}<option value="{{ t.topic }}">{{ t.topic }}</option>{% endfor %}
+    </select></label>
+</form>
+
+<p><a class="btn" href="/x/{{ exam }}/browse">Browse and search all questions</a></p>
 
 <h2>By topic</h2>
 <div class="panel">

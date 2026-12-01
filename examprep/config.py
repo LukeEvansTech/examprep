@@ -15,6 +15,7 @@ class Settings:
 
     common: config.Common
     upload_key: str = field(repr=False)  # the importer's Bearer key
+    allowed_hosts: str = ""  # more host names the pages answer to, comma separated
 
     @property
     def db_path(self) -> Path:
@@ -49,4 +50,5 @@ class Settings:
         return cls(
             common=common,
             upload_key=config.env_str("EXAMPREP_UPLOAD_KEY"),
+            allowed_hosts=config.env_str("EXAMPREP_ALLOWED_HOSTS"),
         )

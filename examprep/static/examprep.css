@@ -199,3 +199,81 @@ body {
   border: var(--rule-hair) solid var(--color-rule);
   text-align: left;
 }
+
+/* The player: choices are buttons; the state shows by border and weight, never by colour alone. */
+.choices form,
+.hs-options {
+  display: grid;
+  gap: 0.5rem;
+}
+
+button.choice {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+  width: 100%;
+  text-align: left;
+  padding: 0.5rem 0.75rem;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  border: 1px solid var(--color-rule);
+  border-radius: 0.5rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+button.choice.chosen {
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+button.choice.right {
+  border-color: var(--color-ok);
+}
+
+button.choice.wrong {
+  border-style: dashed;
+}
+
+.bar-top {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.bar-bottom {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin: 1rem 0;
+}
+
+.grid form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.cell {
+  min-width: 2.5rem;
+}
+
+.cell.done {
+  font-weight: 600;
+}
+
+.cell.marked {
+  border-style: dashed;
+}
+
+.cell.here {
+  border-color: var(--accent);
+}
+
+.mode label,
+.modes > label {
+  display: block;
+  margin: 0.5rem 0;
+}

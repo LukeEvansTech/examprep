@@ -1,20 +1,52 @@
-"""Reads from the live file, in the shapes the TypeScript server returns.
+"""The live file's queries, in the shapes the TypeScript server returns.
 
 ``exams``, ``bank`` and ``state`` are ``db.exams()``, ``db.bank()`` and ``db.state()`` of
-``server/db.ts``. Nothing here writes.
+``server/db.ts``. They read through a ``Reader``: a ``fieldkit`` ``DB`` (one connection per call) or
+a ``Conn`` over one open transaction. The ``put_*`` functions are the writes of ``db.sync``,
+``importBank``, ``putImage`` and ``resetProgress``; each takes the open connection, so a request
+reads and writes in one transaction and never from a second connection.
 """
 
 from __future__ import annotations
 
 import json
-from typing import Any
-
-from fieldkit.db import DB  # type: ignore[import-untyped,import-not-found]
+import sqlite3
+from typing import Any, Protocol
 
 IN_EXAM = "question_id IN (SELECT id FROM questions WHERE exam = ?)"
 
 
-def exams(db: DB) -> list[dict[str, Any]]:
+class Reader(Protocol):
+    """Anything that can run a query: ``fieldkit.db.DB`` or ``Conn``."""
+
+    def all(self, sql: str, *args: Any) -> list[sqlite3.Row]:
+        """Every row."""
+
+    def one(self, sql: str, *args: Any) -> sqlite3.Row | None:
+        """The first row, or ``None``."""
+
+
+class Conn:
+    """A ``Reader`` over one open connection, so reads see the transaction's own writes."""
+
+    def __init__(self, c: sqlite3.Connection):
+        self.c = c
+
+    def all(self, sql: str, *args: Any) -> list[sqlite3.Row]:
+        """Every row."""
+        return self.c.execute(sql, args).fetchall()
+
+    def one(self, sql: str, *args: Any) -> sqlite3.Row | None:
+        """The first row, or ``None``."""
+        return self.c.execute(sql, args).fetchone()
+
+
+def dumps(value: Any) -> str:
+    """``JSON.stringify``: no spaces, and non-ASCII text as it is."""
+    return json.dumps(value, separators=(",", ":"), ensure_ascii=False)
+
+
+def exams(db: Reader) -> list[dict[str, Any]]:
     """Every exam: its meta, when it was imported and how many live questions it has."""
     rows = db.all(
         "SELECT e.meta, e.imported_at AS importedAt,"
@@ -27,7 +59,7 @@ def exams(db: DB) -> list[dict[str, Any]]:
     ]
 
 
-def bank(db: DB, code: str) -> dict[str, Any] | None:
+def bank(db: Reader, code: str) -> dict[str, Any] | None:
     """The exam and its live questions in number order, or ``None`` for an unknown code."""
     e = db.one("SELECT meta, imported_at FROM exams WHERE code = ?", code)
     if e is None:
@@ -43,7 +75,7 @@ def bank(db: DB, code: str) -> dict[str, Any] | None:
     }
 
 
-def state(db: DB, user_id: int, exam: str) -> dict[str, Any]:
+def state(db: Reader, user_id: int, exam: str) -> dict[str, Any]:
     """One person's progress in one exam, plus the bank-wide reviews and everyone's votes."""
     answers = [
         {
@@ -155,7 +187,179 @@ def state(db: DB, user_id: int, exam: str) -> dict[str, Any]:
     }
 
 
-def image(db: DB, exam: str, name: str) -> tuple[str, bytes] | None:
+def image(db: Reader, exam: str, name: str) -> tuple[str, bytes] | None:
     """An uploaded image's type and bytes."""
     r = db.one("SELECT mime, bytes FROM images WHERE exam = ? AND name = ?", exam, name)
     return None if r is None else (r["mime"], bytes(r["bytes"]))
+
+
+# --- writes: the TypeScript server's own statements, one connection, no second writer ---
+
+
+def _last_write_wins(
+    c: sqlite3.Connection, table: str, user_id: int, qid: str, cols: dict[str, Any]
+) -> None:
+    """``lww`` of ``db.ts``: a row is replaced only by one with a later ``at``."""
+    names = list(cols)
+    sets = ", ".join(f"{n} = excluded.{n}" for n in names)
+    c.execute(
+        f"INSERT INTO {table} (user_id, question_id, {', '.join(names)})"
+        f" VALUES (?, ?, {', '.join('?' for _ in names)})"
+        f" ON CONFLICT (user_id, question_id) DO UPDATE SET {sets}"
+        f" WHERE excluded.at > {table}.at",
+        (user_id, qid, *cols.values()),
+    )
+
+
+def put_answer(c: sqlite3.Connection, user_id: int, a: dict[str, Any]) -> bool:
+    """Record an answer once by its id (``{session}:{question}``); False when it was there."""
+    cur = c.execute(
+        "INSERT OR IGNORE INTO answers (id, user_id, question_id, exam, mode, given, correct, at)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            a["id"],
+            user_id,
+            a["questionId"],
+            a["exam"],
+            a["mode"],
+            a["given"],
+            1 if a["correct"] else 0,
+            a["at"],
+        ),
+    )
+    return cur.rowcount > 0
+
+
+def put_srs(
+    c: sqlite3.Connection, user_id: int, row: dict[str, Any], card: str
+) -> None:
+    """Move a question's card; ``card`` is the JSON text ``ts-fsrs`` shape."""
+    _last_write_wins(
+        c,
+        "srs",
+        user_id,
+        row["questionId"],
+        {"exam": row["exam"], "card": card, "due": row["due"], "at": row["at"]},
+    )
+
+
+def put_override(
+    c: sqlite3.Connection, user_id: int, qid: str, answer: str | None, at: str
+) -> None:
+    """Set (or clear, with ``None``) the person's own answer."""
+    _last_write_wins(c, "overrides", user_id, qid, {"answer": answer, "at": at})
+
+
+def put_note(c: sqlite3.Connection, user_id: int, qid: str, text: str, at: str) -> None:
+    """Save a note."""
+    _last_write_wins(c, "notes", user_id, qid, {"text": text, "at": at})
+
+
+def put_flag(
+    c: sqlite3.Connection, user_id: int, qid: str, flagged: bool, at: str
+) -> None:
+    """Set or clear the weak-spot flag."""
+    _last_write_wins(
+        c, "flags", user_id, qid, {"flagged": 1 if flagged else 0, "at": at}
+    )
+
+
+def put_session(
+    c: sqlite3.Connection, user_id: int, exam: str, data: dict[str, Any] | None, at: str
+) -> None:
+    """Store the open session (``None`` for none). The server is the only writer now, so unlike
+    ``db.sync`` this does not compare ``at``."""
+    c.execute(
+        "INSERT INTO sessions (user_id, exam, data, at) VALUES (?, ?, ?, ?)"
+        " ON CONFLICT (user_id, exam) DO UPDATE SET data = excluded.data, at = excluded.at",
+        (user_id, exam, None if data is None else dumps(data), at),
+    )
+
+
+def put_result(c: sqlite3.Connection, user_id: int, r: dict[str, Any]) -> None:
+    """Record a finished exam once by its id (the session's)."""
+    c.execute(
+        "INSERT OR IGNORE INTO results (id, user_id, exam, at, total, correct, seconds)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (r["id"], user_id, r["exam"], r["at"], r["total"], r["correct"], r["seconds"]),
+    )
+
+
+def reset_progress(c: sqlite3.Connection, user_id: int, exam: str, at: str) -> int:
+    """Start an exam over: attempts, schedule, flags, history and the session go; notes and
+    answer overrides stay. Returns the number of rows touched, as ``resetProgress`` does.
+    """
+    c.execute(
+        "INSERT INTO resets (user_id, exam, at) VALUES (?, ?, ?)"
+        " ON CONFLICT (user_id, exam) DO UPDATE SET at = excluded.at",
+        (user_id, exam, at),
+    )
+    n = 0
+    for sql in (
+        "DELETE FROM answers WHERE user_id = ? AND exam = ?",
+        "DELETE FROM srs WHERE user_id = ? AND exam = ?",
+        f"DELETE FROM flags WHERE user_id = ? AND {IN_EXAM}",
+        "DELETE FROM results WHERE user_id = ? AND exam = ?",
+    ):
+        n += c.execute(sql, (user_id, exam)).rowcount
+    # a timestamped empty session, not a deleted row, so a stale copy elsewhere loses
+    put_session(c, user_id, exam, None, at)
+    return n + 1
+
+
+def put_image(
+    c: sqlite3.Connection, exam: str, name: str, mime: str, data: bytes
+) -> None:
+    """Store an uploaded image under its exam and name."""
+    c.execute(
+        "INSERT INTO images (exam, name, mime, bytes) VALUES (?, ?, ?, ?)"
+        " ON CONFLICT (exam, name) DO UPDATE SET mime = excluded.mime, bytes = excluded.bytes",
+        (exam, name, mime, data),
+    )
+
+
+def import_bank(c: sqlite3.Connection, p: dict[str, Any], now: str) -> dict[str, int]:
+    """Merge a bank by question id: new and changed questions are written, missing ones archived.
+
+    A changed transcription writes a timestamped ``unreviewed`` row over the review made against
+    the old one. The caller has checked the payload's shape."""
+    code = p["exam"]["code"]
+    c.execute(
+        "INSERT INTO exams (code, meta, imported_at) VALUES (?, ?, ?)"
+        " ON CONFLICT (code) DO UPDATE SET meta = excluded.meta,"
+        " imported_at = excluded.imported_at",
+        (code, dumps(p["exam"]), p["importedAt"]),
+    )
+    before = {
+        r[0] for r in c.execute("SELECT id FROM questions WHERE exam = ?", (code,))
+    }
+    for q in p["questions"]:
+        old = c.execute(
+            "SELECT data FROM questions WHERE id = ?", (q["id"],)
+        ).fetchone()
+        if old is not None:
+            was = ((json.loads(old[0]).get("enrichment")) or {}).get("interactive")
+            now_it = (q.get("enrichment") or {}).get("interactive")
+            if dumps(was) != dumps(now_it):
+                c.execute(
+                    "INSERT INTO reviews (question_id, user_id, status, items, at)"
+                    " VALUES (?, 1, 'unreviewed', NULL, ?)"
+                    " ON CONFLICT (question_id) DO UPDATE SET status = 'unreviewed',"
+                    " items = NULL, at = excluded.at",
+                    (q["id"], now),
+                )
+        c.execute(
+            "INSERT INTO questions (id, exam, number, data, archived) VALUES (?, ?, ?, ?, 0)"
+            " ON CONFLICT (id) DO UPDATE SET number = excluded.number, data = excluded.data,"
+            " archived = 0",
+            (q["id"], code, q["number"], dumps(q)),
+        )
+    seen = {q["id"] for q in p["questions"]}
+    gone = before - seen
+    for qid in gone:
+        c.execute("UPDATE questions SET archived = 1 WHERE id = ?", (qid,))
+    return {
+        "added": sum(1 for q in p["questions"] if q["id"] not in before),
+        "updated": len(p["questions"]),
+        "archived": len(gone),
+    }

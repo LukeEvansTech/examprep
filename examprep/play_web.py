@@ -1,0 +1,377 @@
+"""The routes that change something for a person: start and play a session, flag, note, override.
+
+Every route is a POST (or the player's own GET), behind ``guard.browser_guard``, and does its
+whole read-modify-write inside one ``BEGIN IMMEDIATE`` transaction on one connection, so two taps
+at once queue up instead of one wiping out the other. Forms are plain urlencoded posts answered
+with a redirect: the repo does not serve or vendor htmx (fieldkit v0.5.0 has none), and no CDN
+link is added.
+"""
+
+from __future__ import annotations
+
+import random
+import re
+import uuid
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any
+from urllib.parse import parse_qs
+
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.responses import RedirectResponse, Response
+from fieldkit.db import DB  # type: ignore[import-untyped,import-not-found]
+from starlette.concurrency import run_in_threadpool
+
+from . import guard, play, rules, store, views
+
+USER_ID = 1  # the seeded local user, which the first sign-in takes over
+EXAM_CODE = re.compile(r"[a-z0-9-]{2,40}")
+MAX_FORM = 65536
+STARTS = {
+    "exam": ("exam", ""),
+    "study": ("study", ""),
+    "study-number": ("study", "number"),
+    "srs": ("srs", ""),
+    "weak": ("weak", ""),
+}
+Page = tuple[str, dict[str, Any]]  # a template and what it shows
+Work = Callable[[play.Ctx], str | Page]
+
+
+@dataclass
+class Env:
+    """What the routes need that tests replace: the clock, the dice and the session ids."""
+
+    db: DB
+    clock: Callable[[], datetime]
+    rng: random.Random | None
+    new_id: Callable[[], str]
+    page: Callable[..., Response]
+
+
+async def read_form(request: Request) -> dict[str, str]:
+    """A urlencoded body as a dict (the last value of a repeated name)."""
+    if not request.headers.get("content-type", "").startswith(
+        "application/x-www-form-urlencoded"
+    ):
+        raise HTTPException(415, "A form post is expected.")
+    body = b""
+    async for chunk in request.stream():
+        body += chunk
+        if len(body) > MAX_FORM:
+            raise HTTPException(413, "That form is too large.")
+    return {
+        k: v[-1]
+        for k, v in parse_qs(
+            body.decode("utf-8", "replace"), keep_blank_values=True
+        ).items()
+    }
+
+
+def _int(text: str | None, default: int, low: int, high: int) -> int:
+    """A whole number from a form field, or the default when it is not one in range."""
+    try:
+        n = int((text or "").strip())
+    except ValueError:
+        return default
+    return n if low <= n <= high else default
+
+
+def back_url(f: dict[str, str], code: str, qid: str) -> str:
+    """Where to go after a flag, note or override: the page it was posted from, if that is one of
+    this exam's own paths (never an address a form could point elsewhere), else the question.
+    """
+    back = f.get("back", "")
+    if (
+        re.fullmatch(rf"/x/{re.escape(code)}/[A-Za-z0-9/_.%-]*", back)
+        and "//" not in back
+    ):
+        return back
+    return f"/x/{code}/q/{qid}"
+
+
+def _item(f: dict[str, str]) -> tuple[int, int] | None:
+    m = re.fullmatch(r"([0-9]{1,3})\.([0-9]{1,3})", f.get("opt", ""))
+    return (int(m[1]), int(m[2])) if m else None
+
+
+def mount(  # pylint: disable=too-many-locals,too-many-statements
+    app: FastAPI, env: Env
+) -> None:
+    """Add the routes to ``app``."""
+    db, ok = env.db, [Depends(guard.browser_guard)]
+
+    async def transact(request: Request, code: str, work: Work) -> Response:
+        """Run ``work`` on the exam's bank and the person's state in one write transaction."""
+
+        def run() -> str | Page:
+            with db.tx() as c:
+                c.execute("BEGIN IMMEDIATE")
+                rd = store.Conn(c)
+                b = store.bank(rd, code) if EXAM_CODE.fullmatch(code) else None
+                if b is None:
+                    raise HTTPException(404, "No exam has that code.")
+                st = store.state(rd, USER_ID, code)
+                return work(play.Ctx(c, USER_ID, code, b, st, env.clock()))
+
+        out = await run_in_threadpool(run)
+        if isinstance(out, str):
+            return RedirectResponse(out, status_code=303)
+        return env.page(request, out[0], "exam", exam=code, **out[1])
+
+    async def act(
+        request: Request, code: str, step: Callable[[play.Ctx, play.Session], Any]
+    ) -> Response:
+        """One move in the open session: expire it if due, otherwise apply ``step``."""
+        go_play = f"/x/{code}/play"
+
+        def work(ctx: play.Ctx) -> str:
+            s = play.saved(ctx)
+            if s is None:
+                return f"/x/{code}"
+            if play.expire(ctx, s) is None and not s.get("finished"):
+                new = step(ctx, s)
+                if new is not None:
+                    play.save(ctx, new)
+            return go_play
+
+        return await transact(request, code, work)
+
+    @app.post("/x/{code}/start", dependencies=ok)
+    async def start(request: Request, code: str):
+        f = await read_form(request)
+
+        def work(ctx: play.Ctx) -> str | Page:
+            mode, order = STARTS.get(f.get("start", ""), (None, None))
+            if mode is None:
+                raise HTTPException(400, "That is not a way to start.")
+            cur = play.saved(ctx)
+            if cur is not None:  # an exam past its deadline ends; it is not abandoned
+                cur = play.expire(ctx, cur) or cur
+            if (
+                cur is not None
+                and not cur.get("finished")
+                and f.get("confirmed") != "1"
+            ):
+                return (
+                    "confirm.html",
+                    {
+                        "message": "A session is in progress. Abandon it and start a new one?",
+                        "action": f"/x/{code}/start",
+                        "yes": "Abandon and start",
+                        "fields": {**f, "confirmed": "1"},
+                    },
+                )
+            st = rules.stats(ctx.bank["questions"], ctx.state, ctx.now)
+            s = play.start(
+                ctx,
+                mode,
+                count=_int(f.get("count"), play.default_count(ctx.bank, st), 1, 10000),
+                minutes=_int(
+                    f.get("minutes"), ctx.bank["exam"]["settings"]["minutes"], 1, 10080
+                ),
+                topic=f.get("topic", ""),
+                order=order or "",
+                session_id=env.new_id(),
+                rng=env.rng,
+            )
+            if s is None:
+                raise HTTPException(422, "No questions match.")
+            return f"/x/{code}/play"
+
+        return await transact(request, code, work)
+
+    @app.get("/x/{code}/play", dependencies=ok)
+    async def player(request: Request, code: str):
+
+        def work(ctx: play.Ctx) -> str | Page:
+            s = play.saved(ctx)
+            if s is None:
+                return f"/x/{code}"
+            s = play.expire(ctx, s) or s
+            if s.get("finished"):
+                return "results.html", {"r": play.results(ctx, s)}
+            return "play.html", _player_view(ctx, s)
+
+        return await transact(request, code, work)
+
+    @app.post("/x/{code}/play/pick", dependencies=ok)
+    async def pick(request: Request, code: str):
+        f = await read_form(request)
+        return await act(
+            request,
+            code,
+            lambda ctx, s: play.pick(
+                ctx, s, f.get("qid", ""), f.get("pick", ""), _item(f)
+            ),
+        )
+
+    @app.post("/x/{code}/play/show", dependencies=ok)
+    async def show(request: Request, code: str):
+        f = await read_form(request)
+        return await act(
+            request, code, lambda ctx, s: play.show(ctx, s, f.get("qid", ""))
+        )
+
+    @app.post("/x/{code}/play/mark", dependencies=ok)
+    async def mark(request: Request, code: str):
+        f = await read_form(request)
+        return await act(
+            request, code, lambda ctx, s: play.mark(ctx, s, f.get("qid", ""))
+        )
+
+    @app.post("/x/{code}/play/go", dependencies=ok)
+    async def go(request: Request, code: str):
+        f = await read_form(request)
+        to = _int(f.get("to"), -1, 0, 100000)
+        return await act(
+            request, code, lambda ctx, s: None if to < 0 else play.go(ctx, s, to)
+        )
+
+    @app.post("/x/{code}/play/finish", dependencies=ok)
+    async def finish(request: Request, code: str):
+        f = await read_form(request)
+
+        def work(ctx: play.Ctx) -> str | Page:
+            s = play.saved(ctx)
+            if s is None:
+                return f"/x/{code}"
+            if play.expire(ctx, s) is None and not s.get("finished"):
+                left = sum(1 for i in s["ids"] if not s["given"].get(i))
+                if s["mode"] == "exam" and left and f.get("confirmed") != "1":
+                    return (
+                        "confirm.html",
+                        {
+                            "message": f"{left} unanswered. Finish anyway?",
+                            "action": f"/x/{code}/play/finish",
+                            "yes": "Finish the exam",
+                            "fields": {"confirmed": "1"},
+                        },
+                    )
+                done = play.finish(ctx, s, ctx.now)
+                if done is not None:
+                    play.save(ctx, done)
+            return f"/x/{code}/play"
+
+        return await transact(request, code, work)
+
+    @app.post("/x/{code}/play/done", dependencies=ok)
+    async def done(request: Request, code: str):
+        await read_form(request)
+
+        def work(ctx: play.Ctx) -> str:
+            s = play.saved(ctx)
+            if s is not None and s.get("finished"):
+                play.clear(ctx)
+            return f"/x/{code}"
+
+        return await transact(request, code, work)
+
+    def question_action(
+        code: str, qid: str, f: dict[str, str], request: Request, change: Callable
+    ):
+
+        def work(ctx: play.Ctx) -> str:
+            q = ctx.by_id.get(qid)
+            if q is None:
+                raise HTTPException(404, "No question has that id in this exam.")
+            change(ctx, q)
+            return back_url(f, code, qid)
+
+        return transact(request, code, work)
+
+    @app.post("/x/{code}/q/{qid}/flag", dependencies=ok)
+    async def flag(request: Request, code: str, qid: str):
+        f = await read_form(request)
+        return await question_action(
+            code, qid, f, request, lambda ctx, _q: play.toggle_flag(ctx, qid)
+        )
+
+    @app.post("/x/{code}/q/{qid}/note", dependencies=ok)
+    async def note(request: Request, code: str, qid: str):
+        f = await read_form(request)
+        text = f.get("text", "").replace(
+            "\r\n", "\n"
+        )  # a browser sends CRLF for a new line
+        return await question_action(
+            code, qid, f, request, lambda ctx, _q: play.save_note(ctx, qid, text)
+        )
+
+    @app.post("/x/{code}/q/{qid}/override", dependencies=ok)
+    async def override(request: Request, code: str, qid: str):
+        f = await read_form(request)
+
+        def change(ctx: play.Ctx, q: dict[str, Any]) -> None:
+            if rules.is_interactive(q):
+                raise HTTPException(
+                    400, "A hotspot or drag-drop answer has no override."
+                )
+            play.save_override(ctx, qid, f.get("answer", ""))
+
+        return await question_action(code, qid, f, request, change)
+
+
+def _player_view(ctx: play.Ctx, s: play.Session) -> dict[str, Any]:
+    qs = play.questions(ctx, s)
+    q = qs[s["index"]] if qs else None
+    exam = s["mode"] == "exam"
+    answered = sum(1 for i in s["ids"] if s["given"].get(i))
+    view: dict[str, Any] = {
+        "mode": play.MODE_NAME[s["mode"]],
+        "is_exam": exam,
+        "index": s["index"],
+        "total": len(qs),
+        "answered": answered,
+        "left": play.remaining(s, ctx.now) if exam else None,
+        "q": q,
+        "grid": [
+            {
+                "to": i,
+                "n": i + 1,
+                "here": i == s["index"],
+                "done": bool(s["given"].get(x["id"])),
+                "marked": x["id"] in s["marked"],
+            }
+            for i, x in enumerate(qs)
+        ],
+    }
+    if q is None:
+        return {"p": view}
+    given = s["given"].get(q["id"], "")
+    checked = bool(s["checked"].get(q["id"]))
+    revealed = not exam and checked
+    v = views.question(q, ctx.state)
+    inter = q["enrichment"]["interactive"] if rules.is_interactive(q) else None
+    want = (v["want"] or "").split(rules.SEP) if inter else (v["want"] or "")
+    parts = (given.split(rules.SEP) if given else []) if inter else []
+    if inter:
+        parts += [""] * (len(inter["items"]) - len(parts))
+    enrichment = q.get("enrichment") or {}
+    view |= {
+        "given": given,
+        "parts": parts,
+        "checked": checked,
+        "revealed": revealed,
+        "marked_here": q["id"] in s["marked"],
+        "ok": rules.is_correct(q, ctx.state, given) if revealed and given else None,
+        "want": want,
+        "interactive": inter,
+        "multi": q["pick"] > 1,
+        "can_next": exam or checked,
+        "last": s["index"] == len(qs) - 1,
+    }
+    return {
+        "p": view,
+        "q": q,
+        "v": v,
+        "explanation": enrichment.get("explanation"),
+        "review": enrichment.get("review"),
+        "back": f"/x/{ctx.code}/play",
+        "interactive": inter,
+    }
+
+
+def new_session_id() -> str:
+    """A session's id."""
+    return str(uuid.uuid4())
