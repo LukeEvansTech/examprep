@@ -1,2605 +1,2536 @@
 {
- "exams": [
-  {
-   "code": "xx-100",
-   "vendor": "Acme",
-   "title": "Fictional exam XX-100",
-   "totalOnSite": 40,
-   "settings": {
-    "examQuestions": 5,
-    "minutes": 30,
-    "passPct": 70
-   },
-   "importedAt": "2026-10-09T08:30:00Z",
-   "count": 10
-  },
-  {
-   "code": "yy-200",
-   "vendor": "Acme",
-   "title": "Other exam <YY>",
-   "totalOnSite": 7,
-   "settings": {
-    "examQuestions": 3,
-    "minutes": 10,
-    "passPct": 65
-   },
-   "importedAt": "2026-09-01T12:00:00Z",
-   "count": 1
-  }
- ],
- "banks": {
-  "xx-100": {
-   "exam": {
-    "code": "xx-100",
-    "vendor": "Acme",
-    "title": "Fictional exam XX-100",
-    "totalOnSite": 40,
-    "settings": {
-     "examQuestions": 5,
-     "minutes": 30,
-     "passPct": 70
+  "exams": [
+    {
+      "code": "xx-100",
+      "vendor": "Acme",
+      "title": "Fictional exam XX-100",
+      "totalOnSite": 40,
+      "settings": {
+        "examQuestions": 5,
+        "minutes": 30,
+        "passPct": 70
+      },
+      "importedAt": "2026-10-09T08:30:00Z",
+      "count": 10
+    },
+    {
+      "code": "yy-200",
+      "vendor": "Acme",
+      "title": "Other exam <YY>",
+      "totalOnSite": 7,
+      "settings": {
+        "examQuestions": 3,
+        "minutes": 10,
+        "passPct": 65
+      },
+      "importedAt": "2026-09-01T12:00:00Z",
+      "count": 1
     }
-   },
-   "importedAt": "2026-10-09T08:30:00Z",
-   "questions": [
-    {
-     "id": "101",
-     "number": 1,
-     "topic": "Topic 1, Design identity",
-     "kind": "single",
-     "stemHtml": "<p>Stem 1: which <b>option</b> is right?</p>",
-     "images": [],
-     "choices": [
-      {
-       "letter": "A",
-       "html": "Choice A of 1"
-      },
-      {
-       "letter": "B",
-       "html": "Choice B of 1"
-      },
-      {
-       "letter": "C",
-       "html": "Choice C of 1"
-      },
-      {
-       "letter": "D",
-       "html": "Choice D of 1"
-      }
-     ],
-     "pick": 1,
-     "suggested": "A",
-     "suggestedImage": null,
-     "votes": [
-      {
-       "answer": "A",
-       "percent": 80,
-       "votes": 10
-      },
-      {
-       "answer": "B",
-       "percent": 20,
-       "votes": 2
-      }
-     ],
-     "discussionId": null,
-     "enrichment": {
-      "id": "101",
-      "explanation": "It is **A** because of [the docs](https://example.com/docs).\n\n- one\n- two",
-      "docsAnswer": "A",
-      "docsVerdict": "agrees",
-      "sources": [
-       {
-        "title": "Docs page",
-        "url": "https://example.com/docs"
-       }
-      ],
-      "review": "unreviewed"
-     },
-     "resolved": {
-      "answer": "A",
-      "items": null,
-      "basis": "community",
-      "disputed": false
-     }
-    },
-    {
-     "id": "102",
-     "number": 2,
-     "topic": "Topic 1, Design identity",
-     "kind": "single",
-     "stemHtml": "<p>Needs <code>a &lt; b</code> &amp; <i>care</i></p>",
-     "images": [],
-     "choices": [
-      {
-       "letter": "A",
-       "html": "Choice A of 2"
-      },
-      {
-       "letter": "B",
-       "html": "Choice B of 2"
-      },
-      {
-       "letter": "C",
-       "html": "Choice C of 2"
-      },
-      {
-       "letter": "D",
-       "html": "Choice D of 2"
-      }
-     ],
-     "pick": 1,
-     "suggested": "C",
-     "suggestedImage": null,
-     "votes": [
-      {
-       "answer": "C",
-       "percent": 55,
-       "votes": 5
-      }
-     ],
-     "discussionId": null,
-     "enrichment": {
-      "id": "102",
-      "explanation": "It is **A** because of [the docs](https://example.com/docs).\n\n- one\n- two",
-      "docsAnswer": "B",
-      "docsVerdict": "disagrees",
-      "sources": [
-       {
-        "title": "Docs page",
-        "url": "https://example.com/docs"
-       }
-      ],
-      "review": "unreviewed"
-     },
-     "resolved": {
-      "answer": "C",
-      "items": null,
-      "basis": "community",
-      "disputed": true
-     }
-    },
-    {
-     "id": "103",
-     "number": 3,
-     "topic": "Topic 2, Manage resources",
-     "kind": "multi",
-     "stemHtml": "<p>Stem 3: which <b>option</b> is right?</p>",
-     "images": [],
-     "choices": [
-      {
-       "letter": "A",
-       "html": "Choice A of 3"
-      },
-      {
-       "letter": "B",
-       "html": "Choice B of 3"
-      },
-      {
-       "letter": "C",
-       "html": "Choice C of 3"
-      },
-      {
-       "letter": "D",
-       "html": "Choice D of 3"
-      }
-     ],
-     "pick": 2,
-     "suggested": "AC",
-     "suggestedImage": null,
-     "votes": [
-      {
-       "answer": "AC",
-       "percent": 90,
-       "votes": 9
-      }
-     ],
-     "discussionId": null,
-     "enrichment": {
-      "id": "103",
-      "explanation": "It is **A** because of [the docs](https://example.com/docs).\n\n- one\n- two",
-      "docsAnswer": "AC",
-      "docsVerdict": "agrees",
-      "sources": [
-       {
-        "title": "Docs page",
-        "url": "https://example.com/docs"
-       }
-      ],
-      "review": "unreviewed"
-     },
-     "resolved": {
-      "answer": "AC",
-      "items": null,
-      "basis": "community",
-      "disputed": false
-     }
-    },
-    {
-     "id": "104",
-     "number": 4,
-     "topic": "Topic 2, Manage resources",
-     "kind": "single",
-     "stemHtml": "<p>Stem 4: which <b>option</b> is right?</p>",
-     "images": [],
-     "choices": [
-      {
-       "letter": "A",
-       "html": "Choice A of 4"
-      },
-      {
-       "letter": "B",
-       "html": "Choice B of 4"
-      },
-      {
-       "letter": "C",
-       "html": "Choice C of 4"
-      },
-      {
-       "letter": "D",
-       "html": "Choice D of 4"
-      }
-     ],
-     "pick": 1,
-     "suggested": "D",
-     "suggestedImage": null,
-     "votes": [],
-     "discussionId": null,
-     "enrichment": null,
-     "resolved": {
-      "answer": "D",
-      "items": null,
-      "basis": "suggested",
-      "disputed": false
-     }
-    },
-    {
-     "id": "105",
-     "number": 5,
-     "topic": "Topic 10, Plan & design",
-     "kind": "single",
-     "stemHtml": "<p>Stem 5: which <b>option</b> is right?</p>",
-     "images": [],
-     "choices": [
-      {
-       "letter": "A",
-       "html": "Choice A of 5"
-      },
-      {
-       "letter": "B",
-       "html": "Choice B of 5"
-      },
-      {
-       "letter": "C",
-       "html": "Choice C of 5"
-      },
-      {
-       "letter": "D",
-       "html": "Choice D of 5"
-      }
-     ],
-     "pick": 1,
-     "suggested": "A",
-     "suggestedImage": null,
-     "votes": [],
-     "discussionId": null,
-     "enrichment": {
-      "id": "105",
-      "explanation": "It is **A** because of [the docs](https://example.com/docs).\n\n- one\n- two",
-      "docsAnswer": null,
-      "docsVerdict": "unclear",
-      "sources": [],
-      "review": "unreviewed"
-     },
-     "resolved": {
-      "answer": "A",
-      "items": null,
-      "basis": "suggested",
-      "disputed": false
-     }
-    },
-    {
-     "id": "106",
-     "number": 6,
-     "topic": "Topic 10, Plan & design",
-     "kind": "hotspot",
-     "stemHtml": "<p>Stem 6: which <b>option</b> is right?</p>",
-     "images": [],
-     "choices": [
-      {
-       "letter": "A",
-       "html": "Choice A of 6"
-      },
-      {
-       "letter": "B",
-       "html": "Choice B of 6"
-      },
-      {
-       "letter": "C",
-       "html": "Choice C of 6"
-      },
-      {
-       "letter": "D",
-       "html": "Choice D of 6"
-      }
-     ],
-     "pick": 1,
-     "suggested": null,
-     "suggestedImage": "ans-106.png",
-     "votes": [],
-     "discussionId": null,
-     "enrichment": {
-      "id": "x",
-      "explanation": "It is **A** because of [the docs](https://example.com/docs).\n\n- one\n- two",
-      "docsAnswer": null,
-      "docsVerdict": "disagrees",
-      "sources": [
-       {
-        "title": "Docs page",
-        "url": "https://example.com/docs"
-       }
-      ],
-      "review": "reviewed",
-      "interactive": {
-       "type": "hotspot",
-       "context": "code <here>",
-       "items": [
-        {
-         "label": "First",
-         "options": [
-          "Yes",
-          "No"
-         ],
-         "answer": "Yes"
-        },
-        {
-         "label": "Second",
-         "options": [
-          "On",
-          "Off"
-         ],
-         "answer": "On",
-         "docsAnswer": "Off"
-        }
-       ]
-      }
-     },
-     "resolved": {
-      "answer": null,
-      "items": [
-       "Yes",
-       "Off"
-      ],
-      "basis": "docs",
-      "disputed": true
-     }
-    },
-    {
-     "id": "107",
-     "number": 7,
-     "topic": "Topic 10, Plan & design",
-     "kind": "dragdrop",
-     "stemHtml": "<p>Stem 7: which <b>option</b> is right?</p>",
-     "images": [],
-     "choices": [
-      {
-       "letter": "A",
-       "html": "Choice A of 7"
-      },
-      {
-       "letter": "B",
-       "html": "Choice B of 7"
-      },
-      {
-       "letter": "C",
-       "html": "Choice C of 7"
-      },
-      {
-       "letter": "D",
-       "html": "Choice D of 7"
-      }
-     ],
-     "pick": 1,
-     "suggested": null,
-     "suggestedImage": null,
-     "votes": [],
-     "discussionId": null,
-     "enrichment": {
-      "id": "x",
-      "explanation": "It is **A** because of [the docs](https://example.com/docs).\n\n- one\n- two",
-      "docsAnswer": null,
-      "docsVerdict": "disagrees",
-      "sources": [
-       {
-        "title": "Docs page",
-        "url": "https://example.com/docs"
-       }
-      ],
-      "review": "unreviewed",
-      "interactive": {
-       "type": "hotspot",
-       "context": "code <here>",
-       "items": [
-        {
-         "label": "First",
-         "options": [
-          "Yes",
-          "No"
-         ],
-         "answer": "Yes"
-        },
-        {
-         "label": "Second",
-         "options": [
-          "On",
-          "Off"
-         ],
-         "answer": "On",
-         "docsAnswer": "Off"
-        }
-       ]
-      }
-     },
-     "resolved": {
-      "answer": null,
-      "items": [
-       "Yes",
-       "Off"
-      ],
-      "basis": "docs",
-      "disputed": true
-     }
-    },
-    {
-     "id": "108",
-     "number": 8,
-     "topic": "Topic 2, Manage resources",
-     "kind": "single",
-     "stemHtml": "<p>Mentions café costs and the numbers 12 and 112.</p>",
-     "images": [],
-     "choices": [
-      {
-       "letter": "A",
-       "html": "Choice A of 8"
-      },
-      {
-       "letter": "B",
-       "html": "Choice B of 8"
-      },
-      {
-       "letter": "C",
-       "html": "Choice C of 8"
-      },
-      {
-       "letter": "D",
-       "html": "Choice D of 8"
-      }
-     ],
-     "pick": 1,
-     "suggested": "B",
-     "suggestedImage": null,
-     "votes": [
-      {
-       "answer": "B",
-       "percent": 100,
-       "votes": 3
-      }
-     ],
-     "discussionId": null,
-     "enrichment": null,
-     "resolved": {
-      "answer": "B",
-      "items": null,
-      "basis": "community",
-      "disputed": false
-     }
-    },
-    {
-     "id": "109",
-     "number": 9,
-     "topic": "Topic 1, Design identity",
-     "kind": "single",
-     "stemHtml": "<p>Stem 9: which <b>option</b> is right?</p>",
-     "images": [],
-     "choices": [
-      {
-       "letter": "A",
-       "html": "Choice A of 9"
-      },
-      {
-       "letter": "B",
-       "html": "Choice B of 9"
-      },
-      {
-       "letter": "C",
-       "html": "Choice C of 9"
-      },
-      {
-       "letter": "D",
-       "html": "Choice D of 9"
-      }
-     ],
-     "pick": 1,
-     "suggested": "A",
-     "suggestedImage": null,
-     "votes": [
-      {
-       "answer": "A",
-       "percent": 60,
-       "votes": 4
-      },
-      {
-       "answer": "D",
-       "percent": 40,
-       "votes": 3
-      }
-     ],
-     "discussionId": null,
-     "enrichment": null,
-     "resolved": {
-      "answer": "A",
-      "items": null,
-      "basis": "community",
-      "disputed": true
-     }
-    },
-    {
-     "id": "110",
-     "number": 10,
-     "topic": "Topic 3, Misc",
-     "kind": "single",
-     "stemHtml": "<p>Stem 10: which <b>option</b> is right?</p>",
-     "images": [],
-     "choices": [
-      {
-       "letter": "A",
-       "html": "Choice A of 10"
-      },
-      {
-       "letter": "B",
-       "html": "Choice B of 10"
-      },
-      {
-       "letter": "C",
-       "html": "Choice C of 10"
-      },
-      {
-       "letter": "D",
-       "html": "Choice D of 10"
-      }
-     ],
-     "pick": 1,
-     "suggested": "B",
-     "suggestedImage": null,
-     "votes": [],
-     "discussionId": null,
-     "enrichment": null,
-     "resolved": {
-      "answer": "B",
-      "items": null,
-      "basis": "suggested",
-      "disputed": false
-     }
-    }
-   ]
-  },
-  "yy-200": {
-   "exam": {
-    "code": "yy-200",
-    "vendor": "Acme",
-    "title": "Other exam <YY>",
-    "totalOnSite": 7,
-    "settings": {
-     "examQuestions": 3,
-     "minutes": 10,
-     "passPct": 65
-    }
-   },
-   "importedAt": "2026-09-01T12:00:00Z",
-   "questions": [
-    {
-     "id": "201",
-     "number": 1,
-     "topic": "",
-     "kind": "single",
-     "stemHtml": "<p>Stem 1: which <b>option</b> is right?</p>",
-     "images": [],
-     "choices": [
-      {
-       "letter": "A",
-       "html": "Choice A of 1"
-      },
-      {
-       "letter": "B",
-       "html": "Choice B of 1"
-      },
-      {
-       "letter": "C",
-       "html": "Choice C of 1"
-      },
-      {
-       "letter": "D",
-       "html": "Choice D of 1"
-      }
-     ],
-     "pick": 1,
-     "suggested": "A",
-     "suggestedImage": null,
-     "votes": [],
-     "discussionId": null,
-     "enrichment": null,
-     "resolved": {
-      "answer": "A",
-      "items": null,
-      "basis": "suggested",
-      "disputed": false
-     }
-    }
-   ]
-  }
- },
- "states": {
-  "xx-100": {
-   "session": {
-    "exam": "xx-100",
-    "data": {
-     "id": "sess",
-     "exam": "xx-100",
-     "mode": "weak",
-     "ids": [
-      "102",
-      "104",
-      "109"
-     ],
-     "given": {
-      "102": "A"
-     },
-     "checked": {},
-     "marked": [],
-     "index": 1,
-     "startedAt": "2026-10-04T10:00:00Z",
-     "updatedAt": "2026-10-04T10:00:00Z"
-    },
-    "at": "2026-10-04T10:00:00Z"
-   },
-   "results": [
-    {
-     "id": "r3",
-     "exam": "xx-100",
-     "at": "2026-01-02T09:00:00Z",
-     "total": 3,
-     "correct": 1,
-     "seconds": 3600
-    },
-    {
-     "id": "r4",
-     "exam": "xx-100",
-     "at": "2026-03-29T00:30:00Z",
-     "total": 7,
-     "correct": 5,
-     "seconds": 61
-    },
-    {
-     "id": "r1",
-     "exam": "xx-100",
-     "at": "2026-09-15T11:00:00Z",
-     "total": 5,
-     "correct": 4,
-     "seconds": 1500
-    },
-    {
-     "id": "r2",
-     "exam": "xx-100",
-     "at": "2026-10-08T23:30:00Z",
-     "total": 6,
-     "correct": 4,
-     "seconds": 59
-    }
-   ],
-   "answers": [
-    {
-     "id": "s1:101",
-     "questionId": "101",
-     "exam": "xx-100",
-     "mode": "study",
-     "given": "B",
-     "correct": false,
-     "at": "2026-10-01T10:00:00Z"
-    },
-    {
-     "id": "s1:102",
-     "questionId": "102",
-     "exam": "xx-100",
-     "mode": "study",
-     "given": "B",
-     "correct": false,
-     "at": "2026-10-01T10:05:00Z"
-    },
-    {
-     "id": "s1:103",
-     "questionId": "103",
-     "exam": "xx-100",
-     "mode": "exam",
-     "given": "A",
-     "correct": true,
-     "at": "2026-10-01T10:06:00Z"
-    },
-    {
-     "id": "s1:108",
-     "questionId": "108",
-     "exam": "xx-100",
-     "mode": "study",
-     "given": "A",
-     "correct": true,
-     "at": "2026-10-01T10:07:00Z"
-    },
-    {
-     "id": "s1:109",
-     "questionId": "109",
-     "exam": "xx-100",
-     "mode": "study",
-     "given": "B",
-     "correct": false,
-     "at": "2026-10-01T10:08:00Z"
-    },
-    {
-     "id": "s1:106",
-     "questionId": "106",
-     "exam": "xx-100",
-     "mode": "study",
-     "given": "A",
-     "correct": true,
-     "at": "2026-10-01T10:09:00Z"
-    },
-    {
-     "id": "s2:101",
-     "questionId": "101",
-     "exam": "xx-100",
-     "mode": "study",
-     "given": "A",
-     "correct": true,
-     "at": "2026-10-02T10:00:00Z"
-    }
-   ],
-   "srs": [
-    {
-     "questionId": "101",
-     "exam": "xx-100",
-     "card": {
-      "due": "2000-01-01T00:00:00.000Z",
-      "stability": 3.1,
-      "difficulty": 5.2,
-      "elapsed_days": 0,
-      "scheduled_days": 3,
-      "reps": 1,
-      "lapses": 0,
-      "state": 2,
-      "last_review": "2026-10-01T10:00:00.000Z"
-     },
-     "due": "2000-01-01T00:00:00.000Z",
-     "at": "2026-10-02T10:00:00Z"
-    },
-    {
-     "questionId": "102",
-     "exam": "xx-100",
-     "card": {
-      "due": "2999-01-01T00:00:00.000Z",
-      "stability": 3.1,
-      "difficulty": 5.2,
-      "elapsed_days": 0,
-      "scheduled_days": 3,
-      "reps": 1,
-      "lapses": 0,
-      "state": 2,
-      "last_review": "2026-10-01T10:00:00.000Z"
-     },
-     "due": "2999-01-01T00:00:00.000Z",
-     "at": "2026-10-01T10:05:00Z"
-    },
-    {
-     "questionId": "103",
-     "exam": "xx-100",
-     "card": {
-      "due": "2000-02-01T00:00:00.000Z",
-      "stability": 3.1,
-      "difficulty": 5.2,
-      "elapsed_days": 0,
-      "scheduled_days": 3,
-      "reps": 1,
-      "lapses": 0,
-      "state": 2,
-      "last_review": "2026-10-01T10:00:00.000Z"
-     },
-     "due": "2000-02-01T00:00:00.000Z",
-     "at": "2026-10-01T10:06:00Z"
-    }
-   ],
-   "overrides": [
-    {
-     "questionId": "101",
-     "answer": "A",
-     "at": "2026-10-03T10:00:00Z"
-    },
-    {
-     "questionId": "104",
-     "answer": "C",
-     "at": "2026-10-03T10:00:00Z"
-    },
-    {
-     "questionId": "109",
-     "answer": "D",
-     "at": "2026-10-03T10:00:00Z"
-    }
-   ],
-   "notes": [
-    {
-     "questionId": "102",
-     "text": "Check <b>the</b> docs\nagain",
-     "at": "2026-10-03T10:00:00Z"
-    },
-    {
-     "questionId": "105",
-     "text": "   ",
-     "at": "2026-10-03T10:00:00Z"
-    }
-   ],
-   "flags": [
-    {
-     "questionId": "104",
-     "flagged": true,
-     "at": "2026-10-03T10:00:00Z"
-    },
-    {
-     "questionId": "110",
-     "flagged": false,
-     "at": "2026-10-03T10:00:00Z"
-    }
-   ],
-   "reviews": [
-    {
-     "questionId": "107",
-     "status": "reviewed",
-     "items": [
-      "No",
-      "Off"
-     ],
-     "at": "2026-10-05T10:00:00Z"
-    }
-   ],
-   "ourVotes": {
-    "101": {
-     "A": 1,
-     "B": 1
-    },
-    "104": {
-     "C": 2
-    },
-    "109": {
-     "A": 1,
-     "D": 1
-    }
-   }
-  },
-  "yy-200": {
-   "session": null,
-   "results": [],
-   "answers": [],
-   "srs": [],
-   "overrides": [],
-   "notes": [],
-   "flags": [],
-   "reviews": [],
-   "ourVotes": {}
-  }
- },
- "pages": {
-  "exam": {
-   "head": {
-    "code": "XX-100",
-    "title": "Fictional exam XX-100",
-    "count": 10,
-    "totalOnSite": 40,
-    "imported": "2026-10-09"
-   },
-   "stats": {
-    "total": 10,
-    "seen": 6,
-    "correct": 4,
-    "weak": 3,
-    "due": 2,
-    "toReview": 0,
-    "pct": 67
-   },
-   "resume": {
-    "mode": "Weak spots",
-    "answered": 1,
-    "total": 3
-   },
-   "topics": [
-    {
-     "topic": "Topic 1, Design identity",
-     "name": "Design identity",
-     "seen": 3,
-     "total": 3,
-     "pct": 33,
-     "cls": "bad"
-    },
-    {
-     "topic": "Topic 10, Plan & design",
-     "name": "Plan & design",
-     "seen": 1,
-     "total": 3,
-     "pct": 100,
-     "cls": "ok"
-    },
-    {
-     "topic": "Topic 2, Manage resources",
-     "name": "Manage resources",
-     "seen": 2,
-     "total": 3,
-     "pct": 100,
-     "cls": "ok"
-    },
-    {
-     "topic": "Topic 3, Misc",
-     "name": "Misc",
-     "seen": 0,
-     "total": 1,
-     "pct": null,
-     "cls": ""
-    }
-   ],
-   "history": [
-    {
-     "date": "9 Oct",
-     "pct": 67,
-     "correct": 4,
-     "total": 6,
-     "mins": 0,
-     "cls": "bad"
-    },
-    {
-     "date": "15 Sept",
-     "pct": 80,
-     "correct": 4,
-     "total": 5,
-     "mins": 25,
-     "cls": "ok"
-    },
-    {
-     "date": "29 Mar",
-     "pct": 71,
-     "correct": 5,
-     "total": 7,
-     "mins": 1,
-     "cls": "ok"
-    },
-    {
-     "date": "2 Jan",
-     "pct": 33,
-     "correct": 1,
-     "total": 3,
-     "mins": 60,
-     "cls": "bad"
-    }
-   ]
-  },
-  "browse": [
-   {
-    "filter": "all",
-    "query": "",
-    "rows": [
-     {
-      "id": "101",
-      "number": 1,
-      "dot": "ok",
-      "flagged": false,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 1: which option is right?"
-     },
-     {
-      "id": "102",
-      "number": 2,
-      "dot": "bad",
-      "flagged": false,
-      "noted": true,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Needs a b care"
-     },
-     {
-      "id": "103",
-      "number": 3,
-      "dot": "ok",
-      "flagged": false,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 3: which option is right?"
-     },
-     {
-      "id": "104",
-      "number": 4,
-      "dot": "",
-      "flagged": true,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 4: which option is right?"
-     },
-     {
-      "id": "105",
-      "number": 5,
-      "dot": "",
-      "flagged": false,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 5: which option is right?"
-     },
-     {
-      "id": "106",
-      "number": 6,
-      "dot": "ok",
-      "flagged": false,
-      "noted": false,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Stem 6: which option is right?"
-     },
-     {
-      "id": "107",
-      "number": 7,
-      "dot": "",
-      "flagged": false,
-      "noted": false,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Stem 7: which option is right?"
-     },
-     {
-      "id": "108",
-      "number": 8,
-      "dot": "ok",
-      "flagged": false,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Mentions café costs and the numbers 12 and 112."
-     },
-     {
-      "id": "109",
-      "number": 9,
-      "dot": "bad",
-      "flagged": false,
-      "noted": false,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Stem 9: which option is right?"
-     },
-     {
-      "id": "110",
-      "number": 10,
-      "dot": "",
-      "flagged": false,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 10: which option is right?"
-     }
-    ]
-   },
-   {
-    "filter": "all",
-    "query": "option",
-    "rows": [
-     {
-      "id": "101",
-      "number": 1,
-      "dot": "ok",
-      "flagged": false,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 1: which option is right?"
-     },
-     {
-      "id": "103",
-      "number": 3,
-      "dot": "ok",
-      "flagged": false,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 3: which option is right?"
-     },
-     {
-      "id": "104",
-      "number": 4,
-      "dot": "",
-      "flagged": true,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 4: which option is right?"
-     },
-     {
-      "id": "105",
-      "number": 5,
-      "dot": "",
-      "flagged": false,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 5: which option is right?"
-     },
-     {
-      "id": "106",
-      "number": 6,
-      "dot": "ok",
-      "flagged": false,
-      "noted": false,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Stem 6: which option is right?"
-     },
-     {
-      "id": "107",
-      "number": 7,
-      "dot": "",
-      "flagged": false,
-      "noted": false,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Stem 7: which option is right?"
-     },
-     {
-      "id": "109",
-      "number": 9,
-      "dot": "bad",
-      "flagged": false,
-      "noted": false,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Stem 9: which option is right?"
-     },
-     {
-      "id": "110",
-      "number": 10,
-      "dot": "",
-      "flagged": false,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 10: which option is right?"
-     }
-    ]
-   },
-   {
-    "filter": "all",
-    "query": "OPTION  stem",
-    "rows": [
-     {
-      "id": "101",
-      "number": 1,
-      "dot": "ok",
-      "flagged": false,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 1: which option is right?"
-     },
-     {
-      "id": "103",
-      "number": 3,
-      "dot": "ok",
-      "flagged": false,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 3: which option is right?"
-     },
-     {
-      "id": "104",
-      "number": 4,
-      "dot": "",
-      "flagged": true,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 4: which option is right?"
-     },
-     {
-      "id": "105",
-      "number": 5,
-      "dot": "",
-      "flagged": false,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 5: which option is right?"
-     },
-     {
-      "id": "106",
-      "number": 6,
-      "dot": "ok",
-      "flagged": false,
-      "noted": false,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Stem 6: which option is right?"
-     },
-     {
-      "id": "107",
-      "number": 7,
-      "dot": "",
-      "flagged": false,
-      "noted": false,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Stem 7: which option is right?"
-     },
-     {
-      "id": "109",
-      "number": 9,
-      "dot": "bad",
-      "flagged": false,
-      "noted": false,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Stem 9: which option is right?"
-     },
-     {
-      "id": "110",
-      "number": 10,
-      "dot": "",
-      "flagged": false,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 10: which option is right?"
-     }
-    ]
-   },
-   {
-    "filter": "all",
-    "query": "#8",
-    "rows": [
-     {
-      "id": "108",
-      "number": 8,
-      "dot": "ok",
-      "flagged": false,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Mentions café costs and the numbers 12 and 112."
-     }
-    ]
-   },
-   {
-    "filter": "all",
-    "query": "12",
-    "rows": [
-     {
-      "id": "108",
-      "number": 8,
-      "dot": "ok",
-      "flagged": false,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Mentions café costs and the numbers 12 and 112."
-     }
-    ]
-   },
-   {
-    "filter": "all",
-    "query": "#12",
-    "rows": []
-   },
-   {
-    "filter": "all",
-    "query": "café",
-    "rows": [
-     {
-      "id": "108",
-      "number": 8,
-      "dot": "ok",
-      "flagged": false,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Mentions café costs and the numbers 12 and 112."
-     }
-    ]
-   },
-   {
-    "filter": "all",
-    "query": "a < b",
-    "rows": []
-   },
-   {
-    "filter": "all",
-    "query": "nothing matches this",
-    "rows": []
-   },
-   {
-    "filter": "all",
-    "query": "  ",
-    "rows": [
-     {
-      "id": "101",
-      "number": 1,
-      "dot": "ok",
-      "flagged": false,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 1: which option is right?"
-     },
-     {
-      "id": "102",
-      "number": 2,
-      "dot": "bad",
-      "flagged": false,
-      "noted": true,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Needs a b care"
-     },
-     {
-      "id": "103",
-      "number": 3,
-      "dot": "ok",
-      "flagged": false,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 3: which option is right?"
-     },
-     {
-      "id": "104",
-      "number": 4,
-      "dot": "",
-      "flagged": true,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 4: which option is right?"
-     },
-     {
-      "id": "105",
-      "number": 5,
-      "dot": "",
-      "flagged": false,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 5: which option is right?"
-     },
-     {
-      "id": "106",
-      "number": 6,
-      "dot": "ok",
-      "flagged": false,
-      "noted": false,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Stem 6: which option is right?"
-     },
-     {
-      "id": "107",
-      "number": 7,
-      "dot": "",
-      "flagged": false,
-      "noted": false,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Stem 7: which option is right?"
-     },
-     {
-      "id": "108",
-      "number": 8,
-      "dot": "ok",
-      "flagged": false,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Mentions café costs and the numbers 12 and 112."
-     },
-     {
-      "id": "109",
-      "number": 9,
-      "dot": "bad",
-      "flagged": false,
-      "noted": false,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Stem 9: which option is right?"
-     },
-     {
-      "id": "110",
-      "number": 10,
-      "dot": "",
-      "flagged": false,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 10: which option is right?"
-     }
-    ]
-   },
-   {
-    "filter": "unseen",
-    "query": "",
-    "rows": [
-     {
-      "id": "104",
-      "number": 4,
-      "dot": "",
-      "flagged": true,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 4: which option is right?"
-     },
-     {
-      "id": "105",
-      "number": 5,
-      "dot": "",
-      "flagged": false,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 5: which option is right?"
-     },
-     {
-      "id": "107",
-      "number": 7,
-      "dot": "",
-      "flagged": false,
-      "noted": false,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Stem 7: which option is right?"
-     },
-     {
-      "id": "110",
-      "number": 10,
-      "dot": "",
-      "flagged": false,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 10: which option is right?"
-     }
-    ]
-   },
-   {
-    "filter": "unseen",
-    "query": "option",
-    "rows": [
-     {
-      "id": "104",
-      "number": 4,
-      "dot": "",
-      "flagged": true,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 4: which option is right?"
-     },
-     {
-      "id": "105",
-      "number": 5,
-      "dot": "",
-      "flagged": false,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 5: which option is right?"
-     },
-     {
-      "id": "107",
-      "number": 7,
-      "dot": "",
-      "flagged": false,
-      "noted": false,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Stem 7: which option is right?"
-     },
-     {
-      "id": "110",
-      "number": 10,
-      "dot": "",
-      "flagged": false,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 10: which option is right?"
-     }
-    ]
-   },
-   {
-    "filter": "unseen",
-    "query": "OPTION  stem",
-    "rows": [
-     {
-      "id": "104",
-      "number": 4,
-      "dot": "",
-      "flagged": true,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 4: which option is right?"
-     },
-     {
-      "id": "105",
-      "number": 5,
-      "dot": "",
-      "flagged": false,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 5: which option is right?"
-     },
-     {
-      "id": "107",
-      "number": 7,
-      "dot": "",
-      "flagged": false,
-      "noted": false,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Stem 7: which option is right?"
-     },
-     {
-      "id": "110",
-      "number": 10,
-      "dot": "",
-      "flagged": false,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 10: which option is right?"
-     }
-    ]
-   },
-   {
-    "filter": "unseen",
-    "query": "#8",
-    "rows": []
-   },
-   {
-    "filter": "unseen",
-    "query": "12",
-    "rows": []
-   },
-   {
-    "filter": "unseen",
-    "query": "#12",
-    "rows": []
-   },
-   {
-    "filter": "unseen",
-    "query": "café",
-    "rows": []
-   },
-   {
-    "filter": "unseen",
-    "query": "a < b",
-    "rows": []
-   },
-   {
-    "filter": "unseen",
-    "query": "nothing matches this",
-    "rows": []
-   },
-   {
-    "filter": "unseen",
-    "query": "  ",
-    "rows": [
-     {
-      "id": "104",
-      "number": 4,
-      "dot": "",
-      "flagged": true,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 4: which option is right?"
-     },
-     {
-      "id": "105",
-      "number": 5,
-      "dot": "",
-      "flagged": false,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 5: which option is right?"
-     },
-     {
-      "id": "107",
-      "number": 7,
-      "dot": "",
-      "flagged": false,
-      "noted": false,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Stem 7: which option is right?"
-     },
-     {
-      "id": "110",
-      "number": 10,
-      "dot": "",
-      "flagged": false,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 10: which option is right?"
-     }
-    ]
-   },
-   {
-    "filter": "wrong",
-    "query": "",
-    "rows": [
-     {
-      "id": "102",
-      "number": 2,
-      "dot": "bad",
-      "flagged": false,
-      "noted": true,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Needs a b care"
-     },
-     {
-      "id": "109",
-      "number": 9,
-      "dot": "bad",
-      "flagged": false,
-      "noted": false,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Stem 9: which option is right?"
-     }
-    ]
-   },
-   {
-    "filter": "wrong",
-    "query": "option",
-    "rows": [
-     {
-      "id": "109",
-      "number": 9,
-      "dot": "bad",
-      "flagged": false,
-      "noted": false,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Stem 9: which option is right?"
-     }
-    ]
-   },
-   {
-    "filter": "wrong",
-    "query": "OPTION  stem",
-    "rows": [
-     {
-      "id": "109",
-      "number": 9,
-      "dot": "bad",
-      "flagged": false,
-      "noted": false,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Stem 9: which option is right?"
-     }
-    ]
-   },
-   {
-    "filter": "wrong",
-    "query": "#8",
-    "rows": []
-   },
-   {
-    "filter": "wrong",
-    "query": "12",
-    "rows": []
-   },
-   {
-    "filter": "wrong",
-    "query": "#12",
-    "rows": []
-   },
-   {
-    "filter": "wrong",
-    "query": "café",
-    "rows": []
-   },
-   {
-    "filter": "wrong",
-    "query": "a < b",
-    "rows": []
-   },
-   {
-    "filter": "wrong",
-    "query": "nothing matches this",
-    "rows": []
-   },
-   {
-    "filter": "wrong",
-    "query": "  ",
-    "rows": [
-     {
-      "id": "102",
-      "number": 2,
-      "dot": "bad",
-      "flagged": false,
-      "noted": true,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Needs a b care"
-     },
-     {
-      "id": "109",
-      "number": 9,
-      "dot": "bad",
-      "flagged": false,
-      "noted": false,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Stem 9: which option is right?"
-     }
-    ]
-   },
-   {
-    "filter": "right",
-    "query": "",
-    "rows": [
-     {
-      "id": "101",
-      "number": 1,
-      "dot": "ok",
-      "flagged": false,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 1: which option is right?"
-     },
-     {
-      "id": "103",
-      "number": 3,
-      "dot": "ok",
-      "flagged": false,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 3: which option is right?"
-     },
-     {
-      "id": "106",
-      "number": 6,
-      "dot": "ok",
-      "flagged": false,
-      "noted": false,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Stem 6: which option is right?"
-     },
-     {
-      "id": "108",
-      "number": 8,
-      "dot": "ok",
-      "flagged": false,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Mentions café costs and the numbers 12 and 112."
-     }
-    ]
-   },
-   {
-    "filter": "right",
-    "query": "option",
-    "rows": [
-     {
-      "id": "101",
-      "number": 1,
-      "dot": "ok",
-      "flagged": false,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 1: which option is right?"
-     },
-     {
-      "id": "103",
-      "number": 3,
-      "dot": "ok",
-      "flagged": false,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 3: which option is right?"
-     },
-     {
-      "id": "106",
-      "number": 6,
-      "dot": "ok",
-      "flagged": false,
-      "noted": false,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Stem 6: which option is right?"
-     }
-    ]
-   },
-   {
-    "filter": "right",
-    "query": "OPTION  stem",
-    "rows": [
-     {
-      "id": "101",
-      "number": 1,
-      "dot": "ok",
-      "flagged": false,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 1: which option is right?"
-     },
-     {
-      "id": "103",
-      "number": 3,
-      "dot": "ok",
-      "flagged": false,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 3: which option is right?"
-     },
-     {
-      "id": "106",
-      "number": 6,
-      "dot": "ok",
-      "flagged": false,
-      "noted": false,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Stem 6: which option is right?"
-     }
-    ]
-   },
-   {
-    "filter": "right",
-    "query": "#8",
-    "rows": [
-     {
-      "id": "108",
-      "number": 8,
-      "dot": "ok",
-      "flagged": false,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Mentions café costs and the numbers 12 and 112."
-     }
-    ]
-   },
-   {
-    "filter": "right",
-    "query": "12",
-    "rows": [
-     {
-      "id": "108",
-      "number": 8,
-      "dot": "ok",
-      "flagged": false,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Mentions café costs and the numbers 12 and 112."
-     }
-    ]
-   },
-   {
-    "filter": "right",
-    "query": "#12",
-    "rows": []
-   },
-   {
-    "filter": "right",
-    "query": "café",
-    "rows": [
-     {
-      "id": "108",
-      "number": 8,
-      "dot": "ok",
-      "flagged": false,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Mentions café costs and the numbers 12 and 112."
-     }
-    ]
-   },
-   {
-    "filter": "right",
-    "query": "a < b",
-    "rows": []
-   },
-   {
-    "filter": "right",
-    "query": "nothing matches this",
-    "rows": []
-   },
-   {
-    "filter": "right",
-    "query": "  ",
-    "rows": [
-     {
-      "id": "101",
-      "number": 1,
-      "dot": "ok",
-      "flagged": false,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 1: which option is right?"
-     },
-     {
-      "id": "103",
-      "number": 3,
-      "dot": "ok",
-      "flagged": false,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 3: which option is right?"
-     },
-     {
-      "id": "106",
-      "number": 6,
-      "dot": "ok",
-      "flagged": false,
-      "noted": false,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Stem 6: which option is right?"
-     },
-     {
-      "id": "108",
-      "number": 8,
-      "dot": "ok",
-      "flagged": false,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Mentions café costs and the numbers 12 and 112."
-     }
-    ]
-   },
-   {
-    "filter": "flagged",
-    "query": "",
-    "rows": [
-     {
-      "id": "104",
-      "number": 4,
-      "dot": "",
-      "flagged": true,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 4: which option is right?"
-     }
-    ]
-   },
-   {
-    "filter": "flagged",
-    "query": "option",
-    "rows": [
-     {
-      "id": "104",
-      "number": 4,
-      "dot": "",
-      "flagged": true,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 4: which option is right?"
-     }
-    ]
-   },
-   {
-    "filter": "flagged",
-    "query": "OPTION  stem",
-    "rows": [
-     {
-      "id": "104",
-      "number": 4,
-      "dot": "",
-      "flagged": true,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 4: which option is right?"
-     }
-    ]
-   },
-   {
-    "filter": "flagged",
-    "query": "#8",
-    "rows": []
-   },
-   {
-    "filter": "flagged",
-    "query": "12",
-    "rows": []
-   },
-   {
-    "filter": "flagged",
-    "query": "#12",
-    "rows": []
-   },
-   {
-    "filter": "flagged",
-    "query": "café",
-    "rows": []
-   },
-   {
-    "filter": "flagged",
-    "query": "a < b",
-    "rows": []
-   },
-   {
-    "filter": "flagged",
-    "query": "nothing matches this",
-    "rows": []
-   },
-   {
-    "filter": "flagged",
-    "query": "  ",
-    "rows": [
-     {
-      "id": "104",
-      "number": 4,
-      "dot": "",
-      "flagged": true,
-      "noted": false,
-      "disputed": false,
-      "needsReview": false,
-      "text": "Stem 4: which option is right?"
-     }
-    ]
-   },
-   {
-    "filter": "disputed",
-    "query": "",
-    "rows": [
-     {
-      "id": "102",
-      "number": 2,
-      "dot": "bad",
-      "flagged": false,
-      "noted": true,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Needs a b care"
-     },
-     {
-      "id": "106",
-      "number": 6,
-      "dot": "ok",
-      "flagged": false,
-      "noted": false,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Stem 6: which option is right?"
-     },
-     {
-      "id": "107",
-      "number": 7,
-      "dot": "",
-      "flagged": false,
-      "noted": false,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Stem 7: which option is right?"
-     },
-     {
-      "id": "109",
-      "number": 9,
-      "dot": "bad",
-      "flagged": false,
-      "noted": false,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Stem 9: which option is right?"
-     }
-    ]
-   },
-   {
-    "filter": "disputed",
-    "query": "option",
-    "rows": [
-     {
-      "id": "106",
-      "number": 6,
-      "dot": "ok",
-      "flagged": false,
-      "noted": false,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Stem 6: which option is right?"
-     },
-     {
-      "id": "107",
-      "number": 7,
-      "dot": "",
-      "flagged": false,
-      "noted": false,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Stem 7: which option is right?"
-     },
-     {
-      "id": "109",
-      "number": 9,
-      "dot": "bad",
-      "flagged": false,
-      "noted": false,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Stem 9: which option is right?"
-     }
-    ]
-   },
-   {
-    "filter": "disputed",
-    "query": "OPTION  stem",
-    "rows": [
-     {
-      "id": "106",
-      "number": 6,
-      "dot": "ok",
-      "flagged": false,
-      "noted": false,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Stem 6: which option is right?"
-     },
-     {
-      "id": "107",
-      "number": 7,
-      "dot": "",
-      "flagged": false,
-      "noted": false,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Stem 7: which option is right?"
-     },
-     {
-      "id": "109",
-      "number": 9,
-      "dot": "bad",
-      "flagged": false,
-      "noted": false,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Stem 9: which option is right?"
-     }
-    ]
-   },
-   {
-    "filter": "disputed",
-    "query": "#8",
-    "rows": []
-   },
-   {
-    "filter": "disputed",
-    "query": "12",
-    "rows": []
-   },
-   {
-    "filter": "disputed",
-    "query": "#12",
-    "rows": []
-   },
-   {
-    "filter": "disputed",
-    "query": "café",
-    "rows": []
-   },
-   {
-    "filter": "disputed",
-    "query": "a < b",
-    "rows": []
-   },
-   {
-    "filter": "disputed",
-    "query": "nothing matches this",
-    "rows": []
-   },
-   {
-    "filter": "disputed",
-    "query": "  ",
-    "rows": [
-     {
-      "id": "102",
-      "number": 2,
-      "dot": "bad",
-      "flagged": false,
-      "noted": true,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Needs a b care"
-     },
-     {
-      "id": "106",
-      "number": 6,
-      "dot": "ok",
-      "flagged": false,
-      "noted": false,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Stem 6: which option is right?"
-     },
-     {
-      "id": "107",
-      "number": 7,
-      "dot": "",
-      "flagged": false,
-      "noted": false,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Stem 7: which option is right?"
-     },
-     {
-      "id": "109",
-      "number": 9,
-      "dot": "bad",
-      "flagged": false,
-      "noted": false,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Stem 9: which option is right?"
-     }
-    ]
-   },
-   {
-    "filter": "notes",
-    "query": "",
-    "rows": [
-     {
-      "id": "102",
-      "number": 2,
-      "dot": "bad",
-      "flagged": false,
-      "noted": true,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Needs a b care"
-     }
-    ]
-   },
-   {
-    "filter": "notes",
-    "query": "option",
-    "rows": []
-   },
-   {
-    "filter": "notes",
-    "query": "OPTION  stem",
-    "rows": []
-   },
-   {
-    "filter": "notes",
-    "query": "#8",
-    "rows": []
-   },
-   {
-    "filter": "notes",
-    "query": "12",
-    "rows": []
-   },
-   {
-    "filter": "notes",
-    "query": "#12",
-    "rows": []
-   },
-   {
-    "filter": "notes",
-    "query": "café",
-    "rows": []
-   },
-   {
-    "filter": "notes",
-    "query": "a < b",
-    "rows": []
-   },
-   {
-    "filter": "notes",
-    "query": "nothing matches this",
-    "rows": []
-   },
-   {
-    "filter": "notes",
-    "query": "  ",
-    "rows": [
-     {
-      "id": "102",
-      "number": 2,
-      "dot": "bad",
-      "flagged": false,
-      "noted": true,
-      "disputed": true,
-      "needsReview": false,
-      "text": "Needs a b care"
-     }
-    ]
-   }
   ],
-  "questions": {
-   "101": {
-    "want": "A",
-    "badge": "Your override",
-    "disputed": false,
-    "suggested": "A",
-    "suggestedImage": null,
-    "docsAnswer": "A",
-    "etTotal": 12,
-    "community": [
-     [
-      "A",
-      80
-     ],
-     [
-      "B",
-      20
-     ]
+  "banks": {
+    "xx-100": {
+      "exam": {
+        "code": "xx-100",
+        "vendor": "Acme",
+        "title": "Fictional exam XX-100",
+        "totalOnSite": 40,
+        "settings": {
+          "examQuestions": 5,
+          "minutes": 30,
+          "passPct": 70
+        }
+      },
+      "importedAt": "2026-10-09T08:30:00Z",
+      "questions": [
+        {
+          "id": "101",
+          "number": 1,
+          "topic": "Topic 1, Design identity",
+          "kind": "single",
+          "stemHtml": "<p>Stem 1: which <b>option</b> is right?</p>",
+          "images": [],
+          "choices": [
+            {
+              "letter": "A",
+              "html": "Choice A of 1"
+            },
+            {
+              "letter": "B",
+              "html": "Choice B of 1"
+            },
+            {
+              "letter": "C",
+              "html": "Choice C of 1"
+            },
+            {
+              "letter": "D",
+              "html": "Choice D of 1"
+            }
+          ],
+          "pick": 1,
+          "suggested": "A",
+          "suggestedImage": null,
+          "votes": [
+            {
+              "answer": "A",
+              "percent": 80,
+              "votes": 10
+            },
+            {
+              "answer": "B",
+              "percent": 20,
+              "votes": 2
+            }
+          ],
+          "discussionId": null,
+          "enrichment": {
+            "id": "101",
+            "explanation": "It is **A** because of [the docs](https://example.com/docs).\n\n- one\n- two",
+            "docsAnswer": "A",
+            "docsVerdict": "agrees",
+            "sources": [
+              {
+                "title": "Docs page",
+                "url": "https://example.com/docs"
+              }
+            ],
+            "review": "unreviewed"
+          },
+          "resolved": {
+            "answer": "A",
+            "items": null,
+            "basis": "community",
+            "disputed": false
+          }
+        },
+        {
+          "id": "102",
+          "number": 2,
+          "topic": "Topic 1, Design identity",
+          "kind": "single",
+          "stemHtml": "<p>Needs <code>a &lt; b</code> &amp; <i>care</i></p>",
+          "images": [],
+          "choices": [
+            {
+              "letter": "A",
+              "html": "Choice A of 2"
+            },
+            {
+              "letter": "B",
+              "html": "Choice B of 2"
+            },
+            {
+              "letter": "C",
+              "html": "Choice C of 2"
+            },
+            {
+              "letter": "D",
+              "html": "Choice D of 2"
+            }
+          ],
+          "pick": 1,
+          "suggested": "C",
+          "suggestedImage": null,
+          "votes": [
+            {
+              "answer": "C",
+              "percent": 55,
+              "votes": 5
+            }
+          ],
+          "discussionId": null,
+          "enrichment": {
+            "id": "102",
+            "explanation": "It is **A** because of [the docs](https://example.com/docs).\n\n- one\n- two",
+            "docsAnswer": "B",
+            "docsVerdict": "disagrees",
+            "sources": [
+              {
+                "title": "Docs page",
+                "url": "https://example.com/docs"
+              }
+            ],
+            "review": "unreviewed"
+          },
+          "resolved": {
+            "answer": "C",
+            "items": null,
+            "basis": "community",
+            "disputed": true
+          }
+        },
+        {
+          "id": "103",
+          "number": 3,
+          "topic": "Topic 2, Manage resources",
+          "kind": "multi",
+          "stemHtml": "<p>Stem 3: which <b>option</b> is right?</p>",
+          "images": [],
+          "choices": [
+            {
+              "letter": "A",
+              "html": "Choice A of 3"
+            },
+            {
+              "letter": "B",
+              "html": "Choice B of 3"
+            },
+            {
+              "letter": "C",
+              "html": "Choice C of 3"
+            },
+            {
+              "letter": "D",
+              "html": "Choice D of 3"
+            }
+          ],
+          "pick": 2,
+          "suggested": "AC",
+          "suggestedImage": null,
+          "votes": [
+            {
+              "answer": "AC",
+              "percent": 90,
+              "votes": 9
+            }
+          ],
+          "discussionId": null,
+          "enrichment": {
+            "id": "103",
+            "explanation": "It is **A** because of [the docs](https://example.com/docs).\n\n- one\n- two",
+            "docsAnswer": "AC",
+            "docsVerdict": "agrees",
+            "sources": [
+              {
+                "title": "Docs page",
+                "url": "https://example.com/docs"
+              }
+            ],
+            "review": "unreviewed"
+          },
+          "resolved": {
+            "answer": "AC",
+            "items": null,
+            "basis": "community",
+            "disputed": false
+          }
+        },
+        {
+          "id": "104",
+          "number": 4,
+          "topic": "Topic 2, Manage resources",
+          "kind": "single",
+          "stemHtml": "<p>Stem 4: which <b>option</b> is right?</p>",
+          "images": [],
+          "choices": [
+            {
+              "letter": "A",
+              "html": "Choice A of 4"
+            },
+            {
+              "letter": "B",
+              "html": "Choice B of 4"
+            },
+            {
+              "letter": "C",
+              "html": "Choice C of 4"
+            },
+            {
+              "letter": "D",
+              "html": "Choice D of 4"
+            }
+          ],
+          "pick": 1,
+          "suggested": "D",
+          "suggestedImage": null,
+          "votes": [],
+          "discussionId": null,
+          "enrichment": null,
+          "resolved": {
+            "answer": "D",
+            "items": null,
+            "basis": "suggested",
+            "disputed": false
+          }
+        },
+        {
+          "id": "105",
+          "number": 5,
+          "topic": "Topic 10, Plan & design",
+          "kind": "single",
+          "stemHtml": "<p>Stem 5: which <b>option</b> is right?</p>",
+          "images": [],
+          "choices": [
+            {
+              "letter": "A",
+              "html": "Choice A of 5"
+            },
+            {
+              "letter": "B",
+              "html": "Choice B of 5"
+            },
+            {
+              "letter": "C",
+              "html": "Choice C of 5"
+            },
+            {
+              "letter": "D",
+              "html": "Choice D of 5"
+            }
+          ],
+          "pick": 1,
+          "suggested": "A",
+          "suggestedImage": null,
+          "votes": [],
+          "discussionId": null,
+          "enrichment": {
+            "id": "105",
+            "explanation": "It is **A** because of [the docs](https://example.com/docs).\n\n- one\n- two",
+            "docsAnswer": null,
+            "docsVerdict": "unclear",
+            "sources": [],
+            "review": "unreviewed"
+          },
+          "resolved": {
+            "answer": "A",
+            "items": null,
+            "basis": "suggested",
+            "disputed": false
+          }
+        },
+        {
+          "id": "106",
+          "number": 6,
+          "topic": "Topic 10, Plan & design",
+          "kind": "hotspot",
+          "stemHtml": "<p>Stem 6: which <b>option</b> is right?</p>",
+          "images": [],
+          "choices": [
+            {
+              "letter": "A",
+              "html": "Choice A of 6"
+            },
+            {
+              "letter": "B",
+              "html": "Choice B of 6"
+            },
+            {
+              "letter": "C",
+              "html": "Choice C of 6"
+            },
+            {
+              "letter": "D",
+              "html": "Choice D of 6"
+            }
+          ],
+          "pick": 1,
+          "suggested": null,
+          "suggestedImage": "ans-106.png",
+          "votes": [],
+          "discussionId": null,
+          "enrichment": {
+            "id": "x",
+            "explanation": "It is **A** because of [the docs](https://example.com/docs).\n\n- one\n- two",
+            "docsAnswer": null,
+            "docsVerdict": "disagrees",
+            "sources": [
+              {
+                "title": "Docs page",
+                "url": "https://example.com/docs"
+              }
+            ],
+            "review": "reviewed",
+            "interactive": {
+              "type": "hotspot",
+              "context": "code <here>",
+              "items": [
+                {
+                  "label": "First",
+                  "options": ["Yes", "No"],
+                  "answer": "Yes"
+                },
+                {
+                  "label": "Second",
+                  "options": ["On", "Off"],
+                  "answer": "On",
+                  "docsAnswer": "Off"
+                }
+              ]
+            }
+          },
+          "resolved": {
+            "answer": null,
+            "items": ["Yes", "Off"],
+            "basis": "docs",
+            "disputed": true
+          }
+        },
+        {
+          "id": "107",
+          "number": 7,
+          "topic": "Topic 10, Plan & design",
+          "kind": "dragdrop",
+          "stemHtml": "<p>Stem 7: which <b>option</b> is right?</p>",
+          "images": [],
+          "choices": [
+            {
+              "letter": "A",
+              "html": "Choice A of 7"
+            },
+            {
+              "letter": "B",
+              "html": "Choice B of 7"
+            },
+            {
+              "letter": "C",
+              "html": "Choice C of 7"
+            },
+            {
+              "letter": "D",
+              "html": "Choice D of 7"
+            }
+          ],
+          "pick": 1,
+          "suggested": null,
+          "suggestedImage": null,
+          "votes": [],
+          "discussionId": null,
+          "enrichment": {
+            "id": "x",
+            "explanation": "It is **A** because of [the docs](https://example.com/docs).\n\n- one\n- two",
+            "docsAnswer": null,
+            "docsVerdict": "disagrees",
+            "sources": [
+              {
+                "title": "Docs page",
+                "url": "https://example.com/docs"
+              }
+            ],
+            "review": "unreviewed",
+            "interactive": {
+              "type": "hotspot",
+              "context": "code <here>",
+              "items": [
+                {
+                  "label": "First",
+                  "options": ["Yes", "No"],
+                  "answer": "Yes"
+                },
+                {
+                  "label": "Second",
+                  "options": ["On", "Off"],
+                  "answer": "On",
+                  "docsAnswer": "Off"
+                }
+              ]
+            }
+          },
+          "resolved": {
+            "answer": null,
+            "items": ["Yes", "Off"],
+            "basis": "docs",
+            "disputed": true
+          }
+        },
+        {
+          "id": "108",
+          "number": 8,
+          "topic": "Topic 2, Manage resources",
+          "kind": "single",
+          "stemHtml": "<p>Mentions café costs and the numbers 12 and 112.</p>",
+          "images": [],
+          "choices": [
+            {
+              "letter": "A",
+              "html": "Choice A of 8"
+            },
+            {
+              "letter": "B",
+              "html": "Choice B of 8"
+            },
+            {
+              "letter": "C",
+              "html": "Choice C of 8"
+            },
+            {
+              "letter": "D",
+              "html": "Choice D of 8"
+            }
+          ],
+          "pick": 1,
+          "suggested": "B",
+          "suggestedImage": null,
+          "votes": [
+            {
+              "answer": "B",
+              "percent": 100,
+              "votes": 3
+            }
+          ],
+          "discussionId": null,
+          "enrichment": null,
+          "resolved": {
+            "answer": "B",
+            "items": null,
+            "basis": "community",
+            "disputed": false
+          }
+        },
+        {
+          "id": "109",
+          "number": 9,
+          "topic": "Topic 1, Design identity",
+          "kind": "single",
+          "stemHtml": "<p>Stem 9: which <b>option</b> is right?</p>",
+          "images": [],
+          "choices": [
+            {
+              "letter": "A",
+              "html": "Choice A of 9"
+            },
+            {
+              "letter": "B",
+              "html": "Choice B of 9"
+            },
+            {
+              "letter": "C",
+              "html": "Choice C of 9"
+            },
+            {
+              "letter": "D",
+              "html": "Choice D of 9"
+            }
+          ],
+          "pick": 1,
+          "suggested": "A",
+          "suggestedImage": null,
+          "votes": [
+            {
+              "answer": "A",
+              "percent": 60,
+              "votes": 4
+            },
+            {
+              "answer": "D",
+              "percent": 40,
+              "votes": 3
+            }
+          ],
+          "discussionId": null,
+          "enrichment": null,
+          "resolved": {
+            "answer": "A",
+            "items": null,
+            "basis": "community",
+            "disputed": true
+          }
+        },
+        {
+          "id": "110",
+          "number": 10,
+          "topic": "Topic 3, Misc",
+          "kind": "single",
+          "stemHtml": "<p>Stem 10: which <b>option</b> is right?</p>",
+          "images": [],
+          "choices": [
+            {
+              "letter": "A",
+              "html": "Choice A of 10"
+            },
+            {
+              "letter": "B",
+              "html": "Choice B of 10"
+            },
+            {
+              "letter": "C",
+              "html": "Choice C of 10"
+            },
+            {
+              "letter": "D",
+              "html": "Choice D of 10"
+            }
+          ],
+          "pick": 1,
+          "suggested": "B",
+          "suggestedImage": null,
+          "votes": [],
+          "discussionId": null,
+          "enrichment": null,
+          "resolved": {
+            "answer": "B",
+            "items": null,
+            "basis": "suggested",
+            "disputed": false
+          }
+        }
+      ]
+    },
+    "yy-200": {
+      "exam": {
+        "code": "yy-200",
+        "vendor": "Acme",
+        "title": "Other exam <YY>",
+        "totalOnSite": 7,
+        "settings": {
+          "examQuestions": 3,
+          "minutes": 10,
+          "passPct": 65
+        }
+      },
+      "importedAt": "2026-09-01T12:00:00Z",
+      "questions": [
+        {
+          "id": "201",
+          "number": 1,
+          "topic": "",
+          "kind": "single",
+          "stemHtml": "<p>Stem 1: which <b>option</b> is right?</p>",
+          "images": [],
+          "choices": [
+            {
+              "letter": "A",
+              "html": "Choice A of 1"
+            },
+            {
+              "letter": "B",
+              "html": "Choice B of 1"
+            },
+            {
+              "letter": "C",
+              "html": "Choice C of 1"
+            },
+            {
+              "letter": "D",
+              "html": "Choice D of 1"
+            }
+          ],
+          "pick": 1,
+          "suggested": "A",
+          "suggestedImage": null,
+          "votes": [],
+          "discussionId": null,
+          "enrichment": null,
+          "resolved": {
+            "answer": "A",
+            "items": null,
+            "basis": "suggested",
+            "disputed": false
+          }
+        }
+      ]
+    }
+  },
+  "states": {
+    "xx-100": {
+      "session": {
+        "exam": "xx-100",
+        "data": {
+          "id": "sess",
+          "exam": "xx-100",
+          "mode": "weak",
+          "ids": ["102", "104", "109"],
+          "given": {
+            "102": "A"
+          },
+          "checked": {},
+          "marked": [],
+          "index": 1,
+          "startedAt": "2026-10-04T10:00:00Z",
+          "updatedAt": "2026-10-04T10:00:00Z"
+        },
+        "at": "2026-10-04T10:00:00Z"
+      },
+      "results": [
+        {
+          "id": "r3",
+          "exam": "xx-100",
+          "at": "2026-01-02T09:00:00Z",
+          "total": 3,
+          "correct": 1,
+          "seconds": 3600
+        },
+        {
+          "id": "r4",
+          "exam": "xx-100",
+          "at": "2026-03-29T00:30:00Z",
+          "total": 7,
+          "correct": 5,
+          "seconds": 61
+        },
+        {
+          "id": "r1",
+          "exam": "xx-100",
+          "at": "2026-09-15T11:00:00Z",
+          "total": 5,
+          "correct": 4,
+          "seconds": 1500
+        },
+        {
+          "id": "r2",
+          "exam": "xx-100",
+          "at": "2026-10-08T23:30:00Z",
+          "total": 6,
+          "correct": 4,
+          "seconds": 59
+        }
+      ],
+      "answers": [
+        {
+          "id": "s1:101",
+          "questionId": "101",
+          "exam": "xx-100",
+          "mode": "study",
+          "given": "B",
+          "correct": false,
+          "at": "2026-10-01T10:00:00Z"
+        },
+        {
+          "id": "s1:102",
+          "questionId": "102",
+          "exam": "xx-100",
+          "mode": "study",
+          "given": "B",
+          "correct": false,
+          "at": "2026-10-01T10:05:00Z"
+        },
+        {
+          "id": "s1:103",
+          "questionId": "103",
+          "exam": "xx-100",
+          "mode": "exam",
+          "given": "A",
+          "correct": true,
+          "at": "2026-10-01T10:06:00Z"
+        },
+        {
+          "id": "s1:108",
+          "questionId": "108",
+          "exam": "xx-100",
+          "mode": "study",
+          "given": "A",
+          "correct": true,
+          "at": "2026-10-01T10:07:00Z"
+        },
+        {
+          "id": "s1:109",
+          "questionId": "109",
+          "exam": "xx-100",
+          "mode": "study",
+          "given": "B",
+          "correct": false,
+          "at": "2026-10-01T10:08:00Z"
+        },
+        {
+          "id": "s1:106",
+          "questionId": "106",
+          "exam": "xx-100",
+          "mode": "study",
+          "given": "A",
+          "correct": true,
+          "at": "2026-10-01T10:09:00Z"
+        },
+        {
+          "id": "s2:101",
+          "questionId": "101",
+          "exam": "xx-100",
+          "mode": "study",
+          "given": "A",
+          "correct": true,
+          "at": "2026-10-02T10:00:00Z"
+        }
+      ],
+      "srs": [
+        {
+          "questionId": "101",
+          "exam": "xx-100",
+          "card": {
+            "due": "2000-01-01T00:00:00.000Z",
+            "stability": 3.1,
+            "difficulty": 5.2,
+            "elapsed_days": 0,
+            "scheduled_days": 3,
+            "reps": 1,
+            "lapses": 0,
+            "state": 2,
+            "last_review": "2026-10-01T10:00:00.000Z"
+          },
+          "due": "2000-01-01T00:00:00.000Z",
+          "at": "2026-10-02T10:00:00Z"
+        },
+        {
+          "questionId": "102",
+          "exam": "xx-100",
+          "card": {
+            "due": "2999-01-01T00:00:00.000Z",
+            "stability": 3.1,
+            "difficulty": 5.2,
+            "elapsed_days": 0,
+            "scheduled_days": 3,
+            "reps": 1,
+            "lapses": 0,
+            "state": 2,
+            "last_review": "2026-10-01T10:00:00.000Z"
+          },
+          "due": "2999-01-01T00:00:00.000Z",
+          "at": "2026-10-01T10:05:00Z"
+        },
+        {
+          "questionId": "103",
+          "exam": "xx-100",
+          "card": {
+            "due": "2000-02-01T00:00:00.000Z",
+            "stability": 3.1,
+            "difficulty": 5.2,
+            "elapsed_days": 0,
+            "scheduled_days": 3,
+            "reps": 1,
+            "lapses": 0,
+            "state": 2,
+            "last_review": "2026-10-01T10:00:00.000Z"
+          },
+          "due": "2000-02-01T00:00:00.000Z",
+          "at": "2026-10-01T10:06:00Z"
+        }
+      ],
+      "overrides": [
+        {
+          "questionId": "101",
+          "answer": "A",
+          "at": "2026-10-03T10:00:00Z"
+        },
+        {
+          "questionId": "104",
+          "answer": "C",
+          "at": "2026-10-03T10:00:00Z"
+        },
+        {
+          "questionId": "109",
+          "answer": "D",
+          "at": "2026-10-03T10:00:00Z"
+        }
+      ],
+      "notes": [
+        {
+          "questionId": "102",
+          "text": "Check <b>the</b> docs\nagain",
+          "at": "2026-10-03T10:00:00Z"
+        },
+        {
+          "questionId": "105",
+          "text": "   ",
+          "at": "2026-10-03T10:00:00Z"
+        }
+      ],
+      "flags": [
+        {
+          "questionId": "104",
+          "flagged": true,
+          "at": "2026-10-03T10:00:00Z"
+        },
+        {
+          "questionId": "110",
+          "flagged": false,
+          "at": "2026-10-03T10:00:00Z"
+        }
+      ],
+      "reviews": [
+        {
+          "questionId": "107",
+          "status": "reviewed",
+          "items": ["No", "Off"],
+          "at": "2026-10-05T10:00:00Z"
+        }
+      ],
+      "ourVotes": {
+        "101": {
+          "A": 1,
+          "B": 1
+        },
+        "104": {
+          "C": 2
+        },
+        "109": {
+          "A": 1,
+          "D": 1
+        }
+      }
+    },
+    "yy-200": {
+      "session": null,
+      "results": [],
+      "answers": [],
+      "srs": [],
+      "overrides": [],
+      "notes": [],
+      "flags": [],
+      "reviews": [],
+      "ourVotes": {}
+    }
+  },
+  "pages": {
+    "exam": {
+      "head": {
+        "code": "XX-100",
+        "title": "Fictional exam XX-100",
+        "count": 10,
+        "totalOnSite": 40,
+        "imported": "2026-10-09"
+      },
+      "stats": {
+        "total": 10,
+        "seen": 6,
+        "correct": 4,
+        "weak": 3,
+        "due": 2,
+        "toReview": 0,
+        "pct": 67
+      },
+      "resume": {
+        "mode": "Weak spots",
+        "answered": 1,
+        "total": 3
+      },
+      "topics": [
+        {
+          "topic": "Topic 1, Design identity",
+          "name": "Design identity",
+          "seen": 3,
+          "total": 3,
+          "pct": 33,
+          "cls": "bad"
+        },
+        {
+          "topic": "Topic 10, Plan & design",
+          "name": "Plan & design",
+          "seen": 1,
+          "total": 3,
+          "pct": 100,
+          "cls": "ok"
+        },
+        {
+          "topic": "Topic 2, Manage resources",
+          "name": "Manage resources",
+          "seen": 2,
+          "total": 3,
+          "pct": 100,
+          "cls": "ok"
+        },
+        {
+          "topic": "Topic 3, Misc",
+          "name": "Misc",
+          "seen": 0,
+          "total": 1,
+          "pct": null,
+          "cls": ""
+        }
+      ],
+      "history": [
+        {
+          "date": "9 Oct",
+          "pct": 67,
+          "correct": 4,
+          "total": 6,
+          "mins": 0,
+          "cls": "bad"
+        },
+        {
+          "date": "15 Sept",
+          "pct": 80,
+          "correct": 4,
+          "total": 5,
+          "mins": 25,
+          "cls": "ok"
+        },
+        {
+          "date": "29 Mar",
+          "pct": 71,
+          "correct": 5,
+          "total": 7,
+          "mins": 1,
+          "cls": "ok"
+        },
+        {
+          "date": "2 Jan",
+          "pct": 33,
+          "correct": 1,
+          "total": 3,
+          "mins": 60,
+          "cls": "bad"
+        }
+      ]
+    },
+    "browse": [
+      {
+        "filter": "all",
+        "query": "",
+        "rows": [
+          {
+            "id": "101",
+            "number": 1,
+            "dot": "ok",
+            "flagged": false,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 1: which option is right?"
+          },
+          {
+            "id": "102",
+            "number": 2,
+            "dot": "bad",
+            "flagged": false,
+            "noted": true,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Needs a b care"
+          },
+          {
+            "id": "103",
+            "number": 3,
+            "dot": "ok",
+            "flagged": false,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 3: which option is right?"
+          },
+          {
+            "id": "104",
+            "number": 4,
+            "dot": "",
+            "flagged": true,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 4: which option is right?"
+          },
+          {
+            "id": "105",
+            "number": 5,
+            "dot": "",
+            "flagged": false,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 5: which option is right?"
+          },
+          {
+            "id": "106",
+            "number": 6,
+            "dot": "ok",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Stem 6: which option is right?"
+          },
+          {
+            "id": "107",
+            "number": 7,
+            "dot": "",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Stem 7: which option is right?"
+          },
+          {
+            "id": "108",
+            "number": 8,
+            "dot": "ok",
+            "flagged": false,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Mentions café costs and the numbers 12 and 112."
+          },
+          {
+            "id": "109",
+            "number": 9,
+            "dot": "bad",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Stem 9: which option is right?"
+          },
+          {
+            "id": "110",
+            "number": 10,
+            "dot": "",
+            "flagged": false,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 10: which option is right?"
+          }
+        ]
+      },
+      {
+        "filter": "all",
+        "query": "option",
+        "rows": [
+          {
+            "id": "101",
+            "number": 1,
+            "dot": "ok",
+            "flagged": false,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 1: which option is right?"
+          },
+          {
+            "id": "103",
+            "number": 3,
+            "dot": "ok",
+            "flagged": false,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 3: which option is right?"
+          },
+          {
+            "id": "104",
+            "number": 4,
+            "dot": "",
+            "flagged": true,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 4: which option is right?"
+          },
+          {
+            "id": "105",
+            "number": 5,
+            "dot": "",
+            "flagged": false,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 5: which option is right?"
+          },
+          {
+            "id": "106",
+            "number": 6,
+            "dot": "ok",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Stem 6: which option is right?"
+          },
+          {
+            "id": "107",
+            "number": 7,
+            "dot": "",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Stem 7: which option is right?"
+          },
+          {
+            "id": "109",
+            "number": 9,
+            "dot": "bad",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Stem 9: which option is right?"
+          },
+          {
+            "id": "110",
+            "number": 10,
+            "dot": "",
+            "flagged": false,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 10: which option is right?"
+          }
+        ]
+      },
+      {
+        "filter": "all",
+        "query": "OPTION  stem",
+        "rows": [
+          {
+            "id": "101",
+            "number": 1,
+            "dot": "ok",
+            "flagged": false,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 1: which option is right?"
+          },
+          {
+            "id": "103",
+            "number": 3,
+            "dot": "ok",
+            "flagged": false,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 3: which option is right?"
+          },
+          {
+            "id": "104",
+            "number": 4,
+            "dot": "",
+            "flagged": true,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 4: which option is right?"
+          },
+          {
+            "id": "105",
+            "number": 5,
+            "dot": "",
+            "flagged": false,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 5: which option is right?"
+          },
+          {
+            "id": "106",
+            "number": 6,
+            "dot": "ok",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Stem 6: which option is right?"
+          },
+          {
+            "id": "107",
+            "number": 7,
+            "dot": "",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Stem 7: which option is right?"
+          },
+          {
+            "id": "109",
+            "number": 9,
+            "dot": "bad",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Stem 9: which option is right?"
+          },
+          {
+            "id": "110",
+            "number": 10,
+            "dot": "",
+            "flagged": false,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 10: which option is right?"
+          }
+        ]
+      },
+      {
+        "filter": "all",
+        "query": "#8",
+        "rows": [
+          {
+            "id": "108",
+            "number": 8,
+            "dot": "ok",
+            "flagged": false,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Mentions café costs and the numbers 12 and 112."
+          }
+        ]
+      },
+      {
+        "filter": "all",
+        "query": "12",
+        "rows": [
+          {
+            "id": "108",
+            "number": 8,
+            "dot": "ok",
+            "flagged": false,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Mentions café costs and the numbers 12 and 112."
+          }
+        ]
+      },
+      {
+        "filter": "all",
+        "query": "#12",
+        "rows": []
+      },
+      {
+        "filter": "all",
+        "query": "café",
+        "rows": [
+          {
+            "id": "108",
+            "number": 8,
+            "dot": "ok",
+            "flagged": false,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Mentions café costs and the numbers 12 and 112."
+          }
+        ]
+      },
+      {
+        "filter": "all",
+        "query": "a < b",
+        "rows": []
+      },
+      {
+        "filter": "all",
+        "query": "nothing matches this",
+        "rows": []
+      },
+      {
+        "filter": "all",
+        "query": "  ",
+        "rows": [
+          {
+            "id": "101",
+            "number": 1,
+            "dot": "ok",
+            "flagged": false,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 1: which option is right?"
+          },
+          {
+            "id": "102",
+            "number": 2,
+            "dot": "bad",
+            "flagged": false,
+            "noted": true,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Needs a b care"
+          },
+          {
+            "id": "103",
+            "number": 3,
+            "dot": "ok",
+            "flagged": false,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 3: which option is right?"
+          },
+          {
+            "id": "104",
+            "number": 4,
+            "dot": "",
+            "flagged": true,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 4: which option is right?"
+          },
+          {
+            "id": "105",
+            "number": 5,
+            "dot": "",
+            "flagged": false,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 5: which option is right?"
+          },
+          {
+            "id": "106",
+            "number": 6,
+            "dot": "ok",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Stem 6: which option is right?"
+          },
+          {
+            "id": "107",
+            "number": 7,
+            "dot": "",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Stem 7: which option is right?"
+          },
+          {
+            "id": "108",
+            "number": 8,
+            "dot": "ok",
+            "flagged": false,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Mentions café costs and the numbers 12 and 112."
+          },
+          {
+            "id": "109",
+            "number": 9,
+            "dot": "bad",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Stem 9: which option is right?"
+          },
+          {
+            "id": "110",
+            "number": 10,
+            "dot": "",
+            "flagged": false,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 10: which option is right?"
+          }
+        ]
+      },
+      {
+        "filter": "unseen",
+        "query": "",
+        "rows": [
+          {
+            "id": "104",
+            "number": 4,
+            "dot": "",
+            "flagged": true,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 4: which option is right?"
+          },
+          {
+            "id": "105",
+            "number": 5,
+            "dot": "",
+            "flagged": false,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 5: which option is right?"
+          },
+          {
+            "id": "107",
+            "number": 7,
+            "dot": "",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Stem 7: which option is right?"
+          },
+          {
+            "id": "110",
+            "number": 10,
+            "dot": "",
+            "flagged": false,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 10: which option is right?"
+          }
+        ]
+      },
+      {
+        "filter": "unseen",
+        "query": "option",
+        "rows": [
+          {
+            "id": "104",
+            "number": 4,
+            "dot": "",
+            "flagged": true,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 4: which option is right?"
+          },
+          {
+            "id": "105",
+            "number": 5,
+            "dot": "",
+            "flagged": false,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 5: which option is right?"
+          },
+          {
+            "id": "107",
+            "number": 7,
+            "dot": "",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Stem 7: which option is right?"
+          },
+          {
+            "id": "110",
+            "number": 10,
+            "dot": "",
+            "flagged": false,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 10: which option is right?"
+          }
+        ]
+      },
+      {
+        "filter": "unseen",
+        "query": "OPTION  stem",
+        "rows": [
+          {
+            "id": "104",
+            "number": 4,
+            "dot": "",
+            "flagged": true,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 4: which option is right?"
+          },
+          {
+            "id": "105",
+            "number": 5,
+            "dot": "",
+            "flagged": false,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 5: which option is right?"
+          },
+          {
+            "id": "107",
+            "number": 7,
+            "dot": "",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Stem 7: which option is right?"
+          },
+          {
+            "id": "110",
+            "number": 10,
+            "dot": "",
+            "flagged": false,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 10: which option is right?"
+          }
+        ]
+      },
+      {
+        "filter": "unseen",
+        "query": "#8",
+        "rows": []
+      },
+      {
+        "filter": "unseen",
+        "query": "12",
+        "rows": []
+      },
+      {
+        "filter": "unseen",
+        "query": "#12",
+        "rows": []
+      },
+      {
+        "filter": "unseen",
+        "query": "café",
+        "rows": []
+      },
+      {
+        "filter": "unseen",
+        "query": "a < b",
+        "rows": []
+      },
+      {
+        "filter": "unseen",
+        "query": "nothing matches this",
+        "rows": []
+      },
+      {
+        "filter": "unseen",
+        "query": "  ",
+        "rows": [
+          {
+            "id": "104",
+            "number": 4,
+            "dot": "",
+            "flagged": true,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 4: which option is right?"
+          },
+          {
+            "id": "105",
+            "number": 5,
+            "dot": "",
+            "flagged": false,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 5: which option is right?"
+          },
+          {
+            "id": "107",
+            "number": 7,
+            "dot": "",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Stem 7: which option is right?"
+          },
+          {
+            "id": "110",
+            "number": 10,
+            "dot": "",
+            "flagged": false,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 10: which option is right?"
+          }
+        ]
+      },
+      {
+        "filter": "wrong",
+        "query": "",
+        "rows": [
+          {
+            "id": "102",
+            "number": 2,
+            "dot": "bad",
+            "flagged": false,
+            "noted": true,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Needs a b care"
+          },
+          {
+            "id": "109",
+            "number": 9,
+            "dot": "bad",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Stem 9: which option is right?"
+          }
+        ]
+      },
+      {
+        "filter": "wrong",
+        "query": "option",
+        "rows": [
+          {
+            "id": "109",
+            "number": 9,
+            "dot": "bad",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Stem 9: which option is right?"
+          }
+        ]
+      },
+      {
+        "filter": "wrong",
+        "query": "OPTION  stem",
+        "rows": [
+          {
+            "id": "109",
+            "number": 9,
+            "dot": "bad",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Stem 9: which option is right?"
+          }
+        ]
+      },
+      {
+        "filter": "wrong",
+        "query": "#8",
+        "rows": []
+      },
+      {
+        "filter": "wrong",
+        "query": "12",
+        "rows": []
+      },
+      {
+        "filter": "wrong",
+        "query": "#12",
+        "rows": []
+      },
+      {
+        "filter": "wrong",
+        "query": "café",
+        "rows": []
+      },
+      {
+        "filter": "wrong",
+        "query": "a < b",
+        "rows": []
+      },
+      {
+        "filter": "wrong",
+        "query": "nothing matches this",
+        "rows": []
+      },
+      {
+        "filter": "wrong",
+        "query": "  ",
+        "rows": [
+          {
+            "id": "102",
+            "number": 2,
+            "dot": "bad",
+            "flagged": false,
+            "noted": true,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Needs a b care"
+          },
+          {
+            "id": "109",
+            "number": 9,
+            "dot": "bad",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Stem 9: which option is right?"
+          }
+        ]
+      },
+      {
+        "filter": "right",
+        "query": "",
+        "rows": [
+          {
+            "id": "101",
+            "number": 1,
+            "dot": "ok",
+            "flagged": false,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 1: which option is right?"
+          },
+          {
+            "id": "103",
+            "number": 3,
+            "dot": "ok",
+            "flagged": false,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 3: which option is right?"
+          },
+          {
+            "id": "106",
+            "number": 6,
+            "dot": "ok",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Stem 6: which option is right?"
+          },
+          {
+            "id": "108",
+            "number": 8,
+            "dot": "ok",
+            "flagged": false,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Mentions café costs and the numbers 12 and 112."
+          }
+        ]
+      },
+      {
+        "filter": "right",
+        "query": "option",
+        "rows": [
+          {
+            "id": "101",
+            "number": 1,
+            "dot": "ok",
+            "flagged": false,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 1: which option is right?"
+          },
+          {
+            "id": "103",
+            "number": 3,
+            "dot": "ok",
+            "flagged": false,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 3: which option is right?"
+          },
+          {
+            "id": "106",
+            "number": 6,
+            "dot": "ok",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Stem 6: which option is right?"
+          }
+        ]
+      },
+      {
+        "filter": "right",
+        "query": "OPTION  stem",
+        "rows": [
+          {
+            "id": "101",
+            "number": 1,
+            "dot": "ok",
+            "flagged": false,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 1: which option is right?"
+          },
+          {
+            "id": "103",
+            "number": 3,
+            "dot": "ok",
+            "flagged": false,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 3: which option is right?"
+          },
+          {
+            "id": "106",
+            "number": 6,
+            "dot": "ok",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Stem 6: which option is right?"
+          }
+        ]
+      },
+      {
+        "filter": "right",
+        "query": "#8",
+        "rows": [
+          {
+            "id": "108",
+            "number": 8,
+            "dot": "ok",
+            "flagged": false,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Mentions café costs and the numbers 12 and 112."
+          }
+        ]
+      },
+      {
+        "filter": "right",
+        "query": "12",
+        "rows": [
+          {
+            "id": "108",
+            "number": 8,
+            "dot": "ok",
+            "flagged": false,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Mentions café costs and the numbers 12 and 112."
+          }
+        ]
+      },
+      {
+        "filter": "right",
+        "query": "#12",
+        "rows": []
+      },
+      {
+        "filter": "right",
+        "query": "café",
+        "rows": [
+          {
+            "id": "108",
+            "number": 8,
+            "dot": "ok",
+            "flagged": false,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Mentions café costs and the numbers 12 and 112."
+          }
+        ]
+      },
+      {
+        "filter": "right",
+        "query": "a < b",
+        "rows": []
+      },
+      {
+        "filter": "right",
+        "query": "nothing matches this",
+        "rows": []
+      },
+      {
+        "filter": "right",
+        "query": "  ",
+        "rows": [
+          {
+            "id": "101",
+            "number": 1,
+            "dot": "ok",
+            "flagged": false,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 1: which option is right?"
+          },
+          {
+            "id": "103",
+            "number": 3,
+            "dot": "ok",
+            "flagged": false,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 3: which option is right?"
+          },
+          {
+            "id": "106",
+            "number": 6,
+            "dot": "ok",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Stem 6: which option is right?"
+          },
+          {
+            "id": "108",
+            "number": 8,
+            "dot": "ok",
+            "flagged": false,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Mentions café costs and the numbers 12 and 112."
+          }
+        ]
+      },
+      {
+        "filter": "flagged",
+        "query": "",
+        "rows": [
+          {
+            "id": "104",
+            "number": 4,
+            "dot": "",
+            "flagged": true,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 4: which option is right?"
+          }
+        ]
+      },
+      {
+        "filter": "flagged",
+        "query": "option",
+        "rows": [
+          {
+            "id": "104",
+            "number": 4,
+            "dot": "",
+            "flagged": true,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 4: which option is right?"
+          }
+        ]
+      },
+      {
+        "filter": "flagged",
+        "query": "OPTION  stem",
+        "rows": [
+          {
+            "id": "104",
+            "number": 4,
+            "dot": "",
+            "flagged": true,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 4: which option is right?"
+          }
+        ]
+      },
+      {
+        "filter": "flagged",
+        "query": "#8",
+        "rows": []
+      },
+      {
+        "filter": "flagged",
+        "query": "12",
+        "rows": []
+      },
+      {
+        "filter": "flagged",
+        "query": "#12",
+        "rows": []
+      },
+      {
+        "filter": "flagged",
+        "query": "café",
+        "rows": []
+      },
+      {
+        "filter": "flagged",
+        "query": "a < b",
+        "rows": []
+      },
+      {
+        "filter": "flagged",
+        "query": "nothing matches this",
+        "rows": []
+      },
+      {
+        "filter": "flagged",
+        "query": "  ",
+        "rows": [
+          {
+            "id": "104",
+            "number": 4,
+            "dot": "",
+            "flagged": true,
+            "noted": false,
+            "disputed": false,
+            "needsReview": false,
+            "text": "Stem 4: which option is right?"
+          }
+        ]
+      },
+      {
+        "filter": "disputed",
+        "query": "",
+        "rows": [
+          {
+            "id": "102",
+            "number": 2,
+            "dot": "bad",
+            "flagged": false,
+            "noted": true,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Needs a b care"
+          },
+          {
+            "id": "106",
+            "number": 6,
+            "dot": "ok",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Stem 6: which option is right?"
+          },
+          {
+            "id": "107",
+            "number": 7,
+            "dot": "",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Stem 7: which option is right?"
+          },
+          {
+            "id": "109",
+            "number": 9,
+            "dot": "bad",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Stem 9: which option is right?"
+          }
+        ]
+      },
+      {
+        "filter": "disputed",
+        "query": "option",
+        "rows": [
+          {
+            "id": "106",
+            "number": 6,
+            "dot": "ok",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Stem 6: which option is right?"
+          },
+          {
+            "id": "107",
+            "number": 7,
+            "dot": "",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Stem 7: which option is right?"
+          },
+          {
+            "id": "109",
+            "number": 9,
+            "dot": "bad",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Stem 9: which option is right?"
+          }
+        ]
+      },
+      {
+        "filter": "disputed",
+        "query": "OPTION  stem",
+        "rows": [
+          {
+            "id": "106",
+            "number": 6,
+            "dot": "ok",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Stem 6: which option is right?"
+          },
+          {
+            "id": "107",
+            "number": 7,
+            "dot": "",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Stem 7: which option is right?"
+          },
+          {
+            "id": "109",
+            "number": 9,
+            "dot": "bad",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Stem 9: which option is right?"
+          }
+        ]
+      },
+      {
+        "filter": "disputed",
+        "query": "#8",
+        "rows": []
+      },
+      {
+        "filter": "disputed",
+        "query": "12",
+        "rows": []
+      },
+      {
+        "filter": "disputed",
+        "query": "#12",
+        "rows": []
+      },
+      {
+        "filter": "disputed",
+        "query": "café",
+        "rows": []
+      },
+      {
+        "filter": "disputed",
+        "query": "a < b",
+        "rows": []
+      },
+      {
+        "filter": "disputed",
+        "query": "nothing matches this",
+        "rows": []
+      },
+      {
+        "filter": "disputed",
+        "query": "  ",
+        "rows": [
+          {
+            "id": "102",
+            "number": 2,
+            "dot": "bad",
+            "flagged": false,
+            "noted": true,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Needs a b care"
+          },
+          {
+            "id": "106",
+            "number": 6,
+            "dot": "ok",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Stem 6: which option is right?"
+          },
+          {
+            "id": "107",
+            "number": 7,
+            "dot": "",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Stem 7: which option is right?"
+          },
+          {
+            "id": "109",
+            "number": 9,
+            "dot": "bad",
+            "flagged": false,
+            "noted": false,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Stem 9: which option is right?"
+          }
+        ]
+      },
+      {
+        "filter": "notes",
+        "query": "",
+        "rows": [
+          {
+            "id": "102",
+            "number": 2,
+            "dot": "bad",
+            "flagged": false,
+            "noted": true,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Needs a b care"
+          }
+        ]
+      },
+      {
+        "filter": "notes",
+        "query": "option",
+        "rows": []
+      },
+      {
+        "filter": "notes",
+        "query": "OPTION  stem",
+        "rows": []
+      },
+      {
+        "filter": "notes",
+        "query": "#8",
+        "rows": []
+      },
+      {
+        "filter": "notes",
+        "query": "12",
+        "rows": []
+      },
+      {
+        "filter": "notes",
+        "query": "#12",
+        "rows": []
+      },
+      {
+        "filter": "notes",
+        "query": "café",
+        "rows": []
+      },
+      {
+        "filter": "notes",
+        "query": "a < b",
+        "rows": []
+      },
+      {
+        "filter": "notes",
+        "query": "nothing matches this",
+        "rows": []
+      },
+      {
+        "filter": "notes",
+        "query": "  ",
+        "rows": [
+          {
+            "id": "102",
+            "number": 2,
+            "dot": "bad",
+            "flagged": false,
+            "noted": true,
+            "disputed": true,
+            "needsReview": false,
+            "text": "Needs a b care"
+          }
+        ]
+      }
     ],
-    "oursTotal": 2,
-    "ours": [
-     [
-      "A",
-      50
-     ],
-     [
-      "B",
-      50
-     ]
-    ],
-    "explanation": "<p>It is <strong>A</strong> because of <a href=\"https://example.com/docs\" target=\"_blank\" rel=\"noopener\">the docs</a>.</p><ul><li>one</li><li>two</li></ul>",
-    "sources": [
-     {
-      "title": "Docs page",
-      "url": "https://example.com/docs"
-     }
-    ],
-    "note": "",
-    "flagged": false,
-    "override": "A"
-   },
-   "102": {
-    "want": "C",
-    "badge": "Community vote",
-    "disputed": true,
-    "suggested": "C",
-    "suggestedImage": null,
-    "docsAnswer": "B",
-    "etTotal": 5,
-    "community": [
-     [
-      "C",
-      55
-     ]
-    ],
-    "oursTotal": 0,
-    "ours": [],
-    "explanation": "<p>It is <strong>A</strong> because of <a href=\"https://example.com/docs\" target=\"_blank\" rel=\"noopener\">the docs</a>.</p><ul><li>one</li><li>two</li></ul>",
-    "sources": [
-     {
-      "title": "Docs page",
-      "url": "https://example.com/docs"
-     }
-    ],
-    "note": "Check <b>the</b> docs\nagain",
-    "flagged": false,
-    "override": null
-   },
-   "103": {
-    "want": "AC",
-    "badge": "Community vote",
-    "disputed": false,
-    "suggested": "AC",
-    "suggestedImage": null,
-    "docsAnswer": "AC",
-    "etTotal": 9,
-    "community": [
-     [
-      "AC",
-      90
-     ]
-    ],
-    "oursTotal": 0,
-    "ours": [],
-    "explanation": "<p>It is <strong>A</strong> because of <a href=\"https://example.com/docs\" target=\"_blank\" rel=\"noopener\">the docs</a>.</p><ul><li>one</li><li>two</li></ul>",
-    "sources": [
-     {
-      "title": "Docs page",
-      "url": "https://example.com/docs"
-     }
-    ],
-    "note": "",
-    "flagged": false,
-    "override": null
-   },
-   "104": {
-    "want": "C",
-    "badge": "Your override",
-    "disputed": false,
-    "suggested": "D",
-    "suggestedImage": null,
-    "docsAnswer": null,
-    "etTotal": 0,
-    "community": [],
-    "oursTotal": 2,
-    "ours": [
-     [
-      "C",
-      100
-     ]
-    ],
-    "explanation": null,
-    "sources": [],
-    "note": "",
-    "flagged": true,
-    "override": "C"
-   },
-   "105": {
-    "want": "A",
-    "badge": "ExamTopics only (unverified)",
-    "disputed": false,
-    "suggested": "A",
-    "suggestedImage": null,
-    "docsAnswer": null,
-    "etTotal": 0,
-    "community": [],
-    "oursTotal": 0,
-    "ours": [],
-    "explanation": "<p>It is <strong>A</strong> because of <a href=\"https://example.com/docs\" target=\"_blank\" rel=\"noopener\">the docs</a>.</p><ul><li>one</li><li>two</li></ul>",
-    "sources": [],
-    "note": "   ",
-    "flagged": false,
-    "override": null
-   },
-   "106": {
-    "want": "Yes\u001fOff",
-    "badge": "Docs (overrules ExamTopics)",
-    "disputed": true,
-    "suggested": null,
-    "suggestedImage": "ans-106.png",
-    "docsAnswer": null,
-    "etTotal": 0,
-    "community": [],
-    "oursTotal": 0,
-    "ours": [],
-    "explanation": "<p>It is <strong>A</strong> because of <a href=\"https://example.com/docs\" target=\"_blank\" rel=\"noopener\">the docs</a>.</p><ul><li>one</li><li>two</li></ul>",
-    "sources": [
-     {
-      "title": "Docs page",
-      "url": "https://example.com/docs"
-     }
-    ],
-    "note": "",
-    "flagged": false,
-    "override": null
-   },
-   "107": {
-    "want": "No\u001fOff",
-    "badge": "Docs (overrules ExamTopics)",
-    "disputed": true,
-    "suggested": null,
-    "suggestedImage": null,
-    "docsAnswer": null,
-    "etTotal": 0,
-    "community": [],
-    "oursTotal": 0,
-    "ours": [],
-    "explanation": "<p>It is <strong>A</strong> because of <a href=\"https://example.com/docs\" target=\"_blank\" rel=\"noopener\">the docs</a>.</p><ul><li>one</li><li>two</li></ul>",
-    "sources": [
-     {
-      "title": "Docs page",
-      "url": "https://example.com/docs"
-     }
-    ],
-    "note": "",
-    "flagged": false,
-    "override": null
-   },
-   "108": {
-    "want": "B",
-    "badge": "Community vote",
-    "disputed": false,
-    "suggested": "B",
-    "suggestedImage": null,
-    "docsAnswer": null,
-    "etTotal": 3,
-    "community": [
-     [
-      "B",
-      100
-     ]
-    ],
-    "oursTotal": 0,
-    "ours": [],
-    "explanation": null,
-    "sources": [],
-    "note": "",
-    "flagged": false,
-    "override": null
-   },
-   "109": {
-    "want": "D",
-    "badge": "Your override",
-    "disputed": true,
-    "suggested": "A",
-    "suggestedImage": null,
-    "docsAnswer": null,
-    "etTotal": 7,
-    "community": [
-     [
-      "A",
-      60
-     ],
-     [
-      "D",
-      40
-     ]
-    ],
-    "oursTotal": 2,
-    "ours": [
-     [
-      "A",
-      50
-     ],
-     [
-      "D",
-      50
-     ]
-    ],
-    "explanation": null,
-    "sources": [],
-    "note": "",
-    "flagged": false,
-    "override": "D"
-   },
-   "110": {
-    "want": "B",
-    "badge": "ExamTopics only (unverified)",
-    "disputed": false,
-    "suggested": "B",
-    "suggestedImage": null,
-    "docsAnswer": null,
-    "etTotal": 0,
-    "community": [],
-    "oursTotal": 0,
-    "ours": [],
-    "explanation": null,
-    "sources": [],
-    "note": "",
-    "flagged": false,
-    "override": null
-   }
+    "questions": {
+      "101": {
+        "want": "A",
+        "badge": "Your override",
+        "disputed": false,
+        "suggested": "A",
+        "suggestedImage": null,
+        "docsAnswer": "A",
+        "etTotal": 12,
+        "community": [
+          ["A", 80],
+          ["B", 20]
+        ],
+        "oursTotal": 2,
+        "ours": [
+          ["A", 50],
+          ["B", 50]
+        ],
+        "explanation": "<p>It is <strong>A</strong> because of <a href=\"https://example.com/docs\" target=\"_blank\" rel=\"noopener\">the docs</a>.</p><ul><li>one</li><li>two</li></ul>",
+        "sources": [
+          {
+            "title": "Docs page",
+            "url": "https://example.com/docs"
+          }
+        ],
+        "note": "",
+        "flagged": false,
+        "override": "A"
+      },
+      "102": {
+        "want": "C",
+        "badge": "Community vote",
+        "disputed": true,
+        "suggested": "C",
+        "suggestedImage": null,
+        "docsAnswer": "B",
+        "etTotal": 5,
+        "community": [["C", 55]],
+        "oursTotal": 0,
+        "ours": [],
+        "explanation": "<p>It is <strong>A</strong> because of <a href=\"https://example.com/docs\" target=\"_blank\" rel=\"noopener\">the docs</a>.</p><ul><li>one</li><li>two</li></ul>",
+        "sources": [
+          {
+            "title": "Docs page",
+            "url": "https://example.com/docs"
+          }
+        ],
+        "note": "Check <b>the</b> docs\nagain",
+        "flagged": false,
+        "override": null
+      },
+      "103": {
+        "want": "AC",
+        "badge": "Community vote",
+        "disputed": false,
+        "suggested": "AC",
+        "suggestedImage": null,
+        "docsAnswer": "AC",
+        "etTotal": 9,
+        "community": [["AC", 90]],
+        "oursTotal": 0,
+        "ours": [],
+        "explanation": "<p>It is <strong>A</strong> because of <a href=\"https://example.com/docs\" target=\"_blank\" rel=\"noopener\">the docs</a>.</p><ul><li>one</li><li>two</li></ul>",
+        "sources": [
+          {
+            "title": "Docs page",
+            "url": "https://example.com/docs"
+          }
+        ],
+        "note": "",
+        "flagged": false,
+        "override": null
+      },
+      "104": {
+        "want": "C",
+        "badge": "Your override",
+        "disputed": false,
+        "suggested": "D",
+        "suggestedImage": null,
+        "docsAnswer": null,
+        "etTotal": 0,
+        "community": [],
+        "oursTotal": 2,
+        "ours": [["C", 100]],
+        "explanation": null,
+        "sources": [],
+        "note": "",
+        "flagged": true,
+        "override": "C"
+      },
+      "105": {
+        "want": "A",
+        "badge": "ExamTopics only (unverified)",
+        "disputed": false,
+        "suggested": "A",
+        "suggestedImage": null,
+        "docsAnswer": null,
+        "etTotal": 0,
+        "community": [],
+        "oursTotal": 0,
+        "ours": [],
+        "explanation": "<p>It is <strong>A</strong> because of <a href=\"https://example.com/docs\" target=\"_blank\" rel=\"noopener\">the docs</a>.</p><ul><li>one</li><li>two</li></ul>",
+        "sources": [],
+        "note": "   ",
+        "flagged": false,
+        "override": null
+      },
+      "106": {
+        "want": "Yes\u001fOff",
+        "badge": "Docs (overrules ExamTopics)",
+        "disputed": true,
+        "suggested": null,
+        "suggestedImage": "ans-106.png",
+        "docsAnswer": null,
+        "etTotal": 0,
+        "community": [],
+        "oursTotal": 0,
+        "ours": [],
+        "explanation": "<p>It is <strong>A</strong> because of <a href=\"https://example.com/docs\" target=\"_blank\" rel=\"noopener\">the docs</a>.</p><ul><li>one</li><li>two</li></ul>",
+        "sources": [
+          {
+            "title": "Docs page",
+            "url": "https://example.com/docs"
+          }
+        ],
+        "note": "",
+        "flagged": false,
+        "override": null
+      },
+      "107": {
+        "want": "No\u001fOff",
+        "badge": "Docs (overrules ExamTopics)",
+        "disputed": true,
+        "suggested": null,
+        "suggestedImage": null,
+        "docsAnswer": null,
+        "etTotal": 0,
+        "community": [],
+        "oursTotal": 0,
+        "ours": [],
+        "explanation": "<p>It is <strong>A</strong> because of <a href=\"https://example.com/docs\" target=\"_blank\" rel=\"noopener\">the docs</a>.</p><ul><li>one</li><li>two</li></ul>",
+        "sources": [
+          {
+            "title": "Docs page",
+            "url": "https://example.com/docs"
+          }
+        ],
+        "note": "",
+        "flagged": false,
+        "override": null
+      },
+      "108": {
+        "want": "B",
+        "badge": "Community vote",
+        "disputed": false,
+        "suggested": "B",
+        "suggestedImage": null,
+        "docsAnswer": null,
+        "etTotal": 3,
+        "community": [["B", 100]],
+        "oursTotal": 0,
+        "ours": [],
+        "explanation": null,
+        "sources": [],
+        "note": "",
+        "flagged": false,
+        "override": null
+      },
+      "109": {
+        "want": "D",
+        "badge": "Your override",
+        "disputed": true,
+        "suggested": "A",
+        "suggestedImage": null,
+        "docsAnswer": null,
+        "etTotal": 7,
+        "community": [
+          ["A", 60],
+          ["D", 40]
+        ],
+        "oursTotal": 2,
+        "ours": [
+          ["A", 50],
+          ["D", 50]
+        ],
+        "explanation": null,
+        "sources": [],
+        "note": "",
+        "flagged": false,
+        "override": "D"
+      },
+      "110": {
+        "want": "B",
+        "badge": "ExamTopics only (unverified)",
+        "disputed": false,
+        "suggested": "B",
+        "suggestedImage": null,
+        "docsAnswer": null,
+        "etTotal": 0,
+        "community": [],
+        "oursTotal": 0,
+        "ours": [],
+        "explanation": null,
+        "sources": [],
+        "note": "",
+        "flagged": false,
+        "override": null
+      }
+    }
   }
- }
 }

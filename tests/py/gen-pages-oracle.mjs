@@ -4,6 +4,7 @@
 // (the exam page, the browse list, a question's reveal panel). tests/test_pages.py asserts the
 // Python pages show the same values.
 //   TZ=Europe/London LC_ALL=en_US.UTF-8 node tests/py/gen-pages-oracle.mjs
+//   npx --yes prettier@3 --write tests/pages-oracle.json   # the lint gate checks its formatting
 // Needs the TypeScript dependencies installed. No real exam content: every row is invented.
 import { rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -90,17 +91,17 @@ db.importBank({
 });
 db.putImage(CODE, "stem-1.png", "image/png", new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]));
 
-const ans = (id, qid, correct, at, mode = "study") => ({ id, questionId: qid, exam: CODE, mode, given: correct ? "A" : "B", correct, at });
+const answer = (id, qid, correct, at, mode = "study") => ({ id, questionId: qid, exam: CODE, mode, given: correct ? "A" : "B", correct, at });
 const card = (due) => ({ due, stability: 3.1, difficulty: 5.2, elapsed_days: 0, scheduled_days: 3, reps: 1, lapses: 0, state: 2, last_review: "2026-10-01T10:00:00.000Z" });
 db.sync(1, {
   answers: [
-    ans("s1:101", "101", false, "2026-10-01T10:00:00Z"),
-    ans("s2:101", "101", true, "2026-10-02T10:00:00Z"),
-    ans("s1:102", "102", false, "2026-10-01T10:05:00Z"),
-    ans("s1:103", "103", true, "2026-10-01T10:06:00Z", "exam"),
-    ans("s1:108", "108", true, "2026-10-01T10:07:00Z"),
-    ans("s1:109", "109", false, "2026-10-01T10:08:00Z"),
-    ans("s1:106", "106", true, "2026-10-01T10:09:00Z"),
+    answer("s1:101", "101", false, "2026-10-01T10:00:00Z"),
+    answer("s2:101", "101", true, "2026-10-02T10:00:00Z"),
+    answer("s1:102", "102", false, "2026-10-01T10:05:00Z"),
+    answer("s1:103", "103", true, "2026-10-01T10:06:00Z", "exam"),
+    answer("s1:108", "108", true, "2026-10-01T10:07:00Z"),
+    answer("s1:109", "109", false, "2026-10-01T10:08:00Z"),
+    answer("s1:106", "106", true, "2026-10-01T10:09:00Z"),
   ],
   srs: [
     { questionId: "101", exam: CODE, card: card("2000-01-01T00:00:00.000Z"), due: "2000-01-01T00:00:00.000Z", at: "2026-10-02T10:00:00Z" },
