@@ -309,7 +309,7 @@ run({ op: "flag", qid: "104", now: T(4) }); // on again
 run({ op: "note", qid: "104", text: "first note\nsecond line", now: T(5) });
 run({ op: "note", qid: "104", text: "first note\nsecond line", now: T(6) }); // unchanged: no write
 run({ op: "note", qid: "104", text: "changed", now: T(7) });
-run({ op: "override", qid: "109", text: "dba ", now: T(8) });
+run({ op: "override", qid: "109", text: "ec ", now: T(8) });
 run({ op: "override", qid: "109", text: "", now: T(9) }); // clears it
 run({ op: "go", to: 2, now: T(10) });
 run({ op: "show", now: T(11) }); // nothing picked on 109: a miss

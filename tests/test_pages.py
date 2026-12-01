@@ -16,7 +16,7 @@ import sqlite3
 from pathlib import Path
 
 import pytest
-from examprep import guard, md, store, views
+from examprep import md, store, views
 from examprep.config import Settings
 from examprep.web import create_app
 from fastapi.testclient import TestClient
@@ -335,10 +335,14 @@ def test_health_has_a_version(client):
 def test_pages_write_nothing_and_every_writing_route_is_guarded(app, client, dbfile):
     methods = {m for r in app.routes for m in getattr(r, "methods", None) or ()}
     assert methods <= {"GET", "HEAD", "POST", "PUT"}
-    for r in app.routes:
-        if "POST" in (getattr(r, "methods", None) or ()):
-            calls = [d.call for d in r.dependant.dependencies]
-            assert guard.browser_guard in calls, r.path
+    posts = [
+        r.path for r in app.routes if "POST" in (getattr(r, "methods", None) or ())
+    ]
+    assert len(posts) >= 10
+    for path in posts:  # a post from another site is refused by every one of them
+        url = path.format(code=CODE, qid="101")
+        r = client.post(url, data={}, headers={"origin": "https://other.example"})
+        assert r.status_code == 403, path
     before = dump(dbfile)
     for url in (
         "/",
