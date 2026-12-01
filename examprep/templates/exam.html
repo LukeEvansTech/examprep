@@ -33,18 +33,18 @@
   <div class="panel"><div class="pad mode">
     <h3>Study</h3>
     <p class="muted">Shows the answer and explanation as soon as you pick.</p>
-    <button class="btn primary" type="submit" name="start" value="study">Shuffled</button>
-    <button class="btn" type="submit" name="start" value="study-number">In order</button>
+    <button class="btn primary" type="submit" name="start" value="study" formnovalidate>Shuffled</button>
+    <button class="btn" type="submit" name="start" value="study-number" formnovalidate>In order</button>
   </div></div>
   <div class="panel"><div class="pad mode">
     <h3>Spaced repetition</h3>
     <p class="muted"><span class="num">{{ v.stats.due }}</span> due, topped up with new questions.</p>
-    <button class="btn primary" type="submit" name="start" value="srs">Start</button>
+    <button class="btn primary" type="submit" name="start" value="srs" formnovalidate>Start</button>
   </div></div>
   <div class="panel"><div class="pad mode">
     <h3>Weak spots</h3>
     <p class="muted">Questions you last got wrong or flagged (<span class="num">{{ v.stats.weak }}</span>).</p>
-    <button class="btn primary" type="submit" name="start" value="weak" {% if not v.stats.weak %}disabled{% endif %}>Start</button>
+    <button class="btn primary" type="submit" name="start" value="weak" formnovalidate {% if not v.stats.weak %}disabled{% endif %}>Start</button>
   </div></div>
   <label class="field">Topic filter, for every mode
     <select class="input" name="topic">
