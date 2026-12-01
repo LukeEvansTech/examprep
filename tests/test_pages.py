@@ -442,3 +442,29 @@ def test_main_module_builds_the_app_and_rejects_other_commands(
     assert TestClient(served["app"]).get("/health").status_code == 200
     assert served["host"] == "127.0.0.1" and served["port"] == 8080
     assert entry.main(["nope"]) == 2 and "usage" in capsys.readouterr().err
+
+
+def test_bank_tables_and_code_sit_inside_the_bank_wrapper(tmp_path):
+    path = tmp_path / "t.db"
+    shutil.copy(HERE / "fixture.sqlite", path)
+    c = sqlite3.connect(path)
+    data = json.loads(
+        c.execute("SELECT data FROM questions WHERE id = '101'").fetchone()[0]
+    )
+    long = "x" * 300
+    data["stemHtml"] = (
+        f"<table><thead><tr><th>H</th></tr></thead><tr><td>c</td></tr></table><pre>{long}</pre>"
+    )
+    c.execute("UPDATE questions SET data = ? WHERE id = '101'", (json.dumps(data),))
+    c.commit()
+    c.close()
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setenv("EXAMPREP_DB", str(path))
+        page = TestClient(create_app(Settings.load())).get(f"/x/{CODE}/q/101").text
+    wrapped = re.search(r'<div class="stem bank">(.*?)</div>\s*\n', page, re.S).group(1)
+    assert (
+        "<table><thead><tr><th>H</th></tr></thead><tr><td>c</td></tr></table>"
+        in wrapped
+    )
+    assert f"<pre>{long}</pre>" in wrapped
+    assert page.count('class="text bank"') == 4 and 'class="bank">' in page

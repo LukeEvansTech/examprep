@@ -9,7 +9,7 @@
 </p>
 
 <div class="panel"><div class="pad">
-  <div class="stem">{{ q.stemHtml | bank_html(exam) }}</div>
+  <div class="stem bank">{{ q.stemHtml | bank_html(exam) }}</div>
   {% if interactive %}
     {% if interactive.context %}<pre class="context">{{ interactive.context }}</pre>{% endif %}
     {% if v.needsReview %}<p class="muted">This transcription has not been reviewed yet, so the question does not count in practice.</p>{% endif %}
@@ -23,7 +23,7 @@
     {% if q.pick > 1 %}<p class="muted">Choose {{ q.pick }}.</p>{% endif %}
     <ul class="choices">
     {% for c in q.choices %}
-      <li class="{{ 'right' if v.want and c.letter in v.want }}"><span class="letter">{{ c.letter }}</span><span class="text">{{ c.html | bank_html(exam) }}</span>{% if v.want and c.letter in v.want %} <span class="badge ok">Answer</span>{% endif %}</li>
+      <li class="{{ 'right' if v.want and c.letter in v.want }}"><span class="letter">{{ c.letter }}</span><span class="text bank">{{ c.html | bank_html(exam) }}</span>{% if v.want and c.letter in v.want %} <span class="badge ok">Answer</span>{% endif %}</li>
     {% endfor %}
     </ul>
   {% endif %}
@@ -45,7 +45,7 @@
 {% if explanation %}
 <h2>Why <span class="muted">AI-written from the docs{{ '' if review == 'reviewed' else ', unreviewed' }}</span></h2>
 <div class="panel"><div class="pad explanation">
-  {{ explanation | markdown }}
+  <div class="bank">{{ explanation | markdown }}</div>
   {% if v.sources %}<ul class="links">{% for src in v.sources %}<li>{% if src.url.startswith(('http://', 'https://')) %}<a href="{{ src.url }}" target="_blank" rel="noopener noreferrer">{{ src.title }}</a>{% else %}{{ src.title }}{% endif %}</li>{% endfor %}</ul>{% endif %}
 </div></div>
 {% endif %}

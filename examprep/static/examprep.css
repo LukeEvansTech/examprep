@@ -161,3 +161,41 @@ body {
   justify-content: space-between;
   margin: 1.5rem 0;
 }
+
+/* Text from a question bank: long lines wrap, and tables keep their own layout at any width. */
+.bank {
+  overflow-wrap: anywhere;
+}
+
+.bank pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.bank table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.bank thead {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+}
+
+.bank tr {
+  display: table-row;
+  padding: 0;
+  border-bottom: 0;
+}
+
+.bank th,
+.bank td {
+  display: table-cell;
+  padding: 0.25rem 0.5rem;
+  border: var(--rule-hair) solid var(--color-rule);
+  text-align: left;
+}
