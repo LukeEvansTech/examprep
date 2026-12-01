@@ -189,7 +189,8 @@ def mount(  # pylint: disable=too-many-locals,too-many-statements
                 rng=env.rng,
             )
             if s is None:
-                raise HTTPException(422, "No questions match.")
+                # an answer, not a raise: a raise would roll back the expiry above
+                return "error.html", {"status": 422, "what": "No questions match."}
             return f"/x/{code}/play"
 
         return await transact(request, code, work)

@@ -700,3 +700,21 @@ def test_a_flag_form_says_which_state_it_wants(tmp_path):
     w.at("2026-11-02T09:00:10Z")
     w.post(f"/x/{CODE}/q/101/flag", to="off")
     assert not flagged()
+
+
+def test_no_matches_after_an_expiry_keeps_the_expiry(tmp_path):
+    w = exam_world(tmp_path, minutes=5)
+    qid = w.current()
+    w.at("2026-11-02T10:01:00Z")
+    w.post(f"/x/{CODE}/play/pick", qid=qid, pick="A")
+    w.at(
+        "2026-11-02T10:30:00Z"
+    )  # overdue; a topic with no questions leaves nothing to start
+    r = w.post(f"/x/{CODE}/start", start="study", topic="Topic 99, none")
+    assert r.status_code == 422 and "No questions match" in r.text
+    data = store.state(w.db, 1, CODE)["session"]["data"]
+    assert (
+        data["finished"] is True
+    )  # the exam ended, though the new session did not start
+    assert w.db.one("SELECT total FROM results WHERE id = 'dl-1'") is not None
+    assert len(answers(w, "dl-1")) == 1
