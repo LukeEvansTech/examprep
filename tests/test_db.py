@@ -275,3 +275,11 @@ def test_load_with_db_set_makes_no_data_dir(tmp_path: Path, monkeypatch):
     assert s.db_path == vol / "examprep.db"
     assert not (cwd / "data").exists()
     assert "EXAMPREP_DATA" not in os.environ
+
+
+def test_open_db_makes_the_parent_directory(tmp_path: Path, monkeypatch):
+    target = tmp_path / "new" / "dir" / "examprep.db"
+    monkeypatch.setenv("EXAMPREP_DATA", str(tmp_path / "data"))
+    monkeypatch.setenv("EXAMPREP_DB", str(target))
+    db.open_db(config.Settings.load().db_path)
+    assert target.is_file()

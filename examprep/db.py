@@ -125,5 +125,6 @@ def migrate(c: sqlite3.Connection) -> None:
 
 
 def open_db(path: Path | str) -> DB:
-    """Open (or create) the file with the live schema."""
+    """Open (or create) the file with the live schema, making its directory as main.ts does."""
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
     return DB(path, SCHEMA, migrate)
