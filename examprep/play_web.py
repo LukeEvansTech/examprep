@@ -121,7 +121,10 @@ def mount(  # pylint: disable=too-many-locals,too-many-statements
         return env.page(request, out[0], "exam", exam=code, **out[1])
 
     async def act(
-        request: Request, code: str, step: Callable[[play.Ctx, play.Session], Any]
+        request: Request,
+        code: str,
+        sid: str,
+        step: Callable[[play.Ctx, play.Session], Any],
     ) -> Response:
         """One move in the open session: expire it if due, otherwise apply ``step``."""
         go_play = f"/x/{code}/play"
@@ -130,6 +133,10 @@ def mount(  # pylint: disable=too-many-locals,too-many-statements
             s = play.saved(ctx)
             if s is None:
                 return f"/x/{code}"
+            if s["id"] != sid:
+                return (
+                    go_play  # a page for another session: nothing is done to this one
+                )
             if play.expire(ctx, s) is None and not s.get("finished"):
                 new = step(ctx, s)
                 if new is not None:
@@ -202,6 +209,7 @@ def mount(  # pylint: disable=too-many-locals,too-many-statements
         return await act(
             request,
             code,
+            f.get("sid", ""),
             lambda ctx, s: play.pick(
                 ctx, s, f.get("qid", ""), f.get("pick", ""), _item(f)
             ),
@@ -211,14 +219,20 @@ def mount(  # pylint: disable=too-many-locals,too-many-statements
     async def show(request: Request, code: str):
         f = await read_form(request)
         return await act(
-            request, code, lambda ctx, s: play.show(ctx, s, f.get("qid", ""))
+            request,
+            code,
+            f.get("sid", ""),
+            lambda ctx, s: play.show(ctx, s, f.get("qid", "")),
         )
 
     @app.post("/x/{code}/play/mark", dependencies=ok)
     async def mark(request: Request, code: str):
         f = await read_form(request)
         return await act(
-            request, code, lambda ctx, s: play.mark(ctx, s, f.get("qid", ""))
+            request,
+            code,
+            f.get("sid", ""),
+            lambda ctx, s: play.mark(ctx, s, f.get("qid", "")),
         )
 
     @app.post("/x/{code}/play/go", dependencies=ok)
@@ -226,7 +240,10 @@ def mount(  # pylint: disable=too-many-locals,too-many-statements
         f = await read_form(request)
         to = _int(f.get("to"), -1, 0, 100000)
         return await act(
-            request, code, lambda ctx, s: None if to < 0 else play.go(ctx, s, to)
+            request,
+            code,
+            f.get("sid", ""),
+            lambda ctx, s: None if to < 0 else play.go(ctx, s, to),
         )
 
     @app.post("/x/{code}/play/finish", dependencies=ok)
@@ -237,6 +254,8 @@ def mount(  # pylint: disable=too-many-locals,too-many-statements
             s = play.saved(ctx)
             if s is None:
                 return f"/x/{code}"
+            if s["id"] != f.get("sid"):
+                return f"/x/{code}/play"  # a page for another session: do nothing to this one
             if play.expire(ctx, s) is None and not s.get("finished"):
                 left = sum(1 for i in s["ids"] if not s["given"].get(i))
                 if s["mode"] == "exam" and left and f.get("confirmed") != "1":
@@ -246,7 +265,7 @@ def mount(  # pylint: disable=too-many-locals,too-many-statements
                             "message": f"{left} unanswered. Finish anyway?",
                             "action": f"/x/{code}/play/finish",
                             "yes": "Finish the exam",
-                            "fields": {"confirmed": "1"},
+                            "fields": {"confirmed": "1", "sid": s["id"]},
                         },
                     )
                 done = play.finish(ctx, s, ctx.now)
@@ -258,11 +277,17 @@ def mount(  # pylint: disable=too-many-locals,too-many-statements
 
     @app.post("/x/{code}/play/done", dependencies=ok)
     async def done(request: Request, code: str):
-        await read_form(request)
+        f = await read_form(request)
 
         def work(ctx: play.Ctx) -> str:
             s = play.saved(ctx)
-            if s is not None and s.get("finished"):
+            # Done on the results, or Back from a session whose questions are all gone (as the
+            # TypeScript's done() does): the stored session is emptied.
+            if (
+                s is not None
+                and s["id"] == f.get("sid")
+                and (s.get("finished") or not play.questions(ctx, s))
+            ):
                 play.clear(ctx)
             return f"/x/{code}"
 
@@ -318,6 +343,7 @@ def _player_view(ctx: play.Ctx, s: play.Session) -> dict[str, Any]:
     exam = s["mode"] == "exam"
     answered = sum(1 for i in s["ids"] if s["given"].get(i))
     view: dict[str, Any] = {
+        "sid": s["id"],
         "mode": play.MODE_NAME[s["mode"]],
         "is_exam": exam,
         "index": s["index"],

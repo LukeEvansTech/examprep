@@ -18,5 +18,5 @@
     </tbody>
   </table>
 </div>
-<form method="post" action="/x/{{ exam }}/play/done"><button class="btn primary" type="submit">Done</button></form>
+<form method="post" action="/x/{{ exam }}/play/done"><input type="hidden" name="sid" value="{{ r.sid }}"><button class="btn primary" type="submit">Done</button></form>
 {% endblock %}

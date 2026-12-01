@@ -80,7 +80,15 @@ class World:
         self.client = TestClient(self.app, base_url=HOME, headers={"origin": HOME})
 
     def post(self, path: str, **data):
-        """A form post as a browser sends it, even with no fields."""
+        """A form post as a browser sends it, even with no fields. A player form carries the id of
+        the session it was drawn for; unless the test says otherwise that is the open one.
+        """
+        if "/play/" in path and "sid" not in data:
+            row = self.db.one(
+                "SELECT data FROM sessions WHERE user_id = 1 AND exam = ?", CODE
+            )
+            if row and row["data"]:
+                data["sid"] = json.loads(row["data"]).get("id", "")
         return self.client.post(
             path,
             content=urlencode(data),
@@ -283,7 +291,7 @@ def test_two_taps_at_once_are_both_kept(tmp_path, monkeypatch):
         out.append(
             c.post(
                 f"/x/{CODE}/play/{path}",
-                data={"qid": qid, **data},
+                data={"qid": qid, "sid": "dl-1", **data},
                 follow_redirects=False,
             ).status_code
         )
@@ -575,3 +583,54 @@ def test_the_final_state_keeps_notes_and_overrides_after_a_reset(played):
     assert last["flags"] == [] and last["session"]["data"] is None
     assert {n["questionId"] for n in last["notes"]} >= {"102", "104"}
     assert {o["questionId"] for o in last["overrides"]} >= {"104", "101"}
+
+
+# --- a form is for the session it was drawn for ---
+
+
+def test_confirming_a_finish_from_an_old_tab_does_not_finish_the_new_session(tmp_path):
+    w = exam_world(tmp_path, minutes=30)  # session dl-1, nothing answered
+    old = w.post(f"/x/{CODE}/play/finish")  # tab one: "3 unanswered. Finish anyway?"
+    assert old.status_code == 200 and 'name="sid" value="dl-1"' in old.text
+    w.next_id[0] = "dl-2"
+    assert (
+        w.post(
+            f"/x/{CODE}/start", start="exam", count=3, minutes=30, confirmed="1"
+        ).status_code
+        == 303
+    )
+    r = w.post(f"/x/{CODE}/play/finish", confirmed="1", sid="dl-1")  # tab one confirms
+    assert r.status_code == 303 and r.headers["location"] == f"/x/{CODE}/play"
+    data = store.state(w.db, 1, CODE)["session"]["data"]
+    assert data["id"] == "dl-2" and not data.get("finished")
+    assert w.db.all("SELECT id FROM results WHERE id LIKE 'dl-%'") == []
+
+
+def test_a_stale_pick_does_not_grade_the_replacement_session(tmp_path):
+    w = study_world(tmp_path)  # idem-1
+    qid = w.current()
+    w.next_id[0] = "idem-2"
+    w.post(f"/x/{CODE}/start", start="study-number", confirmed="1")
+    assert (
+        w.current() == qid
+    )  # the same first question, so only the id tells them apart
+    r = w.post(f"/x/{CODE}/play/pick", qid=qid, pick="A", sid="idem-1")
+    assert r.status_code == 303
+    assert answers(w, "idem-2") == [] and answers(w, "idem-1") == []
+    assert store.state(w.db, 1, CODE)["session"]["data"]["given"] == {}
+    assert w.post(f"/x/{CODE}/play/pick", qid=qid, pick="A", sid="").status_code == 303
+    assert answers(w, "idem-2") == []  # no id is no match
+
+
+def test_back_from_a_session_with_no_questions_left_clears_it(tmp_path):
+    w = study_world(tmp_path)
+    ids = store.state(w.db, 1, CODE)["session"]["data"]["ids"]
+    with w.db.tx() as c:  # a re-import that drops every question of the session
+        c.executemany(
+            "UPDATE questions SET archived = 1 WHERE id = ?", [(i,) for i in ids]
+        )
+    assert "No questions match" in w.client.get(f"/x/{CODE}/play").text
+    assert "Resume" in w.client.get(f"/x/{CODE}").text
+    w.post(f"/x/{CODE}/play/done")
+    assert store.state(w.db, 1, CODE)["session"]["data"] is None
+    assert "Resume" not in w.client.get(f"/x/{CODE}").text

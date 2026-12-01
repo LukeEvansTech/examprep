@@ -367,6 +367,7 @@ def results(ctx: Ctx, s: Session) -> dict[str, Any]:
     right = sum(1 for r in rows if r["ok"])
     exact = right / len(qs) * 100 if qs else 0
     return {
+        "sid": s["id"],
         "mode": MODE_NAME[s["mode"]],
         "is_exam": s["mode"] == "exam",
         "right": right,
