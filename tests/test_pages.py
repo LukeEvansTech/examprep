@@ -25,6 +25,7 @@ HERE = Path(__file__).parent
 ORACLE = json.loads((HERE / "pages-oracle.json").read_text(encoding="utf-8"))
 CODE = "xx-100"
 PAGES = ORACLE["pages"]
+HOME = "http://localhost"  # a host the pages answer to
 
 
 def make_app(path: Path):
@@ -48,7 +49,7 @@ def app(dbfile):
 
 @pytest.fixture(scope="module")
 def client(app):
-    return TestClient(app)
+    return TestClient(app, base_url=HOME)
 
 
 def dump(path: Path) -> list[str]:
@@ -68,8 +69,8 @@ def text(fragment: str) -> str:
 def table_rows(page: str) -> list[list[str]]:
     """The visible text of each body row of each table, cell by cell."""
     out = []
-    for tr in re.findall(r"<tr>(.*?)</tr>", page, re.S):
-        cells = re.findall(r"<td[^>]*>(.*?)</td>", tr, re.S)
+    for tr in re.findall(r"<tr>(.*?)</tr>", page, re.DOTALL):
+        cells = re.findall(r"<td[^>]*>(.*?)</td>", tr, re.DOTALL)
         if cells:
             out.append([text(c) for c in cells])
     return out
@@ -162,7 +163,7 @@ def test_exam_page_shows_the_figures(client):
     page = client.get(f"/x/{CODE}").text
     ex = PAGES["exam"]
     assert text(
-        re.search(r"<dl class=\"facts stats\">(.*?)</dl>", page, re.S).group(1)
+        re.search(r"<dl class=\"facts stats\">(.*?)</dl>", page, re.DOTALL).group(1)
     ) == (
         f"Seen {ex['stats']['seen']}/{ex['stats']['total']} Last-try accuracy {ex['stats']['pct']}%"
         f" Due {ex['stats']['due']} Weak {ex['stats']['weak']}"
@@ -284,7 +285,7 @@ def test_every_page_has_the_shared_shell(client):
 def test_empty_exam_list_and_empty_exam_draw_their_states(tmp_path):
     with pytest.MonkeyPatch.context() as mp:
         mp.setenv("EXAMPREP_DB", str(tmp_path / "e.db"))
-        c = TestClient(create_app(Settings.load()))
+        c = TestClient(create_app(Settings.load()), base_url=HOME)
     assert "No exams uploaded yet" in c.get("/").text
     page = c.get("/x/anything").text
     assert 'class="state error"' in page and "No exam has that code" in page
@@ -303,7 +304,7 @@ def test_a_failure_draws_the_error_state_not_a_trace(tmp_path):
         raise RuntimeError("secret detail")
 
     broken.state.db.all = boom
-    c = TestClient(broken, raise_server_exceptions=False)
+    c = TestClient(broken, base_url=HOME, raise_server_exceptions=False)
     r = c.get("/")
     assert r.status_code == 500 and 'class="state error"' in r.text
     assert "secret detail" not in r.text and "Traceback" not in r.text
@@ -328,12 +329,20 @@ def test_health_has_a_version(client):
     assert client.get("/health").json() == {"ok": True, "version": "0.0.0-dev"}
 
 
-# --- read-only, and clear of the old worker's URLs ---
+# --- pages write nothing, and every route that does is a guarded POST or an importer PUT ---
 
 
-def test_no_route_writes_and_the_database_is_untouched(app, client, dbfile):
+def test_pages_write_nothing_and_every_writing_route_is_guarded(app, client, dbfile):
     methods = {m for r in app.routes for m in getattr(r, "methods", None) or ()}
-    assert methods <= {"GET", "HEAD"}
+    assert methods <= {"GET", "HEAD", "POST", "PUT"}
+    posts = [
+        r.path for r in app.routes if "POST" in (getattr(r, "methods", None) or ())
+    ]
+    assert len(posts) >= 10
+    for path in posts:  # a post from another site is refused by every one of them
+        url = path.format(code=CODE, qid="101")
+        r = client.post(url, data={}, headers={"origin": "https://other.example"})
+        assert r.status_code == 403, path
     before = dump(dbfile)
     for url in (
         "/",
@@ -404,7 +413,7 @@ def hostile(tmp_path):
     c.close()
     with pytest.MonkeyPatch.context() as mp:
         mp.setenv("EXAMPREP_DB", str(path))
-        return TestClient(create_app(Settings.load()))
+        return TestClient(create_app(Settings.load()), base_url=HOME)
 
 
 def test_nothing_from_a_bank_reaches_a_page_as_markup(hostile):
@@ -419,7 +428,7 @@ def test_nothing_from_a_bank_reaches_a_page_as_markup(hostile):
         page = hostile.get(url).text
         assert "<script" not in page, url
         assert "onerror" not in page and "onclick" not in page, url
-        assert not re.search(r'(href|src)="\s*javascript', page, re.I), url
+        assert not re.search(r'(href|src)="\s*javascript', page, re.IGNORECASE), url
     shown = hostile.get(f"/x/{CODE}/q/101").text
     assert (
         "&lt;script&gt;alert(4)&lt;/script&gt;" in shown
@@ -460,8 +469,14 @@ def test_bank_tables_and_code_sit_inside_the_bank_wrapper(tmp_path):
     c.close()
     with pytest.MonkeyPatch.context() as mp:
         mp.setenv("EXAMPREP_DB", str(path))
-        page = TestClient(create_app(Settings.load())).get(f"/x/{CODE}/q/101").text
-    wrapped = re.search(r'<div class="stem bank">(.*?)</div>\s*\n', page, re.S).group(1)
+        page = (
+            TestClient(create_app(Settings.load()), base_url=HOME)
+            .get(f"/x/{CODE}/q/101")
+            .text
+        )
+    wrapped = re.search(
+        r'<div class="stem bank">(.*?)</div>\s*\n', page, re.DOTALL
+    ).group(1)
     assert (
         "<table><thead><tr><th>H</th></tr></thead><tr><td>c</td></tr></table>"
         in wrapped

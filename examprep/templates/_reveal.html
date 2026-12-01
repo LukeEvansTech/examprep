@@ -1,0 +1,45 @@
+<h2>Where the answer comes from</h2>
+<div class="panel"><div class="pad">
+  <dl class="facts stacked">
+    <div><dt>ExamTopics said</dt><dd>{% if v.suggested %}{{ v.suggested }}{% elif v.suggestedImage %}<a href="/img/{{ exam }}/{{ v.suggestedImage | urlencode }}" target="_blank" rel="noopener noreferrer">answer image</a>{% else %}&mdash;{% endif %}</dd></div>
+    {% if v.docsAnswer %}<div><dt>Docs say</dt><dd>{{ v.docsAnswer }}</dd></div>{% endif %}
+    <div><dt>Community (<span class="num">{{ v.etTotal }}</span> vote{{ '' if v.etTotal == 1 else 's' }})</dt>
+      <dd>{% if v.community %}{% for a, pct in v.community %}<span class="bar"><span class="bar-label">{{ a }}</span><span class="bar-track"><span class="bar-fill" style="width: {{ [pct, 4] | max }}%"></span></span><span class="num">{{ pct }}%</span></span>{% endfor %}{% else %}no votes{% endif %}</dd></div>
+    <div><dt>Our votes (<span class="num">{{ v.oursTotal }}</span>)</dt>
+      <dd>{% if v.ours %}{% for a, pct in v.ours %}<span class="bar"><span class="bar-label">{{ a }}</span><span class="bar-track"><span class="bar-fill" style="width: {{ [pct, 4] | max }}%"></span></span><span class="num">{{ pct }}%</span></span>{% endfor %}{% else %}none yet{% endif %}</dd></div>
+    {% if v.override %}<div><dt>Your override</dt><dd>{{ v.override }}</dd></div>{% endif %}
+  </dl>
+</div></div>
+
+{% if explanation %}
+<h2>Why <span class="muted">AI-written from the docs{{ '' if review == 'reviewed' else ', unreviewed' }}</span></h2>
+<div class="panel"><div class="pad explanation">
+  <div class="bank">{{ explanation | markdown }}</div>
+  {% if v.sources %}<ul class="links">{% for src in v.sources %}<li>{% if src.url.startswith(('http://', 'https://')) %}<a href="{{ src.url }}" target="_blank" rel="noopener noreferrer">{{ src.title }}</a>{% else %}{{ src.title }}{% endif %}</li>{% endfor %}</ul>{% endif %}
+</div></div>
+{% endif %}
+
+<h2>My notes</h2>
+<div class="panel"><form class="pad" method="post" action="/x/{{ exam }}/q/{{ q.id | urlencode }}/note">
+  <input type="hidden" name="back" value="{{ back }}">
+  <label class="field"><span class="visually-hidden">Note</span>
+    <textarea class="input" name="text" rows="3">{{ "\n" }}{{ v.note }}</textarea></label>
+  <button class="btn" type="submit">Save note</button>
+</form></div>
+
+{% if not interactive %}
+<h2>My answer</h2>
+<div class="panel"><form class="pad" method="post" action="/x/{{ exam }}/q/{{ q.id | urlencode }}/override">
+  <input type="hidden" name="back" value="{{ back }}">
+  <label class="field">I think it&rsquo;s
+    <input class="input" name="answer" value="{{ v.override or '' }}" maxlength="6" placeholder="{{ v.want or '' }}" autocomplete="off"></label>
+  <button class="btn" type="submit">Save</button>
+  {% if v.override %}<button class="btn" type="submit" name="answer" value="">Clear</button>{% endif %}
+</form></div>
+{% endif %}
+
+<form class="flag" method="post" action="/x/{{ exam }}/q/{{ q.id | urlencode }}/flag">
+  <input type="hidden" name="back" value="{{ back }}">
+  <input type="hidden" name="to" value="{{ 'off' if v.flagged else 'on' }}">
+  <button class="btn" type="submit">{{ 'Remove flag' if v.flagged else 'Flag for weak-spot practice' }}</button>
+</form>

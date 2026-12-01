@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}{{ p.mode }} · {{ exam | upper }} · Examprep{% endblock %}
+{% block head %}{% if p.left_ms is not none %}
+  <noscript><meta http-equiv="refresh" content="{{ (p.left_ms // 1000) + 2 }};url=/x/{{ exam }}/play"></noscript>
+  <script src="/static/countdown.js?v={{ version }}" defer></script>
+{% endif %}{% endblock %}
+{% block main %}
+{% if not q %}
+<div class="panel"><div class="state"><p class="muted">No questions match.</p>
+  <form method="post" action="/x/{{ exam }}/play/done"><input type="hidden" name="sid" value="{{ p.sid }}"><button class="btn" type="submit">Back</button></form></div></div>
+{% else %}
+<p class="bar-top"><a href="/x/{{ exam }}">&larr; Leave (progress is kept)</a>
+  <span class="badge">{{ p.mode }}</span>
+  <span class="num">{{ p.index + 1 }} / {{ p.total }}</span>
+  {% if p.left %}<span class="timer num" data-left-ms="{{ p.left_ms }}" data-play-url="/x/{{ exam }}/play" title="Time left; the server's clock decides">{{ p.left }} left</span>{% endif %}</p>
+<h1><span class="num">Q{{ q.number }}</span> <span class="muted">{{ q.topic | topic }}</span></h1>
+
+<div class="panel"><div class="pad">
+  <div class="stem bank">{{ q.stemHtml | bank_html(exam) }}</div>
+  {% if p.interactive %}
+    {% if p.interactive.context %}<pre class="context">{{ p.interactive.context }}</pre>{% endif %}
+    <form method="post" action="/x/{{ exam }}/play/pick"><input type="hidden" name="sid" value="{{ p.sid }}">
+      <input type="hidden" name="qid" value="{{ q.id }}">
+      {% for item in p.interactive['items'] %}
+      {% set i = loop.index0 %}
+      <fieldset class="hs-item {{ ('right' if p.parts[i] == p.want[i] else 'wrong') if p.revealed }}"><legend>{{ item.label }}</legend>
+        <div class="hs-options">
+        {% for o in item.options %}
+          <button class="choice {{ 'chosen' if p.parts[i] == o }} {{ 'right' if p.revealed and o == p.want[i] }}" type="submit" name="opt" value="{{ i }}.{{ loop.index0 }}" aria-pressed="{{ 'true' if p.parts[i] == o else 'false' }}" {% if p.revealed %}disabled{% endif %}>{{ o }}</button>
+        {% endfor %}
+        </div>
+      </fieldset>
+      {% endfor %}
+    </form>
+  {% else %}
+    {% if p.multi %}<p class="muted">Choose {{ q.pick }}.</p>{% endif %}
+    <form method="post" action="/x/{{ exam }}/play/pick"><input type="hidden" name="sid" value="{{ p.sid }}">
+      <input type="hidden" name="qid" value="{{ q.id }}">
+      <div class="choices">
+      {% for c in q.choices %}
+        {% set chosen = c.letter in p.given %}
+        {% set right = p.revealed and c.letter in p.want %}
+        <button class="choice {{ 'chosen' if chosen }} {{ 'right' if right }} {{ 'wrong' if p.revealed and chosen and not right }}" type="submit" name="pick" value="{{ c.letter }}" aria-pressed="{{ 'true' if chosen else 'false' }}" {% if p.revealed %}disabled{% endif %}>
+          <span class="letter">{{ c.letter }}</span><span class="text bank">{{ c.html | bank_html(exam) }}</span></button>
+      {% endfor %}
+      </div>
+    </form>
+  {% endif %}
+</div></div>
+
+{% if p.revealed %}
+<p class="status"><span><i class="dot {{ 'ok' if p.ok else 'bad' }}"></i><b>{% if p.ok is none %}Not answered (counts as a miss){% elif p.ok %}Correct{% else %}Incorrect{% endif %}</b>
+  &middot; Answer: <b>{% if p.interactive %}see the marked items{% else %}{{ v.want or '—' }}{% endif %}</b> &middot; {{ v.badge }}{% if v.disputed %} &middot; Disputed{% endif %}</span></p>
+{% endif %}
+
+<div class="bar-bottom">
+  <form method="post" action="/x/{{ exam }}/play/go"><input type="hidden" name="sid" value="{{ p.sid }}">
+    <button class="btn" type="submit" name="to" value="{{ p.index - 1 }}" {% if p.index == 0 %}disabled{% endif %}>Previous</button>
+  </form>
+  {% if p.is_exam %}
+  <form method="post" action="/x/{{ exam }}/play/mark"><input type="hidden" name="sid" value="{{ p.sid }}">
+    <input type="hidden" name="qid" value="{{ q.id }}">
+    <button class="btn" type="submit">{{ 'Marked (tap to unmark)' if p.marked_here else 'Mark for review' }}</button>
+  </form>
+  {% elif not p.checked %}
+  <form method="post" action="/x/{{ exam }}/play/show"><input type="hidden" name="sid" value="{{ p.sid }}">
+    <input type="hidden" name="qid" value="{{ q.id }}">
+    <button class="btn" type="submit">Show answer</button>
+  </form>
+  {% endif %}
+  {% if p.can_next and not p.last %}
+  <form method="post" action="/x/{{ exam }}/play/go"><input type="hidden" name="sid" value="{{ p.sid }}">
+    <button class="btn primary" type="submit" name="to" value="{{ p.index + 1 }}">Next</button>
+  </form>
+  {% elif p.can_next %}
+  <form method="post" action="/x/{{ exam }}/play/finish"><input type="hidden" name="sid" value="{{ p.sid }}"><button class="btn primary" type="submit">Finish</button></form>
+  {% endif %}
+</div>
+
+{% if p.is_exam %}
+<nav class="grid" aria-label="Questions">
+  <form method="post" action="/x/{{ exam }}/play/go"><input type="hidden" name="sid" value="{{ p.sid }}">
+    {% for g in p.grid %}<button class="cell {{ 'here' if g.here }} {{ 'done' if g.done }} {{ 'marked' if g.marked }}" type="submit" name="to" value="{{ g.to }}" aria-label="Question {{ g.n }}{{ ', answered' if g.done }}{{ ', marked' if g.marked }}" {% if g.here %}aria-current="true"{% endif %}>{{ g.n }}</button>{% endfor %}
+  </form>
+  <form method="post" action="/x/{{ exam }}/play/finish"><input type="hidden" name="sid" value="{{ p.sid }}"><button class="btn" type="submit">End exam ({{ p.answered }}/{{ p.total }})</button></form>
+</nav>
+{% endif %}
+
+{% if p.revealed %}{% set interactive = p.interactive %}{% include "_reveal.html" %}
+{% else %}
+<form class="flag" method="post" action="/x/{{ exam }}/q/{{ q.id | urlencode }}/flag">
+  <input type="hidden" name="back" value="{{ back }}">
+  <input type="hidden" name="to" value="{{ 'off' if v.flagged else 'on' }}">
+  <button class="btn" type="submit">{{ 'Remove flag' if v.flagged else 'Flag for weak-spot practice' }}</button>
+</form>
+{% endif %}
+{% endif %}
+{% endblock %}

@@ -11,15 +11,9 @@ from datetime import UTC, datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from examprep import rules
+from examprep import play, rules
 from examprep.jsx import WS, js_round, js_trim, locale_key, parse_date_ms
 
-MODE_NAME = {
-    "exam": "Exam",
-    "study": "Study",
-    "weak": "Weak spots",
-    "srs": "Spaced repetition",
-}
 BASIS = {
     "community": "Community vote",
     "suggested+docs": "ExamTopics, confirmed by docs",
@@ -28,7 +22,20 @@ BASIS = {
 }
 FILTERS = ["all", "unseen", "wrong", "right", "flagged", "disputed", "notes"]
 # en-GB short months as ICU spells them (September is "Sept")
-MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sept Oct Nov Dec".split()
+MONTHS = [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sept",
+    "Oct",
+    "Nov",
+    "Dec",
+]
 _TOPIC_PREFIX = re.compile(rf"^Topic [0-9]+,[{WS}]*")
 
 
@@ -103,11 +110,11 @@ def exam_page(
         "stats": st,
         "resume": (
             {
-                "mode": MODE_NAME.get(sess["mode"], sess["mode"]),
+                "mode": play.MODE_NAME[sess["mode"]],
                 "answered": len(sess["given"]),
                 "total": len(sess["ids"]),
             }
-            if sess and not sess.get("finished")
+            if sess is not None and play.is_session(sess) and not sess.get("finished")
             else None
         ),
         "topics": topics,
