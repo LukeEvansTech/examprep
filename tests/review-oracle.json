@@ -1,0 +1,420 @@
+{
+  "steps": [
+    {
+      "op": "confirm",
+      "now": "2026-11-02T09:01:00.000Z",
+      "qid": "111",
+      "picks": ["Yes", "Off"],
+      "after": [
+        {
+          "questionId": "107",
+          "status": "reviewed",
+          "items": "[\"No\",\"Off\"]",
+          "at": "2026-10-05T10:00:00Z"
+        },
+        {
+          "questionId": "111",
+          "status": "reviewed",
+          "items": null,
+          "at": "2026-11-02T09:01:00.000Z"
+        }
+      ]
+    },
+    {
+      "op": "import",
+      "now": "2026-11-02T09:02:00.000Z",
+      "upserts": [
+        {
+          "id": "112",
+          "number": 12,
+          "topic": "Topic 3, Misc",
+          "kind": "hotspot",
+          "stemHtml": "<p>Stem 11: which <b>option</b> is right?</p>",
+          "images": [],
+          "choices": [
+            {
+              "letter": "A",
+              "html": "Choice A of 11"
+            },
+            {
+              "letter": "B",
+              "html": "Choice B of 11"
+            },
+            {
+              "letter": "C",
+              "html": "Choice C of 11"
+            },
+            {
+              "letter": "D",
+              "html": "Choice D of 11"
+            }
+          ],
+          "pick": 1,
+          "suggested": null,
+          "suggestedImage": null,
+          "votes": [],
+          "discussionId": null,
+          "enrichment": {
+            "id": "112",
+            "explanation": "It is **A** because of [the docs](https://example.com/docs).\n\n- one\n- two",
+            "docsAnswer": null,
+            "docsVerdict": "disagrees",
+            "sources": [
+              {
+                "title": "Docs page",
+                "url": "https://example.com/docs"
+              }
+            ],
+            "review": "unreviewed",
+            "interactive": {
+              "type": "hotspot",
+              "context": "code <here>",
+              "items": [
+                {
+                  "label": "Alpha",
+                  "options": ["Yes", "No"],
+                  "answer": "Yes"
+                },
+                {
+                  "label": "Beta",
+                  "options": ["On", "Off"],
+                  "answer": "On",
+                  "docsAnswer": "Off"
+                }
+              ]
+            }
+          },
+          "resolved": {
+            "answer": null,
+            "items": ["Yes", "Off"],
+            "basis": "docs",
+            "disputed": true
+          }
+        },
+        {
+          "id": "113",
+          "number": 13,
+          "topic": "Topic 3, Misc",
+          "kind": "hotspot",
+          "stemHtml": "<p>Stem 11: which <b>option</b> is right?</p>",
+          "images": [],
+          "choices": [
+            {
+              "letter": "A",
+              "html": "Choice A of 11"
+            },
+            {
+              "letter": "B",
+              "html": "Choice B of 11"
+            },
+            {
+              "letter": "C",
+              "html": "Choice C of 11"
+            },
+            {
+              "letter": "D",
+              "html": "Choice D of 11"
+            }
+          ],
+          "pick": 1,
+          "suggested": null,
+          "suggestedImage": null,
+          "votes": [],
+          "discussionId": null,
+          "enrichment": {
+            "id": "113",
+            "explanation": "It is **A** because of [the docs](https://example.com/docs).\n\n- one\n- two",
+            "docsAnswer": null,
+            "docsVerdict": "disagrees",
+            "sources": [
+              {
+                "title": "Docs page",
+                "url": "https://example.com/docs"
+              }
+            ],
+            "review": "unreviewed",
+            "interactive": {
+              "type": "hotspot",
+              "context": "code <here>",
+              "items": [
+                {
+                  "label": "Gamma",
+                  "options": ["Red", "Blue", "Green"],
+                  "answer": "Red",
+                  "docsAnswer": "Blue"
+                }
+              ]
+            }
+          },
+          "resolved": {
+            "answer": null,
+            "items": null,
+            "basis": "docs",
+            "disputed": true
+          }
+        }
+      ],
+      "after": [
+        {
+          "questionId": "107",
+          "status": "reviewed",
+          "items": "[\"No\",\"Off\"]",
+          "at": "2026-10-05T10:00:00Z"
+        },
+        {
+          "questionId": "111",
+          "status": "reviewed",
+          "items": null,
+          "at": "2026-11-02T09:01:00.000Z"
+        }
+      ]
+    },
+    {
+      "op": "confirm",
+      "now": "2026-11-02T09:03:00.000Z",
+      "qid": "112",
+      "picks": ["No", "On"],
+      "after": [
+        {
+          "questionId": "107",
+          "status": "reviewed",
+          "items": "[\"No\",\"Off\"]",
+          "at": "2026-10-05T10:00:00Z"
+        },
+        {
+          "questionId": "111",
+          "status": "reviewed",
+          "items": null,
+          "at": "2026-11-02T09:01:00.000Z"
+        },
+        {
+          "questionId": "112",
+          "status": "reviewed",
+          "items": "[\"No\",\"On\"]",
+          "at": "2026-11-02T09:03:00.000Z"
+        }
+      ]
+    },
+    {
+      "op": "reject",
+      "now": "2026-11-02T09:04:00.000Z",
+      "qid": "113",
+      "after": [
+        {
+          "questionId": "107",
+          "status": "reviewed",
+          "items": "[\"No\",\"Off\"]",
+          "at": "2026-10-05T10:00:00Z"
+        },
+        {
+          "questionId": "111",
+          "status": "reviewed",
+          "items": null,
+          "at": "2026-11-02T09:01:00.000Z"
+        },
+        {
+          "questionId": "112",
+          "status": "reviewed",
+          "items": "[\"No\",\"On\"]",
+          "at": "2026-11-02T09:03:00.000Z"
+        },
+        {
+          "questionId": "113",
+          "status": "unreviewed",
+          "items": null,
+          "at": "2026-11-02T09:04:00.000Z"
+        }
+      ]
+    },
+    {
+      "op": "hold",
+      "now": "2026-11-02T09:05:00.000Z",
+      "qid": "113",
+      "after": [
+        {
+          "questionId": "107",
+          "status": "reviewed",
+          "items": "[\"No\",\"Off\"]",
+          "at": "2026-10-05T10:00:00Z"
+        },
+        {
+          "questionId": "111",
+          "status": "reviewed",
+          "items": null,
+          "at": "2026-11-02T09:01:00.000Z"
+        },
+        {
+          "questionId": "112",
+          "status": "reviewed",
+          "items": "[\"No\",\"On\"]",
+          "at": "2026-11-02T09:03:00.000Z"
+        },
+        {
+          "questionId": "113",
+          "status": "unreviewed",
+          "items": null,
+          "at": "2026-11-02T09:04:00.000Z"
+        }
+      ]
+    },
+    {
+      "op": "import",
+      "now": "2026-11-02T09:06:00.000Z",
+      "upserts": [
+        {
+          "id": "113",
+          "number": 13,
+          "topic": "Topic 3, Misc",
+          "kind": "hotspot",
+          "stemHtml": "<p>Stem 11: which <b>option</b> is right?</p>",
+          "images": [],
+          "choices": [
+            {
+              "letter": "A",
+              "html": "Choice A of 11"
+            },
+            {
+              "letter": "B",
+              "html": "Choice B of 11"
+            },
+            {
+              "letter": "C",
+              "html": "Choice C of 11"
+            },
+            {
+              "letter": "D",
+              "html": "Choice D of 11"
+            }
+          ],
+          "pick": 1,
+          "suggested": null,
+          "suggestedImage": null,
+          "votes": [],
+          "discussionId": null,
+          "enrichment": {
+            "id": "113",
+            "explanation": "It is **A** because of [the docs](https://example.com/docs).\n\n- one\n- two",
+            "docsAnswer": null,
+            "docsVerdict": "disagrees",
+            "sources": [
+              {
+                "title": "Docs page",
+                "url": "https://example.com/docs"
+              }
+            ],
+            "review": "unreviewed",
+            "interactive": {
+              "type": "hotspot",
+              "context": "code <here>",
+              "items": [
+                {
+                  "label": "Gamma",
+                  "options": ["Red", "Blue", "Green", "Pink"],
+                  "answer": "Pink",
+                  "docsAnswer": "Blue"
+                }
+              ]
+            }
+          },
+          "resolved": {
+            "answer": null,
+            "items": null,
+            "basis": "docs",
+            "disputed": true
+          }
+        }
+      ],
+      "after": [
+        {
+          "questionId": "107",
+          "status": "reviewed",
+          "items": "[\"No\",\"Off\"]",
+          "at": "2026-10-05T10:00:00Z"
+        },
+        {
+          "questionId": "111",
+          "status": "reviewed",
+          "items": null,
+          "at": "2026-11-02T09:01:00.000Z"
+        },
+        {
+          "questionId": "112",
+          "status": "reviewed",
+          "items": "[\"No\",\"On\"]",
+          "at": "2026-11-02T09:03:00.000Z"
+        },
+        {
+          "questionId": "113",
+          "status": "unreviewed",
+          "items": null,
+          "at": "2026-11-02T09:06:00.000Z"
+        }
+      ]
+    },
+    {
+      "op": "confirm",
+      "now": "2026-11-02T09:07:00.000Z",
+      "qid": "113",
+      "picks": ["Red"],
+      "stale": true,
+      "after": [
+        {
+          "questionId": "107",
+          "status": "reviewed",
+          "items": "[\"No\",\"Off\"]",
+          "at": "2026-10-05T10:00:00Z"
+        },
+        {
+          "questionId": "111",
+          "status": "reviewed",
+          "items": null,
+          "at": "2026-11-02T09:01:00.000Z"
+        },
+        {
+          "questionId": "112",
+          "status": "reviewed",
+          "items": "[\"No\",\"On\"]",
+          "at": "2026-11-02T09:03:00.000Z"
+        },
+        {
+          "questionId": "113",
+          "status": "unreviewed",
+          "items": null,
+          "at": "2026-11-02T09:06:00.000Z"
+        }
+      ]
+    },
+    {
+      "op": "confirm",
+      "now": "2026-11-02T09:08:00.000Z",
+      "qid": "113",
+      "picks": ["Pink"],
+      "after": [
+        {
+          "questionId": "107",
+          "status": "reviewed",
+          "items": "[\"No\",\"Off\"]",
+          "at": "2026-10-05T10:00:00Z"
+        },
+        {
+          "questionId": "111",
+          "status": "reviewed",
+          "items": null,
+          "at": "2026-11-02T09:01:00.000Z"
+        },
+        {
+          "questionId": "112",
+          "status": "reviewed",
+          "items": "[\"No\",\"On\"]",
+          "at": "2026-11-02T09:03:00.000Z"
+        },
+        {
+          "questionId": "113",
+          "status": "reviewed",
+          "items": "[\"Pink\"]",
+          "at": "2026-11-02T09:08:00.000Z"
+        }
+      ]
+    }
+  ]
+}

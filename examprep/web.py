@@ -4,7 +4,7 @@ The read pages here write nothing; the routes that change data are all POST, beh
 ``guard.browser_guard``. Sign-in is not decided yet (plan question 1), so every page shows the first
 user's progress, the one the TypeScript app's "local" user becomes. Pages, style and icons live
 under ``/design`` and ``/static`` and never under ``/assets`` or ``/icon``, which the old service
-worker still caches.
+worker still caches; ``/sw.js`` serves the script that removes that worker.
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ from fieldkit.db import DB  # type: ignore[import-untyped,import-not-found]
 from markupsafe import Markup
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import api, guard, play, play_web, rules, store, views
+from . import api, guard, play, play_web, review_web, rules, store, views
 from .config import Settings
 from .db import open_db
 from .md import md
@@ -162,7 +162,18 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
             },
         )
 
+    @app.get("/sw.js")
+    def _sw() -> Response:
+        # The old app's worker re-reads this address; the script removes the worker and its caches.
+        return Response(
+            (HERE / "sw.js").read_text(encoding="utf-8"),
+            media_type="text/javascript",
+            headers={"cache-control": "no-cache", "x-content-type-options": "nosniff"},
+        )
+
     new = new_id or play_web.new_session_id
-    play_web.mount(app, play_web.Env(db, now, rng, new, page))
+    env = play_web.Env(db, now, rng, new, page)
+    play_web.mount(app, env)
+    review_web.mount(app, env)
     api.mount(app, db, s.upload_key, now)
     return app

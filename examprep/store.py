@@ -9,6 +9,7 @@ reads and writes in one transaction and never from a second connection.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sqlite3
 from typing import Any, Protocol
@@ -283,6 +284,47 @@ def put_result(c: sqlite3.Connection, user_id: int, r: dict[str, Any]) -> None:
         " VALUES (?, ?, ?, ?, ?, ?, ?)",
         (r["id"], user_id, r["exam"], r["at"], r["total"], r["correct"], r["seconds"]),
     )
+
+
+def put_review(c: sqlite3.Connection, user_id: int, row: dict[str, Any]) -> None:
+    """Record a transcription review (``db.sync``'s ``put.review``): a row is replaced only by one
+    with a later ``at``. ``row`` has ``questionId``, ``status``, ``at`` and ``items``, the
+    corrected answers or ``None`` when none were changed."""
+    items = row["items"]
+    c.execute(
+        "INSERT INTO reviews (question_id, user_id, status, items, at) VALUES (?, ?, ?, ?, ?)"
+        " ON CONFLICT (question_id) DO UPDATE SET user_id = excluded.user_id,"
+        " status = excluded.status, items = excluded.items, at = excluded.at"
+        " WHERE excluded.at > reviews.at",
+        (
+            row["questionId"],
+            user_id,
+            row["status"],
+            None if items is None else dumps(items),
+            row["at"],
+        ),
+    )
+
+
+def transcription_rev(interactive: dict[str, Any] | None) -> str:
+    """A fingerprint of a transcription, so a review is tied to the version it was made on. Not
+    ``rev.ts``'s value: it is never stored, only rendered into a form and compared on its post.
+    """
+    return hashlib.sha256(dumps(interactive).encode()).hexdigest()[:16]
+
+
+def progress_mark(st: dict[str, Any]) -> str:
+    """A fingerprint of the progress a reset would delete (the ids and times of the answers,
+    cards, flags, results and open session), so a confirmation can tell the progress changed.
+    """
+    seen = [
+        [(a["id"], a["at"]) for a in st["answers"]],
+        [(r["questionId"], r["at"]) for r in st["srs"]],
+        [(f["questionId"], f["at"]) for f in st["flags"]],
+        [r["id"] for r in st["results"]],
+        (st["session"] or {}).get("at"),
+    ]
+    return hashlib.sha256(dumps(seen).encode()).hexdigest()[:16]
 
 
 def reset_progress(c: sqlite3.Connection, user_id: int, exam: str, at: str) -> int:

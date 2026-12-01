@@ -14,11 +14,13 @@ Deviations from the TypeScript, each with its test below:
 * a session past its deadline is finished as of the deadline, whoever looks next (the TypeScript
   finished it when its browser timer fired);
 * a repeated grade of the same session and question does not move the card again;
-* a reset has no route yet (a later change): the step replays through ``store.reset_progress``.
+* a reset is asked for and confirmed as two posts, as the browser does it; its row count is
+  worked out here from the rows that went.
 """
 
 import json
 import math
+import os
 import random
 import re
 import shutil
@@ -68,6 +70,8 @@ class World:
         self.path, self.now, self.next_id = path, when("2026-11-02T09:00:00Z"), ["s-1"]
         self.dice = Dice(dice)
         with pytest.MonkeyPatch.context() as mp:
+            for name in [k for k in os.environ if k.startswith("EXAMPREP_")]:
+                mp.delenv(name)
             mp.setenv("EXAMPREP_DB", str(path))
             mp.setenv("EXAMPREP_TZ", "Europe/London")
             self.app = create_app(
@@ -171,9 +175,12 @@ def replay(w: World, step: dict):  # pylint: disable=too-many-return-statements
             body = {"answer": step["text"]}
         return w.post(f"{p}/q/{step['qid']}/{op}", **body)
     assert op == "reset", op
-    with w.db.tx() as c:
-        deleted = store.reset_progress(c, 1, CODE, play.stamp(w.now))
-    assert deleted == step["deleted"]
+    gone = w.snapshot()
+    deleted = sum(len(gone[k]) for k in ("answers", "srs", "flags", "results")) + 1
+    asked = w.post(f"{p}/reset")
+    mark = dict(re.findall(r'name="(mark)" value="([0-9a-f]+)"', asked.text))["mark"]
+    done = w.post(f"{p}/reset", confirmed="1", mark=mark)
+    assert done.status_code == 303 and deleted == step["deleted"]
     return None
 
 
@@ -580,9 +587,12 @@ def test_nothing_from_a_bank_reaches_the_player_as_markup(tmp_path):
 def test_the_app_no_route_starts_where_the_old_worker_caches(tmp_path):
     w = World(tmp_path / "w.db")
     paths = [getattr(r, "path", "") for r in w.app.routes]
-    assert len(paths) > 20 and not [
+    assert len(paths) > 25 and not [
         p for p in paths if p.startswith(("/assets", "/icon"))
     ]
+    for url in ("/assets/index.js", "/icon.svg", "/icon-180.png", "/icon-512.png"):
+        assert w.client.get(url).status_code == 404, url  # not answered by anything
+    assert "/sw.js" in paths  # the one old address the app does answer
 
 
 def test_the_final_state_keeps_notes_and_overrides_after_a_reset(played):

@@ -12,7 +12,7 @@ from __future__ import annotations
 import random
 import re
 import uuid
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
@@ -96,17 +96,14 @@ def _item(f: dict[str, str]) -> tuple[int, int] | None:
     return (int(m[1]), int(m[2])) if m else None
 
 
-def mount(  # pylint: disable=too-many-locals,too-many-statements
-    app: FastAPI, env: Env
-) -> None:
-    """Add the routes to ``app``."""
-    db, ok = env.db, [Depends(guard.browser_guard)]
+def make_transact(env: Env) -> Callable[[Request, str, Work], Awaitable[Response]]:
+    """``transact(request, code, work)``: run ``work`` on the exam's bank and the person's state in
+    one write transaction. It returns a path (a redirect) or a template and what it shows.
+    """
 
     async def transact(request: Request, code: str, work: Work) -> Response:
-        """Run ``work`` on the exam's bank and the person's state in one write transaction."""
-
         def run() -> str | Page:
-            with db.tx() as c:
+            with env.db.tx() as c:
                 c.execute("BEGIN IMMEDIATE")
                 rd = store.Conn(c)
                 b = store.bank(rd, code) if EXAM_CODE.fullmatch(code) else None
@@ -119,6 +116,16 @@ def mount(  # pylint: disable=too-many-locals,too-many-statements
         if isinstance(out, str):
             return RedirectResponse(out, status_code=303)
         return env.page(request, out[0], "exam", exam=code, **out[1])
+
+    return transact
+
+
+def mount(  # pylint: disable=too-many-locals,too-many-statements
+    app: FastAPI, env: Env
+) -> None:
+    """Add the routes to ``app``."""
+    ok = [Depends(guard.browser_guard)]
+    transact = make_transact(env)
 
     async def act(
         request: Request,
