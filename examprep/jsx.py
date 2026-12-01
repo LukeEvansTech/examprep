@@ -6,14 +6,16 @@ use their own whitespace set; ``new Date(iso)`` reads a time with no offset as l
 
 from __future__ import annotations
 
+import math
 import re
 import unicodedata
 from collections.abc import Iterable
 from datetime import UTC, datetime, timedelta, timezone
+from decimal import Decimal
 from zoneinfo import ZoneInfo
 
 # What JavaScript's \s and String.trim treat as white space (not Python's: \x1c-\x1f, \x85).
-WS = "\t\n\v\f\r    -     　﻿"
+WS = "\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff"
 
 # The zone a time with no offset is read in; the app's default EXAMPREP_TZ.
 LOCAL = ZoneInfo("Europe/London")
@@ -126,3 +128,41 @@ def _clusters(nfd: str) -> list[str]:
 def locale_sorted(items: list, key) -> list:
     """Stable ``sort((a, b) => a.localeCompare(b))``."""
     return sorted(items, key=lambda x: locale_key(key(x)))
+
+
+def js_round(x: float) -> int:
+    """``Math.round``: halves go up (``-2.5`` gives ``-2``)."""
+    f = math.floor(x)
+    return f + 1 if x - f >= 0.5 else f
+
+
+def js_num(x: float) -> str:
+    """``String(x)`` for a number: shortest round-trip digits in JavaScript's layout."""
+    if math.isnan(x):
+        return "NaN"
+    if x in (math.inf, -math.inf):
+        return "Infinity" if x > 0 else "-Infinity"
+    if x == 0:
+        return "0"
+    sign, digits, exp = Decimal(repr(float(x))).as_tuple()
+    ds = "".join(map(str, digits)).rstrip("0") or "0"
+    n = len(digits) + int(exp)  # value is 0.<digits> x 10^n
+    k = len(ds)
+    if k <= n <= 21:
+        body = ds + "0" * (n - k)
+    elif 0 < n <= 21:
+        body = ds[:n] + "." + ds[n:]
+    elif -6 < n <= 0:
+        body = "0." + "0" * -n + ds
+    else:
+        e = n - 1
+        tail = f"e{'+' if e >= 0 else '-'}{abs(e)}"
+        body = ds[0] + ("." + ds[1:] if k > 1 else "") + tail
+    return ("-" if sign else "") + body
+
+
+def iso_ms(ms: float) -> str:
+    """``new Date(ms).toISOString()``."""
+    ms = int(ms)
+    d = datetime(1970, 1, 1) + timedelta(milliseconds=ms)
+    return f"{d:%Y-%m-%dT%H:%M:%S}.{ms % 1000:03d}Z"
