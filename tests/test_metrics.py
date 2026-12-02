@@ -41,6 +41,10 @@ def seed(path: Path) -> None:
     c.execute(
         "INSERT INTO sessions (user_id, exam, data, at) VALUES (1, 't-2', NULL, 'x')"
     )
+    c.execute(  # finished, results page not yet dismissed: not in progress
+        "INSERT INTO sessions (user_id, exam, data, at)"
+        " VALUES (1, 't-3', '{\"finished\": true}', 'x')"
+    )
     c.execute(
         "INSERT INTO answers (id, user_id, question_id, exam, mode, given, correct, at)"
         " VALUES ('a1', 1, 'q0', 't-1', 'study', '[]', 1, '2026-11-02T09:00:00Z')"

@@ -193,7 +193,11 @@ def gauges(db: Reader) -> dict[str, float]:
     """The three scrape figures, each one bounded query: questions in the banks, sessions open,
     and the unix time of the newest answer or result (0 when there is none)."""
     q = db.one("SELECT COUNT(*) n FROM questions WHERE archived = 0")
-    o = db.one("SELECT COUNT(*) n FROM sessions WHERE data IS NOT NULL")
+    # A finished session keeps its data until the person presses Done: it is not in progress.
+    o = db.one(
+        "SELECT COUNT(*) n FROM sessions WHERE data IS NOT NULL AND json_valid(data)"
+        " AND COALESCE(json_extract(data, '$.finished'), 0) = 0"
+    )
     a = db.one("SELECT MAX(at) t FROM answers")
     r = db.one("SELECT MAX(at) t FROM results")
     newest = max((x["t"] for x in (a, r) if x and x["t"]), default=None)
