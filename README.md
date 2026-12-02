@@ -24,14 +24,15 @@ EXAMPREP_UPLOAD_KEY=dev-key python -m examprep serve   # http://localhost:8080
 
 ## Configuration
 
-| Variable                 | Purpose                                                                                                |
-| ------------------------ | ------------------------------------------------------------------------------------------------------ |
-| `HOST`, `PORT`           | Listen address and port (`127.0.0.1` and `8080` locally; the image listens on `0.0.0.0`).              |
-| `EXAMPREP_DB`            | SQLite path. The image uses `/data/examprep.db`.                                                       |
-| `EXAMPREP_UPLOAD_KEY`    | Bearer key for bank and image uploads. Unset disables uploads.                                         |
-| `EXAMPREP_PUBLIC_URL`    | Public origin, e.g. `https://examprep.example.com`. The pages answer only under its host or localhost. |
-| `EXAMPREP_ALLOWED_HOSTS` | More hostnames the pages answer to, comma separated.                                                   |
-| `EXAMPREP_TZ`            | Time zone for dates on the pages (default `Europe/London`).                                            |
+| Variable                 | Purpose                                                                                                        |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `HOST`, `PORT`           | Listen address and port (`127.0.0.1` and `8080` locally; the image listens on `0.0.0.0`).                      |
+| `EXAMPREP_DB`            | SQLite path. The image uses `/data/examprep.db`.                                                               |
+| `EXAMPREP_UPLOAD_KEY`    | Bearer key for bank and image uploads. Unset disables uploads.                                                 |
+| `EXAMPREP_PUBLIC_URL`    | Public origin, e.g. `https://examprep.example.com`. The pages answer only under its host or localhost.         |
+| `EXAMPREP_ALLOWED_HOSTS` | More hostnames the pages answer to, comma separated.                                                           |
+| `EXAMPREP_SIGN_OUT_URL`  | Where the sign-in in front of the app signs people out, e.g. `/oauth2/logout`. Set, it adds a "Sign out" link. |
+| `EXAMPREP_TZ`            | Time zone for dates on the pages (default `Europe/London`).                                                    |
 
 A request under any other hostname gets a 400, so set `EXAMPREP_PUBLIC_URL` or
 `EXAMPREP_ALLOWED_HOSTS` wherever the app is not reached as localhost.

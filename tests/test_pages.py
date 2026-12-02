@@ -325,6 +325,13 @@ def test_image_is_served_as_stored(client, dbfile):
     assert client.get("/img/xx-100/missing.png").status_code == 404
 
 
+def test_sign_out_link_only_when_configured(client, tmp_path, monkeypatch):
+    assert "Sign out" not in client.get("/").text
+    monkeypatch.setenv("EXAMPREP_SIGN_OUT_URL", "/oauth2/logout")
+    there = TestClient(make_app(tmp_path / "out.db"), base_url=HOME).get("/").text
+    assert '<a href="/oauth2/logout">Sign out</a>' in there
+
+
 def test_health_has_a_version(client):
     assert client.get("/health").json() == {"ok": True, "version": "0.0.0-dev"}
     assert client.get("/api/health").json() == client.get("/health").json()

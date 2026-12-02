@@ -59,6 +59,7 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
     tpl.env.filters["markdown"] = lambda text: Markup(md(text))
     tpl.env.filters["topic"] = views.short_topic
     version = s.common.version
+    tpl.env.globals["sign_out_url"] = s.sign_out_url
 
     def page(request: Request, name: str, nav: str, status: int = 200, **ctx: Any):
         base = {"nav": nav, "version": version, "exam": None, "status": status}
