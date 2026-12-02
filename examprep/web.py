@@ -1,7 +1,7 @@
 """The pages, the player's routes (``play_web``) and the importer's (``api``).
 
 The read pages here write nothing; the routes that change data are all POST, behind
-``guard.browser_guard``. Sign-in is not decided yet (plan question 1), so every page shows the first
+``guard.same_origin``. Sign-in is not decided yet (plan question 1), so every page shows the first
 user's progress, the one the TypeScript app's "local" user becomes. Pages, style and icons live
 under ``/design`` and ``/static`` and never under ``/assets`` or ``/icon``, which the old service
 worker still caches; ``/sw.js`` serves the script that removes that worker.
@@ -18,16 +18,16 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from fieldkit import design, metrics  # type: ignore[import-untyped,import-not-found]
+from fieldkit import design, guard, metrics  # type: ignore[import-untyped,import-not-found]
 from fieldkit.db import DB  # type: ignore[import-untyped,import-not-found]
 from markupsafe import Markup
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import api, guard, play, play_web, review_web, rules, store, views
+from . import api, play, play_web, review_web, rules, store, views
 from .config import Settings
 from .db import open_db
 from .md import md
@@ -53,8 +53,11 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
     now = clock or (lambda: datetime.now(UTC))
     app = FastAPI(title="examprep", docs_url=None, redoc_url=None)
     app.state.db = db
-    app.state.hosts = guard.allowed_hosts(s.common.public_url, s.allowed_hosts)
-    ok = [Depends(guard.browser_guard)]
+    # Never open: with nothing configured only localhost answers, as before the shared guard.
+    hosts = guard.allowed_hosts(s.allowed_hosts, s.common.public_url) or frozenset()
+    # The earlier app's probe path answers under any Host too, like /health.
+    open_paths = (*guard.OPEN_PATHS, "/api/health")
+    app.add_middleware(guard.HostGuard, hosts=hosts, open_paths=open_paths)
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
     design.mount(app)
     tpl = Jinja2Templates(directory=HERE / "templates")
@@ -115,11 +118,11 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
             lines += [f"# TYPE examprep_{name} gauge", f"examprep_{name} {value:.15g}"]
         return "\n".join(lines) + "\n"
 
-    @app.get("/", response_class=HTMLResponse, dependencies=ok)
+    @app.get("/", response_class=HTMLResponse)
     def home(request: Request):
         return page(request, "exams.html", "exams", exams=store.exams(db))
 
-    @app.get("/x/{code}", response_class=HTMLResponse, dependencies=ok)
+    @app.get("/x/{code}", response_class=HTMLResponse)
     def exam_page(request: Request, code: str):
         b, st = load(code)
         v = views.exam_page(b, st, s.common.timezone, now())
@@ -129,7 +132,7 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
         }
         return page(request, "exam.html", "exam", exam=code, v=v, start=start)
 
-    @app.get("/x/{code}/browse", response_class=HTMLResponse, dependencies=ok)
+    @app.get("/x/{code}/browse", response_class=HTMLResponse)
     def browse(
         request: Request,
         code: str,
@@ -150,7 +153,7 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
             f={"filter": shown, "q": q},
         )
 
-    @app.get("/x/{code}/q/{qid}", response_class=HTMLResponse, dependencies=ok)
+    @app.get("/x/{code}/q/{qid}", response_class=HTMLResponse)
     def one_question(request: Request, code: str, qid: str):
         b, st = load(code)
         qs = b["questions"]
@@ -178,7 +181,7 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
             after=qs[at + 1] if at + 1 < len(qs) else None,
         )
 
-    @app.get("/img/{code}/{name}", dependencies=ok)
+    @app.get("/img/{code}/{name}")
     def image(code: str, name: str):
         img = store.image(db, code, name)
         if img is None:

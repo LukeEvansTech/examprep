@@ -1,6 +1,6 @@
 """The routes that change something for a person: start and play a session, flag, note, override.
 
-Every route is a POST (or the player's own GET), behind ``guard.browser_guard``, and does its
+Every route is a POST (or the player's own GET), behind ``guard.same_origin``, and does its
 whole read-modify-write inside one ``BEGIN IMMEDIATE`` transaction on one connection, so two taps
 at once queue up instead of one wiping out the other. Forms are plain urlencoded posts answered
 with a redirect: the repo does not serve or vendor htmx (fieldkit v0.5.0 has none), and no CDN
@@ -20,10 +20,11 @@ from urllib.parse import parse_qs
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import RedirectResponse, Response
+from fieldkit import guard  # type: ignore[import-untyped,import-not-found]
 from fieldkit.db import DB  # type: ignore[import-untyped,import-not-found]
 from starlette.concurrency import run_in_threadpool
 
-from . import guard, play, rules, store, views
+from . import play, rules, store, views
 
 USER_ID = 1  # the seeded local user, which the first sign-in takes over
 EXAM_CODE = re.compile(r"[a-z0-9-]{2,40}")
@@ -126,7 +127,7 @@ def mount(  # pylint: disable=too-many-locals,too-many-statements
     app: FastAPI, env: Env
 ) -> None:
     """Add the routes to ``app``."""
-    ok = [Depends(guard.browser_guard)]
+    ok = [Depends(guard.same_origin)]
     transact = make_transact(env)
 
     async def act(

@@ -544,6 +544,49 @@ def test_the_public_url_and_listed_hosts_are_ours(tmp_path):
         ), host
 
 
+def app_with(tmp_path: Path, **env: str):
+    """An app over a copy of the fixture, with only the given EXAMPREP_* settings."""
+    shutil.copy(HERE / "fixture.sqlite", tmp_path / "g.db")
+    with pytest.MonkeyPatch.context() as mp:
+        for name in [k for k in os.environ if k.startswith("EXAMPREP_")]:
+            mp.delenv(name)
+        mp.setenv("EXAMPREP_DB", str(tmp_path / "g.db"))
+        for name, value in env.items():
+            mp.setenv(name, value)
+        return create_app(Settings.load())
+
+
+def test_a_refused_host_gets_the_shared_guards_plain_400(tmp_path):
+    c = TestClient(app_with(tmp_path), base_url="http://rebind.example")
+    r = c.get("/")
+    assert r.status_code == 400 and r.text == "Invalid host"
+    assert r.headers["content-type"].startswith("text/plain")
+    for path in ("/health", "/api/health", "/metrics"):
+        assert c.get(path).status_code == 200, path
+
+
+def test_with_no_host_configured_only_localhost_answers(tmp_path):
+    app = app_with(tmp_path)
+    assert TestClient(app, base_url="http://localhost").get("/").status_code == 200
+    assert TestClient(app, base_url="http://exam.example").get("/").status_code == 400
+
+
+def test_an_international_host_is_written_in_its_xn_form(tmp_path):
+    with pytest.raises(ValueError, match="xn--"):
+        app_with(tmp_path, EXAMPREP_ALLOWED_HOSTS="b\u00fccher.example")
+    app = app_with(tmp_path, EXAMPREP_ALLOWED_HOSTS="xn--bcher-kva.example")
+    c = TestClient(app, base_url="http://xn--bcher-kva.example")
+    assert c.get("/").status_code == 200
+
+
+def test_a_refused_websocket_is_closed_with_1008(tmp_path):
+    app = app_with(tmp_path)
+    with pytest.raises(Exception) as caught:
+        with TestClient(app, base_url="http://rebind.example").websocket_connect("/ws"):
+            pass
+    assert getattr(caught.value, "code", None) == 1008
+
+
 # --- text from a bank is escaped in the player ---
 
 
