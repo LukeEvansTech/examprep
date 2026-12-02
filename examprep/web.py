@@ -9,15 +9,17 @@ worker still caches; ``/sw.js`` serves the script that removes that worker.
 
 from __future__ import annotations
 
+import logging
 import random
 import re
+import sqlite3
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse, Response
+from fastapi.responses import HTMLResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from fieldkit import design, metrics  # type: ignore[import-untyped,import-not-found]
@@ -32,6 +34,7 @@ from .md import md
 from .sanitize import sanitize
 
 HERE = Path(__file__).parent
+log = logging.getLogger("examprep")
 USER_ID = 1  # the seeded local user, which the first sign-in takes over
 EXAM_CODE = re.compile(r"[a-z0-9-]{2,40}")
 
@@ -85,6 +88,32 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
     @app.get("/api/health")  # the earlier app's path, so its probes keep passing
     def _health() -> dict:
         return metrics.health(version)
+
+    warned: list[bool] = []
+
+    @app.get(
+        "/metrics", response_class=PlainTextResponse
+    )  # open like /health: scraped by pod IP
+    def _metrics() -> str:
+        # shortcut: no last-success gauge (no scheduler here); fieldkit 0.5's render insists on one
+        # A label value: backslash, quote and line break escaped, or the whole scrape is void.
+        label = version.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
+        lines = [
+            "# TYPE examprep_info gauge",
+            f'examprep_info{{version="{label}"}} 1',
+        ]
+        try:
+            figures = store.gauges(db)
+        except (sqlite3.Error, ValueError) as exc:
+            if not warned:  # once, and the type only: never row contents
+                warned.append(True)
+                log.warning(
+                    "metrics: the database read failed (%s)", type(exc).__name__
+                )
+            figures = {}
+        for name, value in figures.items():
+            lines += [f"# TYPE examprep_{name} gauge", f"examprep_{name} {value:.15g}"]
+        return "\n".join(lines) + "\n"
 
     @app.get("/", response_class=HTMLResponse, dependencies=ok)
     def home(request: Request):

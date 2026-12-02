@@ -37,6 +37,8 @@ EXAMPREP_UPLOAD_KEY=dev-key python -m examprep serve   # http://localhost:8080
 A request under any other hostname gets a 400, so set `EXAMPREP_PUBLIC_URL` or
 `EXAMPREP_ALLOWED_HOSTS` wherever the app is not reached as localhost.
 
+`GET /health` says the process is up. `GET /metrics` (Prometheus text, open under any hostname like `/health`) gives `examprep_info{version}`, `examprep_questions_loaded`, `examprep_sessions_in_progress` and `examprep_last_activity_timestamp_seconds` (newest answer or result, 0 if none); there is no last-success gauge because the app runs no scheduler.
+
 ## Uploading a bank
 
 `PUT /api/exams/<code>` with `Authorization: Bearer $EXAMPREP_UPLOAD_KEY` and a JSON bank
