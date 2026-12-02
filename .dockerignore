@@ -1,5 +1,3 @@
-node_modules
-dist
 data
 *.db
 *.db-shm
@@ -10,4 +8,5 @@ data
 docs
 tests
 *.md
-**/*.test.ts
+__pycache__
+.pytest_cache

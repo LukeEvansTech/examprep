@@ -2,7 +2,8 @@
 # (pytest fixtures; test names are the docs; isort puts the app package with third-party imports)
 """The importer's two PUT routes answer, and store, what the TypeScript ones do.
 
-``tests/session-oracle.json`` also holds the importer cases: ``tests/py/gen-session-oracle.mjs`` sends
+``tests/session-oracle.json`` also holds the importer cases: ``tests/py/gen-session-oracle.mjs`` (removed
+with the TypeScript app, last present at 4a74fb1) sent
 each to the real TypeScript app (``server/app.ts`` through Hono) on an empty database and records the
 status, the JSON body and the rows left behind (``exams``, ``questions`` with their JSON text,
 ``reviews``, ``images``). They are replayed here against a real file-backed database. The upload key
