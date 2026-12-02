@@ -2,7 +2,8 @@
 # (pytest fixtures; test names are the docs; isort puts the app package with third-party imports)
 """Playing a session through the Python routes stores what the TypeScript stores.
 
-``tests/session-oracle.json`` is written by ``tests/py/gen-session-oracle.mjs``: the TypeScript
+``tests/session-oracle.json`` was written by ``tests/py/gen-session-oracle.mjs`` (removed with the TypeScript app, last
+present at 4a74fb1): the TypeScript
 server code and grading logic play sessions over a copy of ``tests/fixture.sqlite``, and after
 every step the file's ``sessions.data``, ``answers``, ``srs`` (card JSON text), ``results``,
 ``flags``, ``notes`` and ``overrides`` are recorded. Each step is replayed here through the routes,

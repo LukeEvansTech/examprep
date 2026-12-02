@@ -2,7 +2,8 @@
 # (pytest fixtures; test names are the docs; isort puts the app package with third-party imports)
 """The review queue, the reset of an exam's progress and the removal script for the old worker.
 
-``tests/review-oracle.json`` is written by ``tests/py/gen-review-oracle.mjs``: the TypeScript
+``tests/review-oracle.json`` was written by ``tests/py/gen-review-oracle.mjs`` (removed with the TypeScript app, last
+present at 4a74fb1): the TypeScript
 ``importBank`` and ``sync`` (with its fingerprint check) run on a copy of ``tests/fixture.sqlite``
 and the review rows are recorded after every step. Each step is replayed here through the routes,
 the way a browser would post the forms, and the same rows must result. The fixture is synthetic.

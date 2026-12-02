@@ -4,8 +4,8 @@
 
 ``tests/fixture.sqlite`` is written by the TypeScript ``openDb``, ``importBank`` and ``sync``, and
 ``tests/pages-oracle.json`` holds what the TypeScript then returns for it (``db.exams()``,
-``db.bank()``, ``db.state()``) and the figures its screens derive. Regenerate both with
-``tests/py/gen-pages-oracle.mjs``. The fixture is synthetic: no real exam content.
+``db.bank()``, ``db.state()``) and the figures its screens derive. Both were written by
+``tests/py/gen-pages-oracle.mjs``, removed with the TypeScript app (last present at 4a74fb1). The fixture is synthetic: no real exam content.
 """
 
 import html
@@ -327,6 +327,7 @@ def test_image_is_served_as_stored(client, dbfile):
 
 def test_health_has_a_version(client):
     assert client.get("/health").json() == {"ok": True, "version": "0.0.0-dev"}
+    assert client.get("/api/health").json() == client.get("/health").json()
 
 
 # --- pages write nothing, and every route that does is a guarded POST or an importer PUT ---

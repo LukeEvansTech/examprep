@@ -1,20 +1,13 @@
 # pylint: disable=missing-function-docstring
 """The Python scheduler writes the same card JSON as ts-fsrs 6.0.1, byte for byte.
 
-``srs-oracle.json`` is written by ``tests/py/gen-srs-oracle.mjs``, which runs the real ts-fsrs
-6.0.1 (the version in ``package-lock.json``) over generated review sequences and keeps the card
+``srs-oracle.json`` was written by ``tests/py/gen-srs-oracle.mjs``, which runs the real ts-fsrs
+6.0.1 (the version the TypeScript app pinned) over generated review sequences and keeps the card
 JSON it wrote at every step. Each step is replayed two ways: from the card JSON ts-fsrs wrote
 (so one wrong step cannot hide in the next) and as a free-running chain from a new card.
 
-The checked-in file is a deterministic sample under 1 MB. To regenerate the sample or the whole
-battery (500+ sequences with fuzz on, 250+ off, over 13,000 reviews, several MB; do not check
-that in), install ts-fsrs outside the repository and point the generator at it::
-
-    mkdir /tmp/tsfsrs && echo '{"type":"module"}' > /tmp/tsfsrs/package.json
-    npm install --prefix /tmp/tsfsrs ts-fsrs@6.0.1
-    TS_FSRS_DIR=/tmp/tsfsrs TZ=Europe/London node tests/py/gen-srs-oracle.mjs [--full]
-
-Run all three from the repository root.
+The checked-in file is a deterministic sample under 1 MB. The generator was removed with the
+TypeScript app at the cutover (last present at commit 4a74fb1), so the file is now a fixed record.
 """
 
 import json

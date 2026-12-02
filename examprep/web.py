@@ -81,6 +81,7 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
         return page(request, "error.html", "", 500, what="The page could not be shown.")
 
     @app.get("/health")
+    @app.get("/api/health")  # the earlier app's path, so its probes keep passing
     def _health() -> dict:
         return metrics.health(version)
 
