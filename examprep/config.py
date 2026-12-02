@@ -16,7 +16,9 @@ class Settings:
     common: config.Common
     upload_key: str = field(repr=False)  # the importer's Bearer key
     allowed_hosts: str = ""  # more host names the pages answer to, comma separated
-    sign_out_url: str = ""  # where whatever signs people in signs them out; empty shows no link
+    sign_out_url: str = (
+        ""  # where whatever signs people in signs them out; empty shows no link
+    )
 
     @property
     def db_path(self) -> Path:
