@@ -282,6 +282,17 @@ def test_every_page_has_the_shared_shell(client):
         assert client.get(url).status_code == 200, url
 
 
+def test_the_page_background_comes_from_the_shared_sheet(client):
+    shared = re.sub(r"\s+", " ", client.get("/design/app.css").text)
+    assert (
+        "html { min-height: 100%;" in shared
+        and "background: var(--color-paper);" in shared
+    )
+    assert "min-height: 100dvh;" in shared
+    own = client.get("/static/examprep.css").text
+    assert not re.search(r"^(html|body)\b", own, re.MULTILINE)
+
+
 def test_empty_exam_list_and_empty_exam_draw_their_states(tmp_path):
     with pytest.MonkeyPatch.context() as mp:
         mp.setenv("EXAMPREP_DB", str(tmp_path / "e.db"))

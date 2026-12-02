@@ -2,7 +2,7 @@
 
 Port of ``Review.tsx`` (confirm or fix the transcribed answers of a hotspot or drag-drop question
 before it counts) and of ``resetProgress`` behind a confirmation page. Every route that writes is
-a POST behind ``guard.browser_guard`` and runs in one ``transact`` transaction; a refusal is
+a POST behind ``guard.same_origin`` and runs in one ``transact`` transaction; a refusal is
 returned as a page or a redirect, never raised after a write.
 
 What each form is bound to:
@@ -21,8 +21,9 @@ from typing import Any
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
+from fieldkit import guard  # type: ignore[import-untyped,import-not-found]
 
-from . import guard, play_web, rules, store, views
+from . import play_web, rules, store, views
 
 USER_ID = play_web.USER_ID
 
@@ -61,7 +62,7 @@ def _view(q: dict[str, Any], rev: str, choices: list[str]) -> dict[str, Any]:
 
 def mount(app: FastAPI, env: play_web.Env) -> None:
     """Add the routes to ``app``."""
-    db, ok = env.db, [Depends(guard.browser_guard)]
+    db, ok = env.db, [Depends(guard.same_origin)]
     transact = play_web.make_transact(env)
 
     def queue(code: str) -> tuple[dict[str, Any], dict[str, Any]]:

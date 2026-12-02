@@ -205,15 +205,17 @@ def test_with_no_key_set_every_upload_is_refused(tmp_path):
         assert r.status_code == 401
 
 
-def test_uploads_need_no_browser_headers_and_any_host(tmp_path, upload_key):
-    # the importer is a program with a key, not a browser: it comes by the service's own address
-    _, client = make(tmp_path, upload_key, base_url="http://10.1.2.3")
-    r = client.put(
-        "/api/exams/xx-100/images/a.png",
-        content=bytes([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]),
-        headers=headers("ok", upload_key) | {"origin": "https://elsewhere.example"},
-    )
+def test_uploads_need_no_browser_headers_but_the_host_is_checked(tmp_path, upload_key):
+    # the importer is a program with a key, not a browser: it sends no same-origin proof, but it
+    # comes by the public name like everything else (the host check is the middleware's)
+    png = bytes([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
+    foreign = headers("ok", upload_key) | {"origin": "https://elsewhere.example"}
+    _, client = make(tmp_path, upload_key)
+    r = client.put("/api/exams/xx-100/images/a.png", content=png, headers=foreign)
     assert r.status_code == 200 and r.json() == {"ok": True}
+    _, other = make(tmp_path, upload_key, base_url="http://10.1.2.3")
+    r = other.put("/api/exams/xx-100/images/a.png", content=png, headers=foreign)
+    assert r.status_code == 400 and r.text == "Invalid host"
 
 
 def test_a_code_with_a_trailing_newline_is_not_an_exam_code(tmp_path, upload_key):
