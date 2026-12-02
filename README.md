@@ -31,7 +31,7 @@ EXAMPREP_UPLOAD_KEY=dev-key python -m examprep serve   # http://localhost:8080
 | `EXAMPREP_DB`            | SQLite path. The image uses `/data/examprep.db`.                                                       |
 | `EXAMPREP_UPLOAD_KEY`    | Bearer key for bank and image uploads. Unset disables uploads.                                         |
 | `EXAMPREP_PUBLIC_URL`    | Public origin, e.g. `https://examprep.example.com`. The pages answer only under its host or localhost. |
-| `EXAMPREP_ALLOWED_HOSTS` | More hostnames the pages answer to, comma separated.                                                  |
+| `EXAMPREP_ALLOWED_HOSTS` | More hostnames the pages answer to, comma separated.                                                   |
 | `EXAMPREP_TZ`            | Time zone for dates on the pages (default `Europe/London`).                                            |
 
 A request under any other hostname gets a 400, so set `EXAMPREP_PUBLIC_URL` or
