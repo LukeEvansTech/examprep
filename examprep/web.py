@@ -91,16 +91,23 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
 
     warned: list[bool] = []
 
-    @app.get("/metrics", response_class=PlainTextResponse)  # open like /health: scraped by pod IP
+    @app.get(
+        "/metrics", response_class=PlainTextResponse
+    )  # open like /health: scraped by pod IP
     def _metrics() -> str:
         # shortcut: no last-success gauge (no scheduler here); fieldkit 0.5's render insists on one
-        lines = ["# TYPE examprep_info gauge", f'examprep_info{{version="{version}"}} 1']
+        lines = [
+            "# TYPE examprep_info gauge",
+            f'examprep_info{{version="{version}"}} 1',
+        ]
         try:
             figures = store.gauges(db)
         except (sqlite3.Error, ValueError) as exc:
             if not warned:  # once, and the type only: never row contents
                 warned.append(True)
-                log.warning("metrics: the database read failed (%s)", type(exc).__name__)
+                log.warning(
+                    "metrics: the database read failed (%s)", type(exc).__name__
+                )
             figures = {}
         for name, value in figures.items():
             lines += [f"# TYPE examprep_{name} gauge", f"examprep_{name} {value:.15g}"]

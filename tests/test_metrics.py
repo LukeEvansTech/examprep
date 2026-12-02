@@ -35,8 +35,12 @@ def seed(path: Path) -> None:
             " VALUES (?, 't-1', ?, '{}', ?)",
             (f"q{i}", i, archived),
         )
-    c.execute("INSERT INTO sessions (user_id, exam, data, at) VALUES (1, 't-1', '{}', 'x')")
-    c.execute("INSERT INTO sessions (user_id, exam, data, at) VALUES (1, 't-2', NULL, 'x')")
+    c.execute(
+        "INSERT INTO sessions (user_id, exam, data, at) VALUES (1, 't-1', '{}', 'x')"
+    )
+    c.execute(
+        "INSERT INTO sessions (user_id, exam, data, at) VALUES (1, 't-2', NULL, 'x')"
+    )
     c.execute(
         "INSERT INTO answers (id, user_id, question_id, exam, mode, given, correct, at)"
         " VALUES ('a1', 1, 'q0', 't-1', 'study', '[]', 1, '2026-11-02T09:00:00Z')"
@@ -72,7 +76,9 @@ def test_gauges_read_seeded_rows_and_name_nobody(tmp_path):
     text = TestClient(app, base_url=POD).get("/metrics").text
     assert "examprep_questions_loaded 2\n" in text
     assert "examprep_sessions_in_progress 1\n" in text
-    assert "examprep_last_activity_timestamp_seconds 1793696400\n" in text  # 2026-11-03T09:00Z
+    assert (
+        "examprep_last_activity_timestamp_seconds 1793696400\n" in text
+    )  # 2026-11-03T09:00Z
     assert "Zed" not in text and "t-1" not in text and "q0" not in text
 
 
@@ -85,5 +91,7 @@ def test_a_failing_read_still_answers_and_warns_once(tmp_path, monkeypatch, capl
     with caplog.at_level(logging.WARNING, logger="examprep"):
         first, second = c.get("/metrics"), c.get("/metrics")
     assert first.status_code == second.status_code == 200
-    assert "examprep_info{" in first.text and "examprep_questions_loaded" not in first.text
+    assert (
+        "examprep_info{" in first.text and "examprep_questions_loaded" not in first.text
+    )
     assert len(caplog.records) == 1 and "secret" not in caplog.text
