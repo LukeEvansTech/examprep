@@ -1,13 +1,4 @@
 /* Parts the shared sheet has no component for yet; tokens only. */
-html {
-  background: var(--color-paper);
-}
-
-body {
-  min-height: 100vh;
-  min-height: 100dvh;
-}
-
 /* Facts as tiles: label above value, both left-aligned. .stats is four across, .stacked wraps. */
 .facts.stats,
 .facts.stacked {
