@@ -327,6 +327,7 @@ def test_image_is_served_as_stored(client, dbfile):
 
 def test_health_has_a_version(client):
     assert client.get("/health").json() == {"ok": True, "version": "0.0.0-dev"}
+    assert client.get("/api/health").json() == client.get("/health").json()
 
 
 # --- pages write nothing, and every route that does is a guarded POST or an importer PUT ---

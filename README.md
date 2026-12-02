@@ -11,7 +11,6 @@ certification question banks on a Mac or an iPhone.
 - **Hotspot questions** are interactive, with a review queue for transcriptions.
 - **Online only**: the pages are rendered by the server, and a session resumes on any device.
 - **Sign-in** is left to whatever sits in front of it (a gateway or reverse proxy). The app itself has none and keeps one person's progress.
-- **Keyboard**: A–F pick, Enter next, ← back, S flag, M mark.
 
 The repository holds code only. Question banks are uploaded to a running instance through
 its API and stored in its database; none are committed here.

@@ -18,6 +18,8 @@ for _ in $(seq 1 30); do
 	sleep 1
 done
 curl -fsS "http://localhost:$PORT/health" >/dev/null
+# The earlier app's health path still answers, so a probe written for it keeps passing.
+curl -fsS "http://localhost:$PORT/api/health" >/dev/null
 
 # The pages are served at /, on the shared style sheet.
 curl -fsS "http://localhost:$PORT/" | grep -q 'data-app="examprep"'
