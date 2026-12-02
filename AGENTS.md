@@ -7,7 +7,7 @@
 - `db.py`: the schema. `store.py`: every query.
 - `web.py`: the read pages. `play.py` and `play_web.py`: playing a session. `review_web.py`: the review queue and reset.
 - `api.py`: the importer's two upload routes, behind the Bearer key.
-- `guard.py`: which host names and origins the browser routes accept.
+- `guard.py`: which hostnames and origins the browser routes accept.
 - `rules.py`, `resolve.py`, `srs.py`: grading, picking, the answer rule and spaced repetition.
 - `sw.js`: the script that removes the service worker the earlier app installed.
 - `tests/*-oracle.json` record what the earlier TypeScript app did; the tests replay them.
