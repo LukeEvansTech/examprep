@@ -34,8 +34,8 @@ EXAMPREP_UPLOAD_KEY=dev-key python -m examprep serve   # http://localhost:8080
 | `EXAMPREP_SIGN_OUT_URL`  | Where the sign-in in front of the app signs people out, e.g. `/oauth2/logout`. Set, it adds a "Sign out" link. |
 | `EXAMPREP_TZ`            | Time zone for dates on the pages (default `Europe/London`).                                                    |
 
-A request under any other hostname gets a 400, so set `EXAMPREP_PUBLIC_URL` or
-`EXAMPREP_ALLOWED_HOSTS` wherever the app is not reached as localhost.
+A request under any other hostname gets a plain-text 400 (`Invalid host`), so set `EXAMPREP_PUBLIC_URL` or
+`EXAMPREP_ALLOWED_HOSTS` wherever the app is not reached as localhost. A hostname with non-ASCII letters is written in its `xn--` form, or the app refuses to start. `/health`, `/api/health` and `/metrics` answer under any hostname.
 
 `GET /health` says the process is up. `GET /metrics` (Prometheus text, open under any hostname like `/health`) gives `examprep_info{version}`, `examprep_questions_loaded`, `examprep_sessions_in_progress` and `examprep_last_activity_timestamp_seconds` (newest answer or result, 0 if none); there is no last-success gauge because the app runs no scheduler.
 
@@ -44,7 +44,7 @@ A request under any other hostname gets a 400, so set `EXAMPREP_PUBLIC_URL` or
 `PUT /api/exams/<code>` with `Authorization: Bearer $EXAMPREP_UPLOAD_KEY` and a JSON bank
 (`examprep/api.py` checks its shape). Re-uploads merge by question ID, so progress survives and
 removed questions are archived. Images go to `PUT /api/exams/<code>/images/<name>`. The key is
-the only check on these two routes, so they can sit outside a gateway sign-in.
+the only check on these two routes besides the hostname, so they can sit outside a gateway sign-in; send them under the public hostname.
 
 ## Development
 

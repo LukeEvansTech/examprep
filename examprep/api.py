@@ -1,7 +1,8 @@
 """The importer's two routes: ``PUT /api/exams/{code}`` and ``PUT /api/exams/{code}/images/{name}``.
 
-Port of ``server/app.ts``: same Bearer key, same status codes and bodies. They are not behind the
-browser guard: the key is the credential, and a browser holds none.
+Port of ``server/app.ts``: same Bearer key, same status codes and bodies. They do not carry the
+same-origin check of the browser routes: the key is the credential, and a browser holds none. The
+host check of ``fieldkit.guard.HostGuard`` still applies.
 """
 
 from __future__ import annotations

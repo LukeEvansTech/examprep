@@ -98,7 +98,7 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
         "/metrics", response_class=PlainTextResponse
     )  # open like /health: scraped by pod IP
     def _metrics() -> str:
-        # shortcut: no last-success gauge (no scheduler here); fieldkit 0.5's render insists on one
+        # shortcut: no last-success gauge (no scheduler here); fieldkit 0.10's metrics.render still insists on one
         # A label value: backslash, quote and line break escaped, or the whole scrape is void.
         label = version.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
         lines = [
