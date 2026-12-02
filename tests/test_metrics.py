@@ -99,3 +99,11 @@ def test_a_failing_read_still_answers_and_warns_once(tmp_path, monkeypatch, capl
         "examprep_info{" in first.text and "examprep_questions_loaded" not in first.text
     )
     assert len(caplog.records) == 1 and "secret" not in caplog.text
+
+
+def test_a_quote_in_the_version_does_not_void_the_scrape(tmp_path):
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setenv("APP_VERSION", 'dev"local\\x')
+        app = make(tmp_path / "v.db")
+    text = TestClient(app, base_url=POD).get("/metrics").text
+    assert 'examprep_info{version="dev\\"local\\\\x"} 1\n' in text

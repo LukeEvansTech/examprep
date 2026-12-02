@@ -96,9 +96,11 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
     )  # open like /health: scraped by pod IP
     def _metrics() -> str:
         # shortcut: no last-success gauge (no scheduler here); fieldkit 0.5's render insists on one
+        # A label value: backslash, quote and line break escaped, or the whole scrape is void.
+        label = version.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
         lines = [
             "# TYPE examprep_info gauge",
-            f'examprep_info{{version="{version}"}} 1',
+            f'examprep_info{{version="{label}"}} 1',
         ]
         try:
             figures = store.gauges(db)
