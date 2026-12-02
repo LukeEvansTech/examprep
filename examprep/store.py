@@ -12,6 +12,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+from datetime import datetime
 from typing import Any, Protocol
 
 IN_EXAM = "question_id IN (SELECT id FROM questions WHERE exam = ?)"
@@ -185,6 +186,22 @@ def state(db: Reader, user_id: int, exam: str) -> dict[str, Any]:
         "flags": flags,
         "reviews": reviews,
         "ourVotes": our_votes,
+    }
+
+
+def gauges(db: Reader) -> dict[str, float]:
+    """The three scrape figures, each one bounded query: questions in the banks, sessions open,
+    and the unix time of the newest answer or result (0 when there is none)."""
+    q = db.one("SELECT COUNT(*) n FROM questions WHERE archived = 0")
+    o = db.one("SELECT COUNT(*) n FROM sessions WHERE data IS NOT NULL")
+    a = db.one("SELECT MAX(at) t FROM answers")
+    r = db.one("SELECT MAX(at) t FROM results")
+    newest = max((x["t"] for x in (a, r) if x and x["t"]), default=None)
+    seen = datetime.fromisoformat(newest).timestamp() if newest else 0
+    return {
+        "questions_loaded": q["n"] if q else 0,
+        "sessions_in_progress": o["n"] if o else 0,
+        "last_activity_timestamp_seconds": seen,
     }
 
 
