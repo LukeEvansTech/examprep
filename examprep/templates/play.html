@@ -78,9 +78,9 @@
 </div>
 
 {% if p.is_exam %}
-<nav class="grid" aria-label="Questions">
+<nav class="qnav" aria-label="Questions">
   <form method="post" action="/x/{{ exam }}/play/go"><input type="hidden" name="sid" value="{{ p.sid }}">
-    {% for g in p.grid %}<button class="cell {{ 'here' if g.here }} {{ 'done' if g.done }} {{ 'marked' if g.marked }}" type="submit" name="to" value="{{ g.to }}" aria-label="Question {{ g.n }}{{ ', answered' if g.done }}{{ ', marked' if g.marked }}" {% if g.here %}aria-current="true"{% endif %}>{{ g.n }}</button>{% endfor %}
+    {% for g in p.grid %}<button class="qnum {{ 'here' if g.here }} {{ 'done' if g.done }} {{ 'marked' if g.marked }}" type="submit" name="to" value="{{ g.to }}" aria-label="Question {{ g.n }}{{ ', answered' if g.done }}{{ ', marked' if g.marked }}" {% if g.here %}aria-current="true"{% endif %}>{{ g.n }}</button>{% endfor %}
   </form>
   <form method="post" action="/x/{{ exam }}/play/finish"><input type="hidden" name="sid" value="{{ p.sid }}"><button class="btn" type="submit">End exam ({{ p.answered }}/{{ p.total }})</button></form>
 </nav>

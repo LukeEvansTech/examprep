@@ -162,9 +162,10 @@ def test_exam_list_page(client):
 def test_exam_page_shows_the_figures(client):
     page = client.get(f"/x/{CODE}").text
     ex = PAGES["exam"]
-    assert text(
-        re.search(r"<dl class=\"facts stats\">(.*?)</dl>", page, re.DOTALL).group(1)
-    ) == (
+    tiles = re.findall(
+        r'<span class="label">(.*?)</span><span class="value num">(.*?)</span>', page
+    )
+    assert " ".join(f"{k} {v}" for k, v in tiles) == (
         f"Seen {ex['stats']['seen']}/{ex['stats']['total']} Last-try accuracy {ex['stats']['pct']}%"
         f" Due {ex['stats']['due']} Weak {ex['stats']['weak']}"
     )

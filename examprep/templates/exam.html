@@ -5,13 +5,11 @@
 <h1>{{ v.head.code }}</h1>
 <p class="muted">{{ v.head.title }} &middot; <span class="num">{{ v.head.count }}</span> of <span class="num">{{ v.head.totalOnSite }}</span> questions &middot; imported <span class="num">{{ v.head.imported }}</span></p>
 
-<div class="panel">
-  <dl class="facts stats">
-    <div><dt>Seen</dt><dd><span class="num">{{ v.stats.seen }}/{{ v.stats.total }}</span></dd></div>
-    <div><dt>Last-try accuracy</dt><dd><span class="num">{{ v.stats.pct }}%</span></dd></div>
-    <div><dt>Due</dt><dd><span class="num">{{ v.stats.due }}</span></dd></div>
-    <div><dt>Weak</dt><dd><span class="num">{{ v.stats.weak }}</span></dd></div>
-  </dl>
+<div class="stats">
+  <div class="panel stat"><span class="label">Seen</span><span class="value num">{{ v.stats.seen }}/{{ v.stats.total }}</span></div>
+  <div class="panel stat"><span class="label">Last-try accuracy</span><span class="value num">{{ v.stats.pct }}%</span></div>
+  <div class="panel stat"><span class="label">Due</span><span class="value num">{{ v.stats.due }}</span></div>
+  <div class="panel stat"><span class="label">Weak</span><span class="value num">{{ v.stats.weak }}</span></div>
 </div>
 
 {% if v.resume %}
