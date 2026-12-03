@@ -4,15 +4,15 @@
 <p><a href="/x/{{ exam }}">&larr; {{ exam | upper }}</a></p>
 <h1>Questions</h1>
 <p class="muted">{{ title }} &middot; <span class="num">{{ rows | length }}</span> of <span class="num">{{ total }}</span> shown</p>
-<form class="filters" method="get" action="/x/{{ exam }}/browse">
+<form class="panel filters" method="get" action="/x/{{ exam }}/browse">
   <input type="hidden" name="filter" value="{{ f.filter }}">
-  <label class="grow"><span class="visually-hidden">Search</span>
+  <label class="field grow"><span class="visually-hidden">Search</span>
     <input class="input" type="search" name="q" value="{{ f.q }}" placeholder="Search text, or #number"></label>
   <button class="btn" type="submit">Search</button>
 </form>
-<nav class="chips" aria-label="Filter">
-  {% for k in filters %}<a class="chip" href="/x/{{ exam }}/browse?filter={{ k }}{% if f.q %}&amp;q={{ f.q | urlencode }}{% endif %}" {% if k == f.filter %}aria-current="true"{% endif %}>{{ k }}</a>{% endfor %}
-</nav>
+<nav aria-label="Filter"><ul class="chips">
+  {% for k in filters %}<li><a class="chip" href="/x/{{ exam }}/browse?filter={{ k }}{% if f.q %}&amp;q={{ f.q | urlencode }}{% endif %}" {% if k == f.filter %}aria-current="true"{% endif %}>{{ k }}</a></li>{% endfor %}
+</ul></nav>
 <div class="panel">
 {% if not total %}
   <div class="state"><p class="muted">This exam has no questions yet. Upload its bank with the importer.</p></div>
