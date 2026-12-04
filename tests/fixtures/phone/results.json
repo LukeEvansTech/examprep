@@ -1,0 +1,49 @@
+{
+  "state": "finished",
+  "sid": "s-1",
+  "seen": "84321bdf8656bc64",
+  "results": {
+    "heading": "Exam finished",
+    "mode": "Exam",
+    "is_exam": true,
+    "right": 0,
+    "total": 3,
+    "pct": 0,
+    "score": "0 / 3 (0%)",
+    "passed": false,
+    "result": "Fail",
+    "pass_pct": 70,
+    "rows": [
+      {
+        "id": "enb-4",
+        "number": 4,
+        "ok": false,
+        "result": "Wrong",
+        "given": null,
+        "given_text": "unanswered",
+        "disputed": null
+      },
+      {
+        "id": "enb-2",
+        "number": 2,
+        "ok": false,
+        "result": "Wrong",
+        "given": "A",
+        "given_text": "A",
+        "disputed": "Disputed"
+      },
+      {
+        "id": "enb-1",
+        "number": 1,
+        "ok": false,
+        "result": "Wrong",
+        "given": null,
+        "given_text": "unanswered",
+        "disputed": null
+      }
+    ]
+  },
+  "actions": {
+    "done": "Done"
+  }
+}

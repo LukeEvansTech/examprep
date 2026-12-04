@@ -3,7 +3,7 @@
 {% block main %}
 <p><a href="/x/{{ exam }}">&larr; {{ exam | upper }}</a></p>
 <h1>Questions</h1>
-<p class="muted">{{ title }} &middot; <span class="num">{{ rows | length }}</span> of <span class="num">{{ total }}</span> shown</p>
+<p class="muted">{{ title }} &middot; {{ w.shown(rows | length, total) }}</p>
 <form class="panel filters" method="get" action="/x/{{ exam }}/browse">
   <input type="hidden" name="filter" value="{{ f.filter }}">
   <label class="field grow"><span class="visually-hidden">Search</span>
@@ -25,13 +25,13 @@
     {% for r in rows %}
       <tr>
         <td><a href="/x/{{ exam }}/q/{{ r.id | urlencode }}"><span class="num">Q{{ r.number }}</span></a></td>
-        <td data-label="Last try">{% if r.dot == 'ok' %}<span class="badge ok">Right</span>{% elif r.dot == 'bad' %}<span class="badge bad">Wrong</span>{% else %}<span class="muted">Unseen</span>{% endif %}</td>
+        <td data-label="Last try"><span class="{{ 'badge ' ~ r.dot if r.dot else 'muted' }}">{{ w.LAST_TRY[r.dot] }}</span></td>
         <td data-label="Question">{{ r.text }}</td>
         <td data-label="Marks">
-          {% if r.flagged %}<span class="badge">Flagged</span> {% endif %}
-          {% if r.noted %}<span class="badge">Note</span> {% endif %}
-          {% if r.disputed %}<span class="badge warn">Disputed</span> {% endif %}
-          {% if r.needsReview %}<span class="badge warn">Needs review</span>{% endif %}
+          {% if r.flagged %}<span class="badge">{{ w.MARKS.flagged }}</span> {% endif %}
+          {% if r.noted %}<span class="badge">{{ w.MARKS.noted }}</span> {% endif %}
+          {% if r.disputed %}<span class="badge warn">{{ w.MARKS.disputed }}</span> {% endif %}
+          {% if r.needsReview %}<span class="badge warn">{{ w.MARKS.needsReview }}</span>{% endif %}
         </td>
       </tr>
     {% endfor %}

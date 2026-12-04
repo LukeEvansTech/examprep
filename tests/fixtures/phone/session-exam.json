@@ -1,0 +1,111 @@
+{
+  "state": "playing",
+  "sid": "s-1",
+  "seen": "4febe67460625ac0",
+  "mode": "Exam",
+  "is_exam": true,
+  "index": 0,
+  "total": 3,
+  "position": "1 / 3",
+  "answered": 0,
+  "deadline_at": "2026-01-02T09:20:00Z",
+  "seconds_left": 1200,
+  "time_left": "20:00 left",
+  "navigator": [
+    {
+      "index": 0,
+      "number": 1,
+      "here": true,
+      "answered": false,
+      "marked": false
+    },
+    {
+      "index": 1,
+      "number": 2,
+      "here": false,
+      "answered": false,
+      "marked": false
+    },
+    {
+      "index": 2,
+      "number": 3,
+      "here": false,
+      "answered": false,
+      "marked": false
+    }
+  ],
+  "question": {
+    "id": "enb-4",
+    "number": 4,
+    "topic": "Routing",
+    "stem_html": "<p>Choose the protocol and area for router R1.</p>",
+    "choose": null,
+    "pick": 1,
+    "given": null,
+    "checked": false,
+    "revealed": false,
+    "marked": false,
+    "choices": [],
+    "interactive": {
+      "context": "Router R1, example lab",
+      "items": [
+        {
+          "label": "Protocol",
+          "options": [
+            {
+              "index": 0,
+              "text": "OSPF",
+              "chosen": false,
+              "right": null
+            },
+            {
+              "index": 1,
+              "text": "RIP",
+              "chosen": false,
+              "right": null
+            }
+          ],
+          "right": null
+        },
+        {
+          "label": "Area",
+          "options": [
+            {
+              "index": 0,
+              "text": "0",
+              "chosen": false,
+              "right": null
+            },
+            {
+              "index": 1,
+              "text": "1",
+              "chosen": false,
+              "right": null
+            }
+          ],
+          "right": null
+        }
+      ]
+    },
+    "outcome": null,
+    "reveal": null
+  },
+  "empty": null,
+  "actions": {
+    "previous": null,
+    "next": {
+      "label": "Next",
+      "to": 1
+    },
+    "finish": null,
+    "mark": "Mark for review",
+    "show_answer": null,
+    "flag": {
+      "flagged": false,
+      "label": "Flag for weak-spot practice"
+    },
+    "end_exam": "End exam (0/3)",
+    "finish_prompt": "3 unanswered. Finish anyway?",
+    "finish_yes": "Finish the exam"
+  }
+}

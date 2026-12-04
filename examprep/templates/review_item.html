@@ -21,7 +21,7 @@
   </fieldset>
   {% endfor %}
   {% if q.enrichment.explanation %}<div class="explanation bank">{{ q.enrichment.explanation | markdown }}</div>{% endif %}
-  <button class="btn primary" type="submit" name="action" value="accept">Confirm</button>
-  <button class="btn" type="submit" name="action" value="reject" formnovalidate>Not right: keep it out</button>
+  <button class="btn primary" type="submit" name="action" value="accept">{{ w.CONFIRM_REVIEW }}</button>
+  <button class="btn" type="submit" name="action" value="reject" formnovalidate>{{ w.REJECT_REVIEW }}</button>
 </form></div>
 {% endblock %}

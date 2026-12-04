@@ -1,0 +1,36 @@
+{
+  "id": "enb-5",
+  "number": 5,
+  "kind": "dragdrop",
+  "seen": "f2805bd29619f325",
+  "stem_html": "<p>Place TCP in its layer.</p>",
+  "suggested_image_url": "/img/enb-101/enb-5-answer.png",
+  "context": null,
+  "items": [
+    {
+      "label": "Layer of TCP",
+      "docs_differ": true,
+      "options": [
+        {
+          "index": 0,
+          "text": "Transport",
+          "picked": true,
+          "examtopics": false,
+          "docs": true
+        },
+        {
+          "index": 1,
+          "text": "Network",
+          "picked": false,
+          "examtopics": true,
+          "docs": false
+        }
+      ]
+    }
+  ],
+  "explanation_html": "<p>TCP is a transport protocol.</p>",
+  "actions": {
+    "accept": "Confirm",
+    "reject": "Not right: keep it out"
+  }
+}

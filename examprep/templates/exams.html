@@ -13,7 +13,7 @@
       <tr>
         <td><a href="/x/{{ e.code }}"><b>{{ e.code | upper }}</b></a></td>
         <td data-label="Title">{{ e.title }}</td>
-        <td class="r" data-label="Imported"><span class="num">{{ e.count }}</span> of <span class="num">{{ e.totalOnSite }}</span> questions imported</td>
+        <td class="r" data-label="Imported">{{ w.imported(e.count, e.totalOnSite) }}</td>
       </tr>
     {% endfor %}
     </tbody>

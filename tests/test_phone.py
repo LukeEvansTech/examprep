@@ -1,0 +1,642 @@
+# pylint: disable=redefined-outer-name,missing-function-docstring,wrong-import-order,line-too-long
+# (pytest fixtures; test names are the docs; isort puts the app package with third-party imports)
+"""The phone's JSON under /api/v1. ``tests/fixtures/phone/*.json`` are the exact answers to the
+invented exam below; the phone app decodes copies of the same files.
+
+Set ``RECORD_PHONE=1`` to write the fixtures again from the current answers, then run prettier
+on them. The exam, its questions and every answer are made up: no real exam content.
+"""
+
+import json
+import os
+import random
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from urllib.parse import urlencode
+
+import pytest
+from fastapi.testclient import TestClient
+
+from examprep import play, store
+from examprep.config import Settings
+from examprep.db import open_db
+from examprep.web import create_app
+
+FIXTURES = Path(__file__).parent / "fixtures" / "phone"
+CODE = "enb-101"
+HOME = "http://localhost"
+KEY = "made-up-upload-key-for-tests"
+V1 = "/api/v1"
+
+
+def choices(*texts):
+    return [{"letter": "ABCD"[i], "html": t} for i, t in enumerate(texts)]
+
+
+def question(n, topic, kind, stem, **over):
+    base = {
+        "id": f"enb-{n}",
+        "number": n,
+        "topic": topic,
+        "kind": kind,
+        "stemHtml": stem,
+        "images": [],
+        "choices": [],
+        "pick": 1,
+        "suggested": None,
+        "suggestedImage": None,
+        "votes": [],
+        "discussionId": None,
+        "enrichment": None,
+        "resolved": {
+            "answer": None,
+            "items": None,
+            "basis": "suggested",
+            "disputed": False,
+        },
+    }
+    return {**base, **over}
+
+
+def enrich(n, explanation, review="reviewed", interactive=None, docs=None):
+    return {
+        "id": f"enb-{n}",
+        "explanation": explanation,
+        "docsAnswer": docs,
+        "docsVerdict": "agrees",
+        "sources": [
+            {"title": "Example docs", "url": "https://docs.example.org/networking"},
+            {"title": "Course notes, chapter 2", "url": "notes/chapter-2"},
+        ],
+        "review": review,
+        **({"interactive": interactive} if interactive else {}),
+    }
+
+
+A1, A2 = "Topic 1, Addressing", "Topic 2, Routing"
+BANK = {
+    "exam": {
+        "code": CODE,
+        "vendor": "Example",
+        "title": "Example Networking Basics",
+        "totalOnSite": 8,
+        "settings": {"examQuestions": 3, "minutes": 20, "passPct": 70},
+    },
+    "importedAt": "2026-01-02T08:00:00.000Z",
+    "questions": [
+        question(
+            1,
+            A1,
+            "single",
+            "<p>Which address is a <b>private</b> IPv4 address?</p>",
+            choices=choices("8.8.8.8", "10.0.0.1", "1.1.1.1", "203.0.113.9"),
+            suggested="B",
+            votes=[
+                {"answer": "B", "votes": 9, "percent": 90},
+                {"answer": "C", "votes": 1, "percent": 10},
+            ],
+            enrichment=enrich(1, "**10.0.0.0/8** is a private range.", docs="B"),
+            resolved={
+                "answer": "B",
+                "items": None,
+                "basis": "community",
+                "disputed": False,
+            },
+        ),
+        question(
+            2,
+            A1,
+            "multi",
+            "<p>Which two are transport protocols?</p>",
+            choices=choices("TCP", "IP", "UDP", "ARP"),
+            pick=2,
+            suggested="AC",
+            resolved={
+                "answer": "AC",
+                "items": None,
+                "basis": "suggested+docs",
+                "disputed": True,
+            },
+        ),
+        question(
+            3,
+            A2,
+            "single",
+            "<p>What does a default route match?</p>",
+            choices=choices("Any destination", "Only local hosts", "Only multicast"),
+            suggested="A",
+            resolved={
+                "answer": "A",
+                "items": None,
+                "basis": "suggested",
+                "disputed": False,
+            },
+        ),
+        question(
+            4,
+            A2,
+            "hotspot",
+            "<p>Choose the protocol and area for router R1.</p>",
+            enrichment=enrich(
+                4,
+                "R1 runs a link-state protocol in the backbone.",
+                interactive={
+                    "context": "Router R1, example lab",
+                    "items": [
+                        {
+                            "label": "Protocol",
+                            "options": ["OSPF", "RIP"],
+                            "answer": "OSPF",
+                            "docsAnswer": "OSPF",
+                        },
+                        {
+                            "label": "Area",
+                            "options": ["0", "1"],
+                            "answer": "0",
+                            "docsAnswer": "0",
+                        },
+                    ],
+                },
+            ),
+            resolved={
+                "answer": None,
+                "items": ["OSPF", "0"],
+                "basis": "docs",
+                "disputed": False,
+            },
+        ),
+        question(
+            5,
+            A2,
+            "dragdrop",
+            "<p>Place TCP in its layer.</p>",
+            suggestedImage="enb-5-answer.png",
+            enrichment=enrich(
+                5,
+                "TCP is a transport protocol.",
+                review="unreviewed",
+                interactive={
+                    "context": None,
+                    "items": [
+                        {
+                            "label": "Layer of TCP",
+                            "options": ["Transport", "Network"],
+                            "answer": "Network",
+                            "docsAnswer": "Transport",
+                        },
+                    ],
+                },
+            ),
+            resolved={
+                "answer": None,
+                "items": ["Transport"],
+                "basis": "docs",
+                "disputed": False,
+            },
+        ),
+    ],
+}
+
+
+class World:
+    """An app over a fresh file holding the invented exam, with a clock and ids the test sets."""
+
+    def __init__(self, tmp: Path, monkeypatch):
+        path = tmp / "examprep.db"
+        db = open_db(path)
+        with db.tx() as c:
+            store.import_bank(c, BANK, "2026-01-02T08:00:00.000Z")
+        self.now = datetime(2026, 1, 2, 9, 0, tzinfo=UTC)
+        self.ids = iter(f"s-{n}" for n in range(1, 100))
+        for name in [k for k in os.environ if k.startswith("EXAMPREP_")]:
+            monkeypatch.delenv(name)
+        monkeypatch.setenv("EXAMPREP_DB", str(path))
+        monkeypatch.setenv("EXAMPREP_TZ", "Europe/London")
+        monkeypatch.setenv("EXAMPREP_UPLOAD_KEY", KEY)
+        monkeypatch.setenv("APP_VERSION", "1.2.3")
+        self.app = create_app(
+            Settings.load(),
+            db,
+            clock=lambda: self.now,
+            rng=random.Random(7),
+            new_id=lambda: next(self.ids),
+        )
+        self.db = db
+        self.client = TestClient(self.app, base_url=HOME)
+
+    def get(self, path, **params):
+        return self.client.get(V1 + path, params=params)
+
+    def post(self, path, body):
+        return self.client.post(V1 + path, json=body)
+
+    def put(self, path, body):
+        return self.client.put(V1 + path, json=body)
+
+    def session(self):
+        r = self.get(f"/exams/{CODE}/session")
+        assert r.status_code == 200, r.text
+        return r.json()
+
+    def start(self, start="study-number", **more):
+        r = self.post(f"/exams/{CODE}/sessions", {"start": start, **more})
+        assert r.status_code == 200, r.text
+        return r.json()
+
+    def move(self, s, action, **body):
+        return self.post(
+            f"/exams/{CODE}/sessions/{s['sid']}/{action}", {"seen": s["seen"], **body}
+        )
+
+    def stored(self):
+        """Every progress row and the open session, for "nothing was written" checks."""
+        out = {}
+        for t in (
+            "answers",
+            "srs",
+            "results",
+            "flags",
+            "notes",
+            "overrides",
+            "reviews",
+            "sessions",
+        ):
+            out[t] = [
+                dict(r) for r in self.db.all(f"SELECT * FROM {t} ORDER BY 1, 2")
+            ]  # nosec B608
+        return out
+
+
+@pytest.fixture
+def w(tmp_path, monkeypatch):
+    return World(tmp_path, monkeypatch)
+
+
+def check(name, got):
+    path = FIXTURES / f"{name}.json"
+    if os.environ.get("RECORD_PHONE"):
+        FIXTURES.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            json.dumps(got, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+    assert got == json.loads(path.read_text(encoding="utf-8")), name
+
+
+def ok(r):
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def test_reads_match_fixtures(w):
+    check("status", ok(w.get("/status")))
+    check("runs", ok(w.get("/runs")))
+    check("exams", ok(w.get("/exams")))
+    check("questions", ok(w.get(f"/exams/{CODE}/questions")))
+    check("question", ok(w.get(f"/exams/{CODE}/questions/enb-1")))
+    check("review", ok(w.get(f"/exams/{CODE}/review")))
+    check("review-item", ok(w.get(f"/exams/{CODE}/review/enb-5")))
+
+
+def test_a_played_exam_and_study_session_match_fixtures(w):
+    s = w.start("exam", count=3, minutes=20)
+    check("session-exam", s)
+    s = ok(w.move(s, "go", to=1))
+    q = s["question"]
+    if q["interactive"]:
+        s = ok(w.move(s, "pick", qid=q["id"], item=[0, 0]))
+    else:
+        s = ok(w.move(s, "pick", qid=q["id"], letter=q["choices"][0]["letter"]))
+    s = ok(w.move(s, "mark", qid=q["id"]))
+    check("session-exam-answered", s)
+    w.now += timedelta(minutes=5)
+    check("results", ok(w.move(s, "finish")))
+    check("exam", ok(w.get(f"/exams/{CODE}")))
+    done = ok(w.move(w.session(), "done"))
+    assert done["in_progress"] is None and done["history"][0]["time_text"] == "5m"
+    s = w.start("study-number")
+    s = ok(w.move(s, "pick", qid="enb-1", letter="B"))
+    check("session-study-revealed", s)
+
+
+def test_an_exam_never_sends_the_answer_or_the_explanation(w):
+    s = w.start("exam", count=5)
+    for i in range(s["total"]):
+        s = ok(w.move(s, "go", to=i))
+        q = s["question"]
+        assert q["outcome"] is None and q["reveal"] is None and q["revealed"] is False
+        assert all(c["right"] is None for c in q["choices"])
+        assert all(
+            o["right"] is None
+            for it in (q["interactive"] or {"items": []})["items"]
+            for o in it["options"]
+        )
+        text = json.dumps(s)
+        assert "private range" not in text and "link-state" not in text
+    assert w.move(s, "show", qid=s["question"]["id"]).status_code == 422
+
+
+def test_study_reveals_only_once_complete(w):
+    s = w.start("study-number")
+    s = ok(w.move(s, "go", to=1))  # choose two
+    s = ok(w.move(s, "pick", qid="enb-2", letter="A"))
+    assert s["question"]["revealed"] is False and s["question"]["reveal"] is None
+    s = ok(w.move(s, "pick", qid="enb-2", letter="C"))
+    assert s["question"]["outcome"]["text"] == "Correct"
+    assert s["question"]["outcome"]["disputed"] == "Disputed"
+
+
+def test_two_devices_a_stale_move_is_409_and_writes_nothing(w):
+    phone = w.start("study-number")
+    other = dict(phone)  # the second device loaded the same screen
+    phone = ok(w.move(phone, "pick", qid="enb-1", letter="B"))
+    before = w.stored()
+    r = w.move(other, "pick", qid="enb-1", letter="C")
+    assert r.status_code == 409
+    assert r.json()["current"] == {"sid": phone["sid"], "version": phone["seen"]}
+    assert w.stored() == before
+    assert ok(w.move(phone, "go", to=1))["position"] == "2 / 4"
+
+
+def test_a_move_for_another_session_is_409(w):
+    s = w.start("study-number")
+    r = w.post(f"/exams/{CODE}/sessions/s-other/go", {"seen": s["seen"], "to": 1})
+    assert r.status_code == 409 and r.json()["current"]["sid"] == s["sid"]
+
+
+def test_after_the_deadline_a_move_is_422_and_the_exam_is_finished_as_of_the_deadline(
+    w,
+):
+    s = w.start("exam", count=3, minutes=1)
+    assert s["seconds_left"] == 60 and s["time_left"] == "1:00 left"
+    assert s["deadline_at"] == "2026-01-02T09:01:00Z"
+    w.now += timedelta(seconds=30)
+    assert w.session()["seconds_left"] == 30
+    w.now += timedelta(minutes=5)
+    q = s["question"]
+    body = (
+        {"item": [0, 0]} if q["interactive"] else {"letter": q["choices"][0]["letter"]}
+    )
+    r = w.move(s, "pick", qid=q["id"], **body)
+    assert r.status_code == 422 and r.json() == {"error": "This session has finished."}
+    assert not w.db.all("SELECT 1 FROM answers")  # the late pick was not recorded
+    res = w.db.all("SELECT seconds FROM results")
+    assert [r["seconds"] for r in res] == [60]
+    assert w.session()["state"] == "finished"
+
+
+def test_a_finished_session_refuses_moves(w):
+    s = w.start("study-number")
+    s = ok(w.move(s, "finish"))
+    assert s["state"] == "finished"
+    r = w.move(s, "go", to=0)
+    assert r.status_code == 422
+    r = w.move(s, "pick", qid="enb-1", letter="A")
+    assert r.status_code == 422
+
+
+def test_bad_choices_and_items_are_422_and_write_nothing(w):
+    s = w.start("study-number")
+    before = w.stored()
+    for body in (
+        {"qid": "enb-1", "letter": "Z"},
+        {"qid": "enb-1", "item": [0, 0]},
+        {"qid": "enb-2", "letter": "A"},  # not the question the session is on
+        {"qid": "enb-1", "letter": "A", "item": [0, 0]},
+        {"qid": "enb-1"},
+    ):
+        r = w.move(s, "pick", **body)
+        assert r.status_code == 422, body
+        assert set(r.json()) == {"error"}
+    assert w.move(s, "go", to=99).status_code == 422
+    assert w.move(s, "mark", qid="enb-1").status_code == 422  # not an exam
+    s = ok(w.move(s, "go", to=3))  # the hotspot
+    assert w.move(s, "pick", qid="enb-4", item=[2, 0]).status_code == 422
+    assert w.move(s, "pick", qid="enb-4", item=[0, 5]).status_code == 422
+    r = w.post(
+        f"/exams/{CODE}/sessions/{s['sid']}/pick",
+        {"seen": s["seen"], "qid": "enb-4", "item": [0]},
+    )
+    assert r.status_code == 422 and set(r.json()) == {"error"}
+    after = w.stored()
+    after["sessions"] = before["sessions"] = (
+        []
+    )  # the go moved the position, nothing else
+    assert after == before
+
+
+def test_starting_over_an_open_session_needs_its_id(w):
+    s = w.start("study-number")
+    r = w.post(f"/exams/{CODE}/sessions", {"start": "srs"})
+    assert r.status_code == 409 and r.json()["current"]["sid"] == s["sid"]
+    assert w.session()["sid"] == s["sid"]
+    new = w.start("srs", seen=s["sid"])
+    assert new["sid"] != s["sid"] and new["mode"] == "Spaced repetition"
+
+
+def test_start_refuses_what_the_form_cannot_send(w):
+    for body in (
+        {"start": "nonsense"},
+        {"start": "exam", "count": 0},
+        {"start": "exam", "minutes": 20000},
+        {"start": "exam", "topic": "Topic 9, Nowhere"},
+        {"start": "weak"},  # nothing weak yet: no questions match
+    ):
+        r = w.post(f"/exams/{CODE}/sessions", body)
+        assert r.status_code == 422, body
+    assert (
+        w.post(f"/exams/{CODE}/sessions", {"start": "exam", "extra": 1}).status_code
+        == 422
+    )
+    assert not w.db.all("SELECT 1 FROM sessions WHERE data IS NOT NULL")
+
+
+def test_no_session_and_unknowns_are_404_with_the_error_shape(w):
+    assert w.get(f"/exams/{CODE}/session").json() == {
+        "error": "No session is in progress."
+    }
+    for path in (
+        "/exams/zz-999",
+        f"/exams/{CODE}/questions/nope",
+        f"/exams/{CODE}/review/enb-1",
+        "/nope",
+    ):
+        r = w.get(path)
+        assert r.status_code == 404 and set(r.json()) == {"error"}, path
+
+
+@pytest.mark.parametrize("page", ["0", "x", "-1"])
+def test_a_bad_page_is_400(w, page):
+    assert w.get("/exams", page=page).status_code == 400
+    assert w.get("/runs", page=page).status_code == 400
+
+
+def test_a_bad_filter_is_400_and_a_filter_narrows(w):
+    assert w.get(f"/exams/{CODE}/questions", filter="nope").status_code == 400
+    got = ok(w.get(f"/exams/{CODE}/questions", filter="disputed"))
+    assert [r["id"] for r in got["items"]] == ["enb-2"] and got[
+        "shown"
+    ] == "1 of 5 shown"
+
+
+def test_reset_needs_the_mark_it_was_shown(w):
+    s = w.start("study-number")
+    ok(w.move(s, "pick", qid="enb-1", letter="B"))
+    mark = ok(w.get(f"/exams/{CODE}"))["reset"]["seen"]
+    s = ok(w.move(w.session(), "go", to=1))  # another device answers one more
+    s = ok(w.move(s, "pick", qid="enb-2", letter="A"))
+    ok(w.move(s, "pick", qid="enb-2", letter="C"))
+    before = w.stored()
+    r = w.post(f"/exams/{CODE}/reset", {"seen": mark})
+    assert r.status_code == 409 and r.json()["error"].startswith(
+        "Your progress changed"
+    )
+    assert w.stored() == before
+    exam = ok(w.post(f"/exams/{CODE}/reset", {"seen": r.json()["current"]}))
+    assert exam["in_progress"] is None and not w.db.all("SELECT 1 FROM answers")
+
+
+def test_review_is_bound_to_the_transcription_it_showed(w):
+    item = ok(w.get(f"/exams/{CODE}/review/enb-5"))
+    assert (
+        w.post(
+            f"/exams/{CODE}/review/enb-5",
+            {"seen": "0" * 16, "action": "accept", "items": [0]},
+        ).status_code
+        == 409
+    )
+    assert (
+        w.post(
+            f"/exams/{CODE}/review/enb-5",
+            {"seen": item["seen"], "action": "accept", "items": [5]},
+        ).status_code
+        == 422
+    )
+    assert (
+        w.post(
+            f"/exams/{CODE}/review/enb-5",
+            {"seen": item["seen"], "action": "accept", "items": []},
+        ).status_code
+        == 422
+    )
+    assert not w.db.all("SELECT 1 FROM reviews")
+    queue = ok(
+        w.post(
+            f"/exams/{CODE}/review/enb-5",
+            {"seen": item["seen"], "action": "accept", "items": [0]},
+        )
+    )
+    assert (
+        queue["items"] == []
+        and w.db.all("SELECT status FROM reviews")[0]["status"] == "reviewed"
+    )
+    r = w.post(
+        f"/exams/{CODE}/review/enb-5", {"seen": item["seen"], "action": "reject"}
+    )
+    assert r.status_code == 422  # no longer waits
+
+
+def test_note_override_and_flag(w):
+    q = ok(
+        w.put(
+            f"/exams/{CODE}/questions/enb-1/note",
+            {"seen": "", "text": "Remember 10/8."},
+        )
+    )
+    assert q["reveal"]["note"] == "Remember 10/8."
+    r = w.put(
+        f"/exams/{CODE}/questions/enb-1/note", {"seen": "", "text": "Something else"}
+    )
+    assert r.status_code == 409 and r.json()["current"] == "Remember 10/8."
+    q = ok(
+        w.put(f"/exams/{CODE}/questions/enb-1/override", {"seen": None, "answer": "c"})
+    )
+    assert q["reveal"]["override"] == "C" and q["basis"] == "Your override"
+    assert (
+        w.put(
+            f"/exams/{CODE}/questions/enb-1/override", {"seen": None, "answer": "D"}
+        ).status_code
+        == 409
+    )
+    assert (
+        w.put(
+            f"/exams/{CODE}/questions/enb-1/override", {"seen": "C", "answer": "12"}
+        ).status_code
+        == 422
+    )
+    assert (
+        w.put(
+            f"/exams/{CODE}/questions/enb-4/override", {"seen": None, "answer": "A"}
+        ).status_code
+        == 422
+    )
+    q = ok(w.put(f"/exams/{CODE}/questions/enb-1/flag", {"flagged": True}))
+    assert q["flagged"] == "Flagged"
+    assert (
+        ok(w.put(f"/exams/{CODE}/questions/enb-1/flag", {"flagged": True}))["flagged"]
+        == "Flagged"
+    )
+
+
+def test_a_cross_site_write_is_refused_and_another_host_is_not_answered(w):
+    r = w.client.post(
+        f"{V1}/exams/{CODE}/sessions",
+        json={"start": "study"},
+        headers={"sec-fetch-site": "cross-site"},
+    )
+    assert r.status_code == 403 and set(r.json()) == {"error"}
+    assert (
+        w.client.get(f"{V1}/status", headers={"host": "elsewhere.example"}).status_code
+        == 400
+    )
+    assert not w.db.all("SELECT 1 FROM sessions WHERE data IS NOT NULL")
+
+
+def test_no_answer_holds_the_upload_key(w):
+    s = w.start("exam")
+    for path in ("/status", "/exams", f"/exams/{CODE}", f"/exams/{CODE}/session"):
+        assert KEY not in w.get(path).text
+    assert KEY not in json.dumps(s)
+
+
+def test_the_player_page_shares_the_version_and_refuses_an_older_copy(w):
+    s = w.start("study-number")
+    page = w.client.get(f"/x/{CODE}/play")
+    assert f'name="seen" value="{s["seen"]}"' in page.text
+    ok(w.move(s, "go", to=2))  # the phone moved on
+
+    def form(path, **data):
+        return w.client.post(
+            path,
+            content=urlencode(data),
+            headers={
+                "content-type": "application/x-www-form-urlencoded",
+                "origin": HOME,
+            },
+            follow_redirects=False,
+        )
+
+    before = w.stored()
+    r = form(
+        f"/x/{CODE}/play/pick", sid=s["sid"], seen=s["seen"], qid="enb-3", pick="A"
+    )
+    assert r.status_code == 303 and w.stored() == before
+    now = w.session()
+    form(f"/x/{CODE}/play/pick", sid=s["sid"], seen=now["seen"], qid="enb-3", pick="A")
+    assert w.session()["question"]["revealed"] is True
+
+
+def test_pages_and_phone_use_the_same_words(w):
+    s = w.start("exam", count=3)
+    page = w.client.get(f"/x/{CODE}/play").text
+    for text in (
+        s["position"],
+        s["time_left"],
+        s["actions"]["mark"],
+        s["actions"]["end_exam"],
+    ):
+        assert text in page
+    exam = ok(w.get(f"/exams/{CODE}"))
+    page = w.client.get(f"/x/{CODE}").text
+    assert exam["in_progress"]["text"] in page and exam["to_review_text"] in page
+    assert all(b["label"] in page for m in exam["start"]["modes"] for b in m["buttons"])
+    assert play.MODE_NAME["exam"] == s["mode"]
