@@ -15,12 +15,11 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 import pytest
-from fastapi.testclient import TestClient
-
 from examprep import play, store
 from examprep.config import Settings
 from examprep.db import open_db
 from examprep.web import create_app
+from fastapi.testclient import TestClient
 
 FIXTURES = Path(__file__).parent / "fixtures" / "phone"
 CODE = "enb-101"
