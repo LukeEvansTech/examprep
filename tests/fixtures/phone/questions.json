@@ -1,0 +1,112 @@
+{
+  "items": [
+    {
+      "id": "enb-1",
+      "number": 1,
+      "text": "Which address is a private IPv4 address?",
+      "last_try": null,
+      "last_try_text": "Unseen",
+      "last_try_tone": "plain",
+      "short_label": "Q1",
+      "marks": [],
+      "mark_badges": []
+    },
+    {
+      "id": "enb-2",
+      "number": 2,
+      "text": "Which two are transport protocols?",
+      "last_try": null,
+      "last_try_text": "Unseen",
+      "last_try_tone": "plain",
+      "short_label": "Q2",
+      "marks": ["Disputed"],
+      "mark_badges": [
+        {
+          "key": "disputed",
+          "label": "Disputed",
+          "tone": "warn"
+        }
+      ]
+    },
+    {
+      "id": "enb-3",
+      "number": 3,
+      "text": "What does a default route match?",
+      "last_try": null,
+      "last_try_text": "Unseen",
+      "last_try_tone": "plain",
+      "short_label": "Q3",
+      "marks": [],
+      "mark_badges": []
+    },
+    {
+      "id": "enb-4",
+      "number": 4,
+      "text": "Choose the protocol and area for router R1.",
+      "last_try": null,
+      "last_try_text": "Unseen",
+      "last_try_tone": "plain",
+      "short_label": "Q4",
+      "marks": [],
+      "mark_badges": []
+    },
+    {
+      "id": "enb-5",
+      "number": 5,
+      "text": "Place TCP in its layer.",
+      "last_try": null,
+      "last_try_text": "Unseen",
+      "last_try_tone": "plain",
+      "short_label": "Q5",
+      "marks": ["Needs review"],
+      "mark_badges": [
+        {
+          "key": "needsReview",
+          "label": "Needs review",
+          "tone": "warn"
+        }
+      ]
+    }
+  ],
+  "page": 1,
+  "pages": 1,
+  "per_page": 50,
+  "total": 5,
+  "shown": "5 of 5 shown",
+  "filters": ["all", "unseen", "wrong", "right", "flagged", "disputed", "notes"],
+  "title": "Questions",
+  "search_prompt": "Search text, or #number",
+  "filter_label": "Filter",
+  "filter_choices": [
+    {
+      "key": "all",
+      "label": "All"
+    },
+    {
+      "key": "unseen",
+      "label": "Unseen"
+    },
+    {
+      "key": "wrong",
+      "label": "Wrong"
+    },
+    {
+      "key": "right",
+      "label": "Right"
+    },
+    {
+      "key": "flagged",
+      "label": "Flagged"
+    },
+    {
+      "key": "disputed",
+      "label": "Disputed"
+    },
+    {
+      "key": "notes",
+      "label": "Notes"
+    }
+  ],
+  "count_text": "5 questions",
+  "empty": null
+}

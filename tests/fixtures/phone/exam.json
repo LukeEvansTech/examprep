@@ -1,0 +1,180 @@
+{
+  "code": "enb-101",
+  "code_label": "ENB-101",
+  "title": "Example Networking Basics",
+  "question_count": 5,
+  "total_on_site": 8,
+  "imported": "5 of 8 questions imported",
+  "imported_at": "2026-01-02T08:00:00Z",
+  "headings": {
+    "practise": "Practise",
+    "by_topic": "By topic",
+    "history": "Exam history",
+    "start_over": "Start over"
+  },
+  "browse_label": "Browse and search all questions",
+  "topics_empty": null,
+  "history_empty": null,
+  "tiles": [
+    {
+      "key": "seen",
+      "label": "Seen",
+      "value": "1/5"
+    },
+    {
+      "key": "accuracy",
+      "label": "Last-try accuracy",
+      "value": "0%"
+    },
+    {
+      "key": "due",
+      "label": "Due",
+      "value": "0"
+    },
+    {
+      "key": "weak",
+      "label": "Weak",
+      "value": "1"
+    }
+  ],
+  "in_progress": null,
+  "to_review": 1,
+  "to_review_text": "1 transcribed question waits to be reviewed before it counts.",
+  "start": {
+    "modes": [
+      {
+        "key": "exam",
+        "title": "Exam",
+        "text": "Timed, and scored only at the end.",
+        "buttons": [
+          {
+            "start": "exam",
+            "label": "Start exam",
+            "enabled": true
+          }
+        ]
+      },
+      {
+        "key": "study",
+        "title": "Study",
+        "text": "Shows the answer and explanation as soon as you pick.",
+        "buttons": [
+          {
+            "start": "study",
+            "label": "Shuffled",
+            "enabled": true
+          },
+          {
+            "start": "study-number",
+            "label": "In order",
+            "enabled": true
+          }
+        ]
+      },
+      {
+        "key": "srs",
+        "title": "Spaced repetition",
+        "text": "0 due, topped up with new questions.",
+        "buttons": [
+          {
+            "start": "srs",
+            "label": "Start",
+            "enabled": true
+          }
+        ]
+      },
+      {
+        "key": "weak",
+        "title": "Weak spots",
+        "text": "Questions you last got wrong or flagged (1).",
+        "buttons": [
+          {
+            "start": "weak",
+            "label": "Start",
+            "enabled": true
+          }
+        ]
+      }
+    ],
+    "count": {
+      "label": "Questions",
+      "default": 3,
+      "min": 1,
+      "max": 5
+    },
+    "minutes": {
+      "label": "Minutes",
+      "default": 20,
+      "min": 1,
+      "max": 10080
+    },
+    "topic": {
+      "label": "Topic filter, for every mode",
+      "choices": [
+        {
+          "value": "",
+          "label": "All topics"
+        },
+        {
+          "value": "Topic 1, Addressing",
+          "label": "Topic 1, Addressing"
+        },
+        {
+          "value": "Topic 2, Routing",
+          "label": "Topic 2, Routing"
+        }
+      ]
+    },
+    "abandon": {
+      "text": "A session is in progress. Abandon it and start a new one?",
+      "yes": "Abandon and start"
+    }
+  },
+  "topics": [
+    {
+      "topic": "Topic 1, Addressing",
+      "name": "Addressing",
+      "seen": 1,
+      "total": 2,
+      "seen_text": "1/2",
+      "pct": 0,
+      "right_text": "0%",
+      "result": "Below pass mark",
+      "passed": false,
+      "tone": "bad",
+      "seen_label": "Seen"
+    },
+    {
+      "topic": "Topic 2, Routing",
+      "name": "Routing",
+      "seen": 0,
+      "total": 3,
+      "seen_text": "0/3",
+      "pct": null,
+      "right_text": "—",
+      "result": null,
+      "passed": null,
+      "tone": "plain",
+      "seen_label": "Seen"
+    }
+  ],
+  "history": [
+    {
+      "date": "2 Jan",
+      "correct": 0,
+      "total": 3,
+      "pct": 0,
+      "score_text": "0/3 0%",
+      "passed": false,
+      "result": "Fail",
+      "tone": "bad",
+      "time_text": "5m"
+    }
+  ],
+  "reset": {
+    "label": "Reset progress",
+    "note": "Clears your answers, schedule, flags, history and any open session. Your notes and own answers stay.",
+    "seen": "e19d0ff7b5ea5afd",
+    "prompt": "Reset all progress in this exam? That deletes 3 answers, cards and results, the flags and any open session. Your notes and own answers stay."
+  }
+}

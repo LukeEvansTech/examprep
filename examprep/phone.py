@@ -1,0 +1,550 @@
+"""JSON for the phone app under ``/api/v1``, read and written through the pages' own functions.
+
+No sign-in here: the gateway checks the phone's token on the same route as the browser's cookie.
+Keys are snake_case, times ISO 8601 in UTC or null, lists are ``api.paged``, errors are
+``{"error": ...}``. Every word shown comes from ``words`` (or ``play.MODE_NAME``,
+``views.BASIS``), as on the pages.
+
+What a write carries as ``seen``:
+
+- a move in the open session (pick, show, mark, go, finish, done): the session's
+  ``play.version``, which the player's forms carry too; the session's id is in the path;
+- a start: the id of the unfinished session the phone showed and agrees to abandon, or null;
+- a note: the note text shown; an override: the override shown (null for none);
+- a review: the transcription's fingerprint (``store.transcription_rev``), as its form;
+- a reset: the progress mark (``store.progress_mark``), as its confirmation.
+
+Each check runs inside the write's ``BEGIN IMMEDIATE`` transaction. Stale is 409 with
+``current``; a write the state does not allow is 422; an unknown exam, question or session
+is 404. An exam past its deadline is finished as of the deadline by whichever request comes
+first, as on the pages: a move after it answers 422 and the session reads as finished.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import Any
+
+from fastapi import APIRouter, Depends, FastAPI, Request
+from fieldkit import api, guard  # type: ignore[import-untyped,import-not-found]
+from pydantic import BaseModel, ConfigDict, Field
+
+from . import play, play_web, review_web, rules, store, views, words
+from .phone_shapes import (
+    MAX_COUNT,
+    MAX_MINUTES,
+    _current,
+    _exam,
+    _listed,
+    _page,
+    _question,
+    _review_item,
+    session_view,
+)
+
+USER_ID = play_web.USER_ID
+MAX_NOTE = 20000
+OVER = "This session has finished."
+STEP_REFUSED = "That cannot be done to this question now."
+
+
+class _Body(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class Start(_Body):
+    start: str
+    seen: str | None = None
+    count: int | None = None
+    minutes: int | None = None
+    topic: str = ""
+
+
+class Seen(_Body):
+    seen: str
+
+
+class Pick(Seen):
+    qid: str
+    letter: str | None = None
+    item: list[int] | None = Field(default=None, min_length=2, max_length=2)
+
+
+class OnQuestion(Seen):
+    qid: str
+
+
+class Go(Seen):
+    to: int
+
+
+class Flag(_Body):
+    flagged: bool
+
+
+class Note(_Body):
+    seen: str
+    text: str
+
+
+class Override(_Body):
+    seen: str | None
+    answer: str
+
+
+class Review(_Body):
+    seen: str
+    action: str
+    items: list[int] | None = None
+
+
+def install(  # pylint: disable=too-many-locals,too-many-statements
+    app: FastAPI, env: play_web.Env, version: str, tz: str
+) -> None:
+    """Add the phone's routes, behind the pages' cross-site rule (a phone sends no Origin)."""
+    router = APIRouter(prefix=api.PREFIX, dependencies=[Depends(guard.same_origin)])
+    db = env.db
+
+    def read(code: str) -> tuple[dict[str, Any], dict[str, Any]]:
+        b = store.bank(db, code) if play_web.EXAM_CODE.fullmatch(code) else None
+        if b is None:
+            raise api.Problem(404, "No exam has that code.")
+        return b, store.state(db, USER_ID, code)
+
+    def tx(code: str, work: Callable[[play.Ctx], Any]) -> Any:
+        """Run ``work`` in the pages' write transaction. ``work`` returns its answer, or a
+        ``Problem`` to raise once the transaction has committed (so an expiry it wrote stays).
+        """
+        out = play_web.run_tx(env, code, work)
+        if isinstance(out, api.Problem):
+            raise out
+        return out
+
+    # shortcut: no scheduler and no run ledger, so status is written here and the runs list
+    # is always one empty page; if the app gains a ledger, use api.mount instead.
+    @router.get("/status")
+    def status() -> dict[str, Any]:
+        return {
+            "name": "examprep",
+            "version": version,
+            "api": api.VERSION,
+            "running": False,
+            "last_run": None,
+            "last_success_at": None,
+            "next_run_at": None,
+        }
+
+    @router.get("/runs")
+    def runs(request: Request) -> dict[str, Any]:
+        return api.paged([], api.page_number(request), 0)
+
+    @router.get("/exams")
+    def exams(request: Request) -> dict[str, Any]:
+        now = env.clock()
+        rows = []
+        for e in store.exams(db):
+            b, st = read(e["code"])
+            rows.append(_listed(e, b, st, now))
+        return {
+            **_page(rows, request),
+            "title": words.TITLES["exams"],
+            "titles": words.TITLES,
+            "count_text": words.counted(len(rows), "exam", "exams"),
+            "empty": (
+                None if rows else {"title": words.NO_EXAMS, "text": words.NO_EXAMS_LINE}
+            ),
+        }
+
+    @router.get("/exams/{code}")
+    def exam(code: str) -> dict[str, Any]:
+        b, st = read(code)
+        return _exam(b, st, tz, env.clock())
+
+    @router.get("/exams/{code}/questions")
+    def browse(request: Request, code: str) -> dict[str, Any]:
+        b, st = read(code)
+        filt = request.query_params.get("filter", "all")
+        if filt not in views.FILTERS:
+            raise api.Problem(400, f"filter must be one of {', '.join(views.FILTERS)}")
+        rows = views.browse(b, st, filt, request.query_params.get("q", ""))
+        out = _page(
+            [
+                {
+                    "id": r["id"],
+                    "number": r["number"],
+                    "text": r["text"],
+                    "last_try": r["dot"] or None,
+                    "last_try_text": words.LAST_TRY[r["dot"]],
+                    "last_try_tone": words.LAST_TRY_TONES[r["dot"]],
+                    "short_label": words.qnum(r["number"]),
+                    "marks": [label for k, label in words.MARKS.items() if r[k]],
+                    "mark_badges": [
+                        {"key": k, "label": label, "tone": words.MARK_TONES[k]}
+                        for k, label in words.MARKS.items()
+                        if r[k]
+                    ],
+                }
+                for r in rows
+            ],
+            request,
+        )
+        return {
+            **out,
+            "shown": words.shown(len(rows), len(b["questions"])),
+            "filters": views.FILTERS,
+            "title": words.TITLES["questions"],
+            "search_prompt": words.SEARCH_PROMPT,
+            "filter_label": words.FILTER_LABEL,
+            "filter_choices": [
+                {"key": k, "label": words.FILTER_LABELS[k]} for k in views.FILTERS
+            ],
+            "count_text": words.counted(len(rows), "question", "questions"),
+            "empty": (
+                words.NO_BANK
+                if not b["questions"]
+                else None if rows else words.NO_QUESTION_MATCH
+            ),
+        }
+
+    @router.get("/exams/{code}/questions/{qid}")
+    def question(code: str, qid: str) -> dict[str, Any]:
+        b, st = read(code)
+        return _question(code, b, st, qid)
+
+    def on_question(code: str, qid: str, change: Callable[[play.Ctx], Any]) -> dict:
+        def work(ctx: play.Ctx) -> Any:
+            if qid not in ctx.by_id:
+                return api.Problem(404, "No question has that id in this exam.")
+            return change(ctx)
+
+        tx(code, work)
+        b, st = read(code)
+        return _question(code, b, st, qid)
+
+    @router.put("/exams/{code}/questions/{qid}/flag")
+    def flag(code: str, qid: str, body: Flag) -> dict[str, Any]:
+        """The page's flag form: the state wanted, so a repeat changes nothing."""
+        return on_question(
+            code,
+            qid,
+            lambda ctx: play.toggle_flag(ctx, qid, "on" if body.flagged else "off"),
+        )
+
+    @router.put("/exams/{code}/questions/{qid}/note")
+    def note(code: str, qid: str, body: Note) -> dict[str, Any]:
+        if len(body.text) > MAX_NOTE:
+            raise api.Problem(422, f"A note is at most {MAX_NOTE} characters.")
+
+        def change(ctx: play.Ctx) -> Any:
+            now = next(
+                (n["text"] for n in ctx.state["notes"] if n["questionId"] == qid), ""
+            )
+            if body.seen != now:
+                return api.Problem(
+                    409, "This has changed since it was loaded. Reload it.", current=now
+                )
+            return play.save_note(ctx, qid, body.text)
+
+        return on_question(code, qid, change)
+
+    @router.put("/exams/{code}/questions/{qid}/override")
+    def override(code: str, qid: str, body: Override) -> dict[str, Any]:
+        def change(ctx: play.Ctx) -> Any:
+            if rules.is_interactive(ctx.by_id[qid]):
+                return api.Problem(
+                    422, "A hotspot or drag-drop answer has no override."
+                )
+            now = views.question(ctx.by_id[qid], ctx.state)["override"]
+            if body.seen != now:
+                return api.Problem(
+                    409, "This has changed since it was loaded. Reload it.", current=now
+                )
+            if body.answer.strip() and play.letters(body.answer) is None:
+                return api.Problem(422, "An answer is one or more letters.")
+            return play.save_override(ctx, qid, body.answer)
+
+        return on_question(code, qid, change)
+
+    @router.post("/exams/{code}/sessions")
+    def start(code: str, body: Start) -> dict[str, Any]:
+        """The exam page's start form. ``seen`` names the unfinished session to abandon."""
+        if body.start not in play_web.STARTS:
+            raise api.Problem(422, f"start must be one of {', '.join(play_web.STARTS)}")
+        if body.count is not None and not 1 <= body.count <= MAX_COUNT:
+            raise api.Problem(422, f"count must be from 1 to {MAX_COUNT}")
+        if body.minutes is not None and not 1 <= body.minutes <= MAX_MINUTES:
+            raise api.Problem(422, f"minutes must be from 1 to {MAX_MINUTES}")
+
+        def work(ctx: play.Ctx) -> Any:
+            if body.topic and body.topic not in {
+                q["topic"] for q in ctx.bank["questions"]
+            }:
+                return api.Problem(422, "No topic has that name in this exam.")
+            got, s = play_web.begin(
+                ctx,
+                env,
+                body.start,
+                count=body.count,
+                minutes=body.minutes,
+                topic=body.topic,
+                expect=body.seen,
+            )
+            if got == "none" or s is None:
+                return api.Problem(422, words.NO_MATCH)
+            if got == "ask":
+                current = {"sid": s["id"], "version": play.version(s)}
+                return api.Problem(409, words.ABANDON, current=current)
+            ctx.reload()
+            return session_view(ctx, s)
+
+        return tx(code, work)
+
+    @router.get("/exams/{code}/session")
+    def session(code: str) -> dict[str, Any]:
+        """The open session, as the player page shows it; an exam past its deadline is finished
+        here, as the page does."""
+
+        def work(ctx: play.Ctx) -> Any:
+            s = play.saved(ctx)
+            if s is None:
+                return api.Problem(404, words.NO_SESSION)
+            s = play.expire(ctx, s) or s
+            ctx.reload()
+            return session_view(ctx, s)
+
+        return tx(code, work)
+
+    def moved(
+        code: str,
+        sid: str,
+        seen: str,
+        step: Callable[[play.Ctx, play.Session], play.Session | None],
+        check: Callable[[play.Ctx, play.Session], str | None] | None = None,
+    ) -> dict[str, Any]:
+        """One move through the player's own ``move``; ``check`` refuses a move the step
+        would ignore, with a sentence."""
+        said: list[str] = []
+
+        def guarded(ctx: play.Ctx, s: play.Session) -> play.Session | None:
+            why = check(ctx, s) if check else None
+            if why:
+                said.append(why)
+                return None
+            return step(ctx, s)
+
+        def work(ctx: play.Ctx) -> Any:
+            got = play_web.move(ctx, sid, seen, guarded)
+            if got == "none":
+                return api.Problem(404, words.NO_SESSION)
+            if got in ("other", "stale"):
+                return api.Problem(
+                    409,
+                    "This has changed since it was loaded. Reload it.",
+                    current=_current(ctx),
+                )
+            if got == "over":
+                return api.Problem(422, OVER)
+            if got == "refused":
+                return api.Problem(422, said[0] if said else STEP_REFUSED)
+            ctx.reload()
+            return session_view(ctx, play.saved(ctx))  # type: ignore[arg-type]
+
+        return tx(code, work)
+
+    def here(qid: str) -> Callable[[play.Ctx, play.Session], str | None]:
+        def check(ctx: play.Ctx, s: play.Session) -> str | None:
+            q = play.here(ctx, s)
+            return (
+                None
+                if q is not None and q["id"] == qid
+                else "That is not the question the session is on."
+            )
+
+        return check
+
+    @router.post("/exams/{code}/sessions/{sid}/pick")
+    def pick(code: str, sid: str, body: Pick) -> dict[str, Any]:
+        """A tap on a choice (``letter``) or on an item's option (``item``: item, option)."""
+        if (body.letter is None) == (body.item is None):
+            raise api.Problem(422, "Send a letter or an item, not both.")
+
+        def check(ctx: play.Ctx, s: play.Session) -> str | None:
+            why = here(body.qid)(ctx, s)
+            if why:
+                return why
+            q = play.here(ctx, s)
+            assert q is not None  # here() said it is the current question
+            if s["mode"] != "exam" and s["checked"].get(body.qid):
+                return "The answer is already shown."
+            if rules.is_interactive(q):
+                items = q["enrichment"]["interactive"]["items"]
+                i = body.item
+                if (
+                    i is None
+                    or not 0 <= i[0] < len(items)
+                    or not 0 <= i[1] < len(items[i[0]]["options"])
+                ):
+                    return "That question has no such item and option."
+            elif body.letter not in {c["letter"] for c in q["choices"]}:
+                return "That question has no such choice."
+            return None
+
+        item = (body.item[0], body.item[1]) if body.item else None
+        return moved(
+            code,
+            sid,
+            body.seen,
+            lambda ctx, s: play.pick(ctx, s, body.qid, body.letter or "", item),
+            check,
+        )
+
+    @router.post("/exams/{code}/sessions/{sid}/show")
+    def show(code: str, sid: str, body: OnQuestion) -> dict[str, Any]:
+        def check(ctx: play.Ctx, s: play.Session) -> str | None:
+            if s["mode"] == "exam":
+                return "An exam shows no answers until it is finished."
+            return here(body.qid)(ctx, s) or (
+                "The answer is already shown." if s["checked"].get(body.qid) else None
+            )
+
+        return moved(
+            code, sid, body.seen, lambda ctx, s: play.show(ctx, s, body.qid), check
+        )
+
+    @router.post("/exams/{code}/sessions/{sid}/mark")
+    def mark(code: str, sid: str, body: OnQuestion) -> dict[str, Any]:
+        def check(ctx: play.Ctx, s: play.Session) -> str | None:
+            if s["mode"] != "exam":
+                return "Only an exam marks questions for review."
+            return here(body.qid)(ctx, s)
+
+        return moved(
+            code, sid, body.seen, lambda ctx, s: play.mark(ctx, s, body.qid), check
+        )
+
+    @router.post("/exams/{code}/sessions/{sid}/go")
+    def go(code: str, sid: str, body: Go) -> dict[str, Any]:
+        def check(ctx: play.Ctx, s: play.Session) -> str | None:
+            n = len(play.questions(ctx, s))
+            return None if 0 <= body.to < n else "No question has that position."
+
+        return moved(
+            code, sid, body.seen, lambda ctx, s: play.go(ctx, s, body.to), check
+        )
+
+    @router.post("/exams/{code}/sessions/{sid}/finish")
+    def finish(code: str, sid: str, body: Seen) -> dict[str, Any]:
+        """Finish now: the phone asks ``finish_prompt`` first, as the page does."""
+        return moved(code, sid, body.seen, lambda ctx, s: play.finish(ctx, s, ctx.now))
+
+    @router.post("/exams/{code}/sessions/{sid}/done")
+    def done(code: str, sid: str, body: Seen) -> dict[str, Any]:
+        """Leave the results (or a session whose questions are all gone): the page's Done."""
+
+        def work(ctx: play.Ctx) -> Any:
+            s = play.saved(ctx)
+            if s is None:
+                return api.Problem(404, words.NO_SESSION)
+            if s["id"] != sid or body.seen != play.version(s):
+                return api.Problem(
+                    409,
+                    "This has changed since it was loaded. Reload it.",
+                    current=_current(ctx),
+                )
+            if not (s.get("finished") or not play.questions(ctx, s)):
+                return api.Problem(422, "This session has not finished.")
+            play.clear(ctx)
+            ctx.reload()
+            return None
+
+        tx(code, work)
+        b, st = read(code)
+        return _exam(b, st, tz, env.clock())
+
+    @router.get("/exams/{code}/review")
+    def review_queue(request: Request, code: str) -> dict[str, Any]:
+        b, st = read(code)
+        rows = [r for r in views.browse(b, st, "all", "") if r["needsReview"]]
+        out = _page(
+            [
+                {
+                    "id": r["id"],
+                    "number": r["number"],
+                    "short_label": words.qnum(r["number"]),
+                    "text": r["text"],
+                }
+                for r in rows
+            ],
+            request,
+        )
+        return {
+            **out,
+            "title": words.TITLES["review"],
+            "lead": words.REVIEW_LEAD,
+            "count_text": words.counted(len(rows), "question", "questions"),
+            "empty": None if rows else words.NOTHING_TO_REVIEW,
+        }
+
+    def waiting(b: dict[str, Any], qid: str) -> dict[str, Any]:
+        q = next((x for x in b["questions"] if x["id"] == qid), None)
+        if q is None or not rules.is_interactive(q):
+            raise api.Problem(404, "No transcribed question has that id in this exam.")
+        return q
+
+    @router.get("/exams/{code}/review/{qid}")
+    def review_one(code: str, qid: str) -> dict[str, Any]:
+        b, st = read(code)
+        q = waiting(b, qid)
+        if not rules.needs_review(q, st):
+            raise api.Problem(422, "This question no longer waits for review.")
+        return _review_item(code, q)
+
+    @router.post("/exams/{code}/review/{qid}")
+    def review(request: Request, code: str, qid: str, body: Review) -> dict[str, Any]:
+        """The review form: ``accept`` with one option number per item, or ``reject``."""
+        if body.action not in ("accept", "reject"):
+            raise api.Problem(422, "action must be accept or reject")
+
+        def work(ctx: play.Ctx) -> Any:
+            q = waiting(ctx.bank, qid)
+            if not rules.needs_review(q, ctx.state):
+                return api.Problem(422, "This question no longer waits for review.")
+            inter = q["enrichment"]["interactive"]
+            rev = store.transcription_rev(inter)
+            if body.seen != rev:
+                return api.Problem(
+                    409, "This has changed since it was loaded. Reload it.", current=rev
+                )
+            if body.action == "reject":
+                review_web.record(ctx, q, None)
+                return None
+            got = body.items or []
+            its = inter["items"]
+            if len(got) != len(its) or any(
+                not 0 <= n < len(it["options"]) for n, it in zip(got, its)
+            ):
+                return api.Problem(422, "Each item needs one of its own options.")
+            review_web.record(ctx, q, [it["options"][n] for n, it in zip(got, its)])
+            return None
+
+        tx(code, work)
+        return review_queue(request, code)
+
+    @router.post("/exams/{code}/reset")
+    def reset(code: str, body: Seen) -> dict[str, Any]:
+        """The reset confirmation: ``seen`` is the progress mark the exam showed."""
+
+        def work(ctx: play.Ctx) -> Any:
+            if not review_web.reset_if(ctx, body.seen):
+                return api.Problem(
+                    409,
+                    words.reset_prompt(review_web.reset_count(ctx.state), again=True),
+                    current=store.progress_mark(ctx.state),
+                )
+            return None
+
+        tx(code, work)
+        b, st = read(code)
+        return _exam(b, st, tz, env.clock())
+
+    app.include_router(router)

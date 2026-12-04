@@ -24,7 +24,7 @@ from fieldkit import guard  # type: ignore[import-untyped,import-not-found]
 from fieldkit.db import DB  # type: ignore[import-untyped,import-not-found]
 from starlette.concurrency import run_in_threadpool
 
-from . import play, rules, store, views
+from . import play, rules, store, views, words
 
 USER_ID = 1  # the seeded local user, which the first sign-in takes over
 EXAM_CODE = re.compile(r"[a-z0-9-]{2,40}")
@@ -99,23 +99,90 @@ def _item(f: dict[str, str]) -> tuple[int, int] | None:
     return (int(m[1]), int(m[2])) if m else None
 
 
+def run_tx[T](env: Env, code: str, work: Callable[[play.Ctx], T]) -> T:
+    """Run ``work`` on the exam's bank and the person's state in one ``BEGIN IMMEDIATE``
+    transaction and return what it returns; an unknown exam is a 404."""
+    with env.db.tx() as c:
+        c.execute("BEGIN IMMEDIATE")
+        rd = store.Conn(c)
+        b = store.bank(rd, code) if EXAM_CODE.fullmatch(code) else None
+        if b is None:
+            raise HTTPException(404, "No exam has that code.")
+        st = store.state(rd, USER_ID, code)
+        return work(play.Ctx(c, USER_ID, code, b, st, env.clock()))
+
+
+def move(
+    ctx: play.Ctx,
+    sid: str,
+    seen: str | None,
+    step: Callable[[play.Ctx, play.Session], play.Session | None],
+) -> str:
+    """One move in the open session, checked and saved in the caller's transaction. ``seen`` is
+    the ``play.version`` the move was made on (``None``: not checked, as a form drawn before it
+    existed). Returns what happened: ``none`` (no session), ``other`` (another session is
+    open), ``over`` (finished, or past its deadline and finished now), ``stale``, ``refused``
+    (the step changes nothing) or ``done``."""
+    s = play.saved(ctx)
+    if s is None:
+        return "none"
+    if s["id"] != sid:
+        return "other"
+    if play.expire(ctx, s) is not None or s.get("finished"):
+        return "over"
+    if seen is not None and seen != play.version(s):
+        return "stale"
+    new = step(ctx, s)
+    if new is None:
+        return "refused"
+    play.save(ctx, new)
+    return "done"
+
+
+def begin(  # pylint: disable=too-many-arguments
+    ctx: play.Ctx,
+    env: Env,
+    start: str,
+    *,
+    count: int | None,
+    minutes: int | None,
+    topic: str,
+    expect: str | None,
+) -> tuple[str, play.Session | None]:
+    """Start a session the way the exam page's form does. ``expect`` is the id of the open
+    session the person agreed to abandon. Returns ``("ask", open session)`` when an unfinished
+    session other than that one is open (nothing written but an expiry), ``("none", None)``
+    when no questions match, else ``("started", session)``."""
+    mode, order = STARTS[start]
+    cur = play.saved(ctx)
+    if cur is not None:  # an exam past its deadline ends; it is not abandoned
+        ended = play.expire(ctx, cur)
+        if ended is not None:
+            cur = ended
+            ctx.reload()  # its answers are written; the new picks must see them
+    if cur is not None and not cur.get("finished") and expect != cur["id"]:
+        return "ask", cur
+    st = rules.stats(ctx.bank["questions"], ctx.state, ctx.now)
+    s = play.start(
+        ctx,
+        mode,
+        count=count or play.default_count(ctx.bank, st),
+        minutes=minutes or ctx.bank["exam"]["settings"]["minutes"],
+        topic=topic,
+        order=order,
+        session_id=env.new_id(),
+        rng=env.rng,
+    )
+    return ("none", None) if s is None else ("started", s)
+
+
 def make_transact(env: Env) -> Callable[[Request, str, Work], Awaitable[Response]]:
     """``transact(request, code, work)``: run ``work`` on the exam's bank and the person's state in
     one write transaction. It returns a path (a redirect) or a template and what it shows.
     """
 
     async def transact(request: Request, code: str, work: Work) -> Response:
-        def run() -> str | Page:
-            with env.db.tx() as c:
-                c.execute("BEGIN IMMEDIATE")
-                rd = store.Conn(c)
-                b = store.bank(rd, code) if EXAM_CODE.fullmatch(code) else None
-                if b is None:
-                    raise HTTPException(404, "No exam has that code.")
-                st = store.state(rd, USER_ID, code)
-                return work(play.Ctx(c, USER_ID, code, b, st, env.clock()))
-
-        out = await run_in_threadpool(run)
+        out = await run_in_threadpool(run_tx, env, code, work)
         if isinstance(out, str):
             return RedirectResponse(out, status_code=303)
         return env.page(request, out[0], "exam", exam=code, **out[1])
@@ -133,25 +200,17 @@ def mount(  # pylint: disable=too-many-locals,too-many-statements
     async def act(
         request: Request,
         code: str,
-        sid: str,
+        f: dict[str, str],
         step: Callable[[play.Ctx, play.Session], Any],
     ) -> Response:
         """One move in the open session: expire it if due, otherwise apply ``step``."""
         go_play = f"/x/{code}/play"
+        sid, seen = f.get("sid", ""), f.get("seen", "")
 
         def work(ctx: play.Ctx) -> str:
-            s = play.saved(ctx)
-            if s is None:
-                return f"/x/{code}"
-            if s["id"] != sid:
-                return (
-                    go_play  # a page for another session: nothing is done to this one
-                )
-            if play.expire(ctx, s) is None and not s.get("finished"):
-                new = step(ctx, s)
-                if new is not None:
-                    play.save(ctx, new)
-            return go_play
+            # a page for another session, or an older copy of this one: nothing is done
+            done = move(ctx, sid, seen or None, step)
+            return f"/x/{code}" if done == "none" else go_play
 
         return await transact(request, code, work)
 
@@ -160,47 +219,36 @@ def mount(  # pylint: disable=too-many-locals,too-many-statements
         f = await read_form(request)
 
         def work(ctx: play.Ctx) -> str | Page:
-            mode, order = STARTS.get(f.get("start", ""), (None, None))
-            if mode is None:
+            if f.get("start", "") not in STARTS:
                 raise HTTPException(400, "That is not a way to start.")
-            cur = play.saved(ctx)
-            if cur is not None:  # an exam past its deadline ends; it is not abandoned
-                ended = play.expire(ctx, cur)
-                if ended is not None:
-                    cur = ended
-                    ctx.reload()  # its answers are written; the new picks must see them
             # The confirmation names the session it abandons; if another tab has started a
             # newer one since, ask again about that one and write nothing.
-            if (
-                cur is not None
-                and not cur.get("finished")
-                and not (f.get("confirmed") == "1" and f.get("expect") == cur["id"])
-            ):
+            got, _s = begin(
+                ctx,
+                env,
+                f["start"],
+                count=_int(f.get("count"), 0, 1, 10000) or None,
+                minutes=_int(f.get("minutes"), 0, 1, 10080) or None,
+                topic=f.get("topic", ""),
+                expect=f.get("expect") if f.get("confirmed") == "1" else None,
+            )
+            if got == "ask":
                 return (
                     "confirm.html",
                     {
-                        "message": "A session is in progress. Abandon it and start a new one?",
+                        "message": words.ABANDON,
                         "action": f"/x/{code}/start",
-                        "yes": "Abandon and start",
-                        "fields": {**f, "confirmed": "1", "expect": cur["id"]},
+                        "yes": words.ABANDON_YES,
+                        "fields": {
+                            **f,
+                            "confirmed": "1",
+                            "expect": (_s or {}).get("id", ""),
+                        },
                     },
                 )
-            st = rules.stats(ctx.bank["questions"], ctx.state, ctx.now)
-            s = play.start(
-                ctx,
-                mode,
-                count=_int(f.get("count"), play.default_count(ctx.bank, st), 1, 10000),
-                minutes=_int(
-                    f.get("minutes"), ctx.bank["exam"]["settings"]["minutes"], 1, 10080
-                ),
-                topic=f.get("topic", ""),
-                order=order or "",
-                session_id=env.new_id(),
-                rng=env.rng,
-            )
-            if s is None:
+            if got == "none":
                 # an answer, not a raise: a raise would roll back the expiry above
-                return "error.html", {"status": 422, "what": "No questions match."}
+                return "error.html", {"status": 422, "what": words.NO_MATCH}
             return f"/x/{code}/play"
 
         return await transact(request, code, work)
@@ -215,7 +263,7 @@ def mount(  # pylint: disable=too-many-locals,too-many-statements
             s = play.expire(ctx, s) or s
             if s.get("finished"):
                 return "results.html", {"r": play.results(ctx, s)}
-            return "play.html", _player_view(ctx, s)
+            return "play.html", player_view(ctx, s)
 
         return await transact(request, code, work)
 
@@ -225,7 +273,7 @@ def mount(  # pylint: disable=too-many-locals,too-many-statements
         return await act(
             request,
             code,
-            f.get("sid", ""),
+            f,
             lambda ctx, s: play.pick(
                 ctx, s, f.get("qid", ""), f.get("pick", ""), _item(f)
             ),
@@ -237,7 +285,7 @@ def mount(  # pylint: disable=too-many-locals,too-many-statements
         return await act(
             request,
             code,
-            f.get("sid", ""),
+            f,
             lambda ctx, s: play.show(ctx, s, f.get("qid", "")),
         )
 
@@ -247,7 +295,7 @@ def mount(  # pylint: disable=too-many-locals,too-many-statements
         return await act(
             request,
             code,
-            f.get("sid", ""),
+            f,
             lambda ctx, s: play.mark(ctx, s, f.get("qid", "")),
         )
 
@@ -258,7 +306,7 @@ def mount(  # pylint: disable=too-many-locals,too-many-statements
         return await act(
             request,
             code,
-            f.get("sid", ""),
+            f,
             lambda ctx, s: None if to < 0 else play.go(ctx, s, to),
         )
 
@@ -267,26 +315,33 @@ def mount(  # pylint: disable=too-many-locals,too-many-statements
         f = await read_form(request)
 
         def work(ctx: play.Ctx) -> str | Page:
-            s = play.saved(ctx)
-            if s is None:
-                return f"/x/{code}"
-            if s["id"] != f.get("sid"):
-                return f"/x/{code}/play"  # a page for another session: do nothing to this one
-            if play.expire(ctx, s) is None and not s.get("finished"):
+            asked: list[str] = []
+
+            def step(ctx: play.Ctx, s: play.Session) -> play.Session | None:
                 left = sum(1 for i in s["ids"] if not s["given"].get(i))
-                if s["mode"] == "exam" and left and f.get("confirmed") != "1":
-                    return (
-                        "confirm.html",
-                        {
-                            "message": f"{left} unanswered. Finish anyway?",
-                            "action": f"/x/{code}/play/finish",
-                            "yes": "Finish the exam",
-                            "fields": {"confirmed": "1", "sid": s["id"]},
+                prompt = words.finish_prompt(left) if s["mode"] == "exam" else None
+                if prompt and f.get("confirmed") != "1":
+                    asked.append(prompt)
+                    return None
+                return play.finish(ctx, s, ctx.now)
+
+            seen = f.get("seen", "")
+            if move(ctx, f.get("sid", ""), seen or None, step) == "none":
+                return f"/x/{code}"
+            if asked:
+                return (
+                    "confirm.html",
+                    {
+                        "message": asked[0],
+                        "action": f"/x/{code}/play/finish",
+                        "yes": words.FINISH_YES,
+                        "fields": {
+                            "confirmed": "1",
+                            "sid": f.get("sid", ""),
+                            "seen": seen,
                         },
-                    )
-                done = play.finish(ctx, s, ctx.now)
-                if done is not None:
-                    play.save(ctx, done)
+                    },
+                )
             return f"/x/{code}/play"
 
         return await transact(request, code, work)
@@ -355,7 +410,7 @@ def mount(  # pylint: disable=too-many-locals,too-many-statements
         return await question_action(code, qid, f, request, change)
 
 
-def _player_view(  # pylint: disable=too-many-locals
+def player_view(  # pylint: disable=too-many-locals
     ctx: play.Ctx, s: play.Session
 ) -> dict[str, Any]:
     qs = play.questions(ctx, s)
@@ -365,6 +420,7 @@ def _player_view(  # pylint: disable=too-many-locals
     answered = sum(1 for i in s["ids"] if s["given"].get(i))
     view: dict[str, Any] = {
         "sid": s["id"],
+        "seen": play.version(s),
         "mode": play.MODE_NAME[s["mode"]],
         "is_exam": exam,
         "index": s["index"],

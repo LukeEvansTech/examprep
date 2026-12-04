@@ -6,66 +6,56 @@
 <p class="muted">{{ v.head.title }} &middot; <span class="num">{{ v.head.count }}</span> of <span class="num">{{ v.head.totalOnSite }}</span> questions &middot; imported <span class="num">{{ v.head.imported }}</span></p>
 
 <div class="stats">
-  <div class="panel stat"><span class="label">Seen</span><span class="value num">{{ v.stats.seen }}/{{ v.stats.total }}</span></div>
-  <div class="panel stat"><span class="label">Last-try accuracy</span><span class="value num">{{ v.stats.pct }}%</span></div>
-  <div class="panel stat"><span class="label">Due</span><span class="value num">{{ v.stats.due }}</span></div>
-  <div class="panel stat"><span class="label">Weak</span><span class="value num">{{ v.stats.weak }}</span></div>
+  <div class="panel stat"><span class="label">{{ w.TILES.seen }}</span><span class="value num">{{ v.stats.seen }}/{{ v.stats.total }}</span></div>
+  <div class="panel stat"><span class="label">{{ w.TILES.accuracy }}</span><span class="value num">{{ v.stats.pct }}%</span></div>
+  <div class="panel stat"><span class="label">{{ w.TILES.due }}</span><span class="value num">{{ v.stats.due }}</span></div>
+  <div class="panel stat"><span class="label">{{ w.TILES.weak }}</span><span class="value num">{{ v.stats.weak }}</span></div>
 </div>
 
 {% if v.resume %}
-<p class="status"><span><i class="dot warn"></i>A {{ v.resume.mode | lower }} session is in progress (<span class="num">{{ v.resume.answered }}/{{ v.resume.total }}</span> answered). <a href="/x/{{ exam }}/play">Resume</a></span></p>
+<p class="status"><span><i class="dot warn"></i>{{ w.resume(v.resume.mode, v.resume.answered, v.resume.total) }} <a href="/x/{{ exam }}/play">Resume</a></span></p>
 {% endif %}
 {% if v.stats.toReview %}
-<p class="status"><span><i class="dot warn"></i><span class="num">{{ v.stats.toReview }}</span> transcribed question{{ ' waits' if v.stats.toReview == 1 else 's wait' }} to be reviewed before {{ 'it counts' if v.stats.toReview == 1 else 'they count' }}. <a href="/x/{{ exam }}/review">Review</a></span></p>
+<p class="status"><span><i class="dot warn"></i>{{ w.to_review(v.stats.toReview) }} <a href="/x/{{ exam }}/review">Review</a></span></p>
 {% endif %}
 
-<h2>Practise</h2>
+<h2>{{ w.HEADINGS.practise }}</h2>
 <form class="modes" method="post" action="/x/{{ exam }}/start">
+{% for m in w.MODES %}
   <div class="panel"><div class="pad mode">
-    <h3>Exam</h3>
-    <p class="muted">Timed, and scored only at the end.</p>
-    <label class="field">Questions <input class="input" type="number" name="count" min="1" max="{{ v.stats.total }}" value="{{ start.count }}"></label>
-    <label class="field">Minutes <input class="input" type="number" name="minutes" min="1" value="{{ start.minutes }}"></label>
-    <button class="btn primary" type="submit" name="start" value="exam">Start exam</button>
+    <h3>{{ m.title }}</h3>
+    <p class="muted">{{ m.text.format(due=v.stats.due, weak=v.stats.weak) }}</p>
+    {% if m.key == 'exam' %}
+    <label class="field">{{ w.COUNT_LABEL }} <input class="input" type="number" name="count" min="1" max="{{ v.stats.total }}" value="{{ start.count }}"></label>
+    <label class="field">{{ w.MINUTES_LABEL }} <input class="input" type="number" name="minutes" min="1" value="{{ start.minutes }}"></label>
+    {% endif %}
+    {% for b in m.buttons %}
+    <button class="btn{{ ' primary' if loop.first }}" type="submit" name="start" value="{{ b.start }}"{{ ' formnovalidate' if m.key != 'exam' }}{{ ' disabled' if m.key == 'weak' and not v.stats.weak }}>{{ b.label }}</button>
+    {% endfor %}
   </div></div>
-  <div class="panel"><div class="pad mode">
-    <h3>Study</h3>
-    <p class="muted">Shows the answer and explanation as soon as you pick.</p>
-    <button class="btn primary" type="submit" name="start" value="study" formnovalidate>Shuffled</button>
-    <button class="btn" type="submit" name="start" value="study-number" formnovalidate>In order</button>
-  </div></div>
-  <div class="panel"><div class="pad mode">
-    <h3>Spaced repetition</h3>
-    <p class="muted"><span class="num">{{ v.stats.due }}</span> due, topped up with new questions.</p>
-    <button class="btn primary" type="submit" name="start" value="srs" formnovalidate>Start</button>
-  </div></div>
-  <div class="panel"><div class="pad mode">
-    <h3>Weak spots</h3>
-    <p class="muted">Questions you last got wrong or flagged (<span class="num">{{ v.stats.weak }}</span>).</p>
-    <button class="btn primary" type="submit" name="start" value="weak" formnovalidate {% if not v.stats.weak %}disabled{% endif %}>Start</button>
-  </div></div>
-  <label class="field">Topic filter, for every mode
+{% endfor %}
+  <label class="field">{{ w.TOPIC_LABEL }}
     <select class="input" name="topic">
-      <option value="">All topics</option>
+      <option value="">{{ w.ALL_TOPICS }}</option>
       {% for t in v.topics %}<option value="{{ t.topic }}">{{ t.topic }}</option>{% endfor %}
     </select></label>
 </form>
 
-<p><a class="btn" href="/x/{{ exam }}/browse">Browse and search all questions</a></p>
+<p><a class="btn" href="/x/{{ exam }}/browse">{{ w.BROWSE_ALL }}</a></p>
 
-<h2>By topic</h2>
+<h2>{{ w.HEADINGS.by_topic }}</h2>
 <div class="panel">
 {% if not v.topics %}
-  <div class="state"><p class="muted">This exam has no questions yet. Upload its bank with the importer.</p></div>
+  <div class="state"><p class="muted">{{ w.NO_BANK }}</p></div>
 {% else %}
   <table class="topics">
-    <thead><tr><th>Topic</th><th>Seen</th><th>Right</th></tr></thead>
+    <thead><tr><th>Topic</th><th>{{ w.TOPIC_SEEN }}</th><th>Right</th></tr></thead>
     <tbody>
     {% for t in v.topics %}
       <tr>
         <td>{{ t.name }}</td>
-        <td data-label="Seen"><span class="num">{{ t.seen }}/{{ t.total }}</span></td>
-        <td data-label="Right">{% if t.pct is none %}<span class="muted">&mdash;</span>{% else %}<span class="num">{{ t.pct }}%</span> <span class="badge {{ t.cls }}">{{ 'Pass' if t.cls == 'ok' else 'Below pass mark' }}</span>{% endif %}</td>
+        <td data-label="{{ w.TOPIC_SEEN }}"><span class="num">{{ t.seen }}/{{ t.total }}</span></td>
+        <td data-label="Right">{% if t.pct is none %}<span class="muted">{{ w.NOT_SEEN }}</span>{% else %}<span class="num">{{ t.pct }}%</span> <span class="badge {{ t.cls }}">{{ w.topic_word(t.cls == 'ok') }}</span>{% endif %}</td>
       </tr>
     {% endfor %}
     </tbody>
@@ -73,10 +63,10 @@
 {% endif %}
 </div>
 
-<h2>Exam history</h2>
+<h2>{{ w.HEADINGS.history }}</h2>
 <div class="panel">
 {% if not v.history %}
-  <div class="state"><p class="muted">No exams taken yet. A timed exam, once taken, is listed here with its score.</p></div>
+  <div class="state"><p class="muted">{{ w.NO_HISTORY }}</p></div>
 {% else %}
   <table class="history">
     <thead><tr><th>Date</th><th>Score</th><th>Result</th><th>Time</th></tr></thead>
@@ -84,8 +74,8 @@
     {% for r in v.history %}
       <tr>
         <td>{{ r.date }}</td>
-        <td data-label="Score"><span class="num">{{ r.correct }}/{{ r.total }}</span> <span class="num">{{ '–' if r.pct is none else r.pct ~ '%' }}</span></td>
-        <td data-label="Result"><span class="badge {{ r.cls }}">{{ 'Pass' if r.cls == 'ok' else 'Fail' }}</span></td>
+        <td data-label="Score"><span class="num">{{ r.correct }}/{{ r.total }}</span> <span class="num">{{ w.NOT_SEEN if r.pct is none else r.pct ~ '%' }}</span></td>
+        <td data-label="Result"><span class="badge {{ r.cls }}">{{ w.pass_word(r.cls == 'ok') }}</span></td>
         <td data-label="Time"><span class="num">{{ r.mins }}m</span></td>
       </tr>
     {% endfor %}
@@ -94,9 +84,9 @@
 {% endif %}
 </div>
 
-<h2>Start over</h2>
+<h2>{{ w.HEADINGS.start_over }}</h2>
 <div class="panel"><form class="pad" method="post" action="/x/{{ exam }}/reset">
-  <p class="muted">Clears your answers, schedule, flags, history and any open session. Your notes and own answers stay.</p>
-  <button class="btn" type="submit">Reset progress</button>
+  <p class="muted">{{ w.RESET_NOTE }}</p>
+  <button class="btn" type="submit">{{ w.RESET }}</button>
 </form></div>
 {% endblock %}

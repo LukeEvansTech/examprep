@@ -1,27 +1,27 @@
 {% extends "base.html" %}
-{% block title %}Review Q{{ q.number }} · {{ exam | upper }} · Examprep{% endblock %}
+{% block title %}Review {{ w.qnum(q.number) }} · {{ exam | upper }} · Examprep{% endblock %}
 {% block main %}
 <p><a href="/x/{{ exam }}/review">&larr; Review queue</a></p>
-<h1><span class="num">Q{{ q.number }}</span> <span class="muted">{{ q.kind }}</span></h1>
+<h1><span class="num">{{ w.qnum(q.number) }}</span> <span class="muted">{{ q.kind }}</span></h1>
 {% if stale %}<p class="status"><span><i class="dot bad"></i>This transcription changed since the page you used was drawn, so nothing was saved. The current version is below.</span></p>{% endif %}
 <div class="panel"><form class="pad" method="post" action="/x/{{ exam }}/review/{{ q.id | urlencode }}">
   <input type="hidden" name="rev" value="{{ rev }}">
   <div class="stem bank">{{ q.stemHtml | bank_html(exam) }}</div>
-  {% if q.suggestedImage %}<p><a href="/img/{{ exam }}/{{ q.suggestedImage | urlencode }}" target="_blank" rel="noopener noreferrer">ExamTopics answer image</a></p>{% endif %}
+  {% if q.suggestedImage %}<p><a href="/img/{{ exam }}/{{ q.suggestedImage | urlencode }}" target="_blank" rel="noopener noreferrer">{{ w.ANSWER_IMAGE }}</a></p>{% endif %}
   {% if inter.context %}<pre class="context">{{ inter.context }}</pre>{% endif %}
-  <p class="muted">Check each transcribed selection against the images. Answers start as the resolved answer (the docs win where they disagree with ExamTopics).</p>
+  <p class="muted">{{ w.REVIEW_HOW }}</p>
   {% for item in inter['items'] %}
   {% set at = loop.index0 %}
-  <fieldset class="hs-item"><legend>{{ item.label }}{% if item.docsAnswer and item.docsAnswer != item.answer %} &middot; docs differ from ExamTopics{% endif %}</legend>
+  <fieldset class="hs-item"><legend>{{ item.label }}{% if item.docsAnswer and item.docsAnswer != item.answer %} &middot; {{ w.DOCS_DIFFER }}{% endif %}</legend>
     <ul class="options">{% for o in item.options %}
       <li><label><input type="radio" name="item-{{ at }}" value="{{ loop.index0 }}" {% if o == picked[at] %}checked{% endif %}> {{ o }}
-        {% if o == item.answer %}<span class="badge">ExamTopics</span>{% endif %}
-        {% if o == item.docsAnswer %}<span class="badge ok">docs</span>{% endif %}</label></li>
+        {% if o == item.answer %}<span class="badge">{{ w.REVIEW_BADGES.examtopics.label }}</span>{% endif %}
+        {% if o == item.docsAnswer %}<span class="badge {{ w.REVIEW_BADGES.docs.tone }}">{{ w.REVIEW_BADGES.docs.label }}</span>{% endif %}</label></li>
     {% endfor %}</ul>
   </fieldset>
   {% endfor %}
   {% if q.enrichment.explanation %}<div class="explanation bank">{{ q.enrichment.explanation | markdown }}</div>{% endif %}
-  <button class="btn primary" type="submit" name="action" value="accept">Confirm</button>
-  <button class="btn" type="submit" name="action" value="reject" formnovalidate>Not right: keep it out</button>
+  <button class="btn primary" type="submit" name="action" value="accept">{{ w.CONFIRM_REVIEW }}</button>
+  <button class="btn" type="submit" name="action" value="reject" formnovalidate>{{ w.REJECT_REVIEW }}</button>
 </form></div>
 {% endblock %}

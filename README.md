@@ -46,6 +46,14 @@ A request under any other hostname gets a plain-text 400 (`Invalid host`), so se
 removed questions are archived. Images go to `PUT /api/exams/<code>/images/<name>`. The key is
 the only check on these two routes besides the hostname, so they can sit outside a gateway sign-in; send them under the public hostname.
 
+## Phone app
+
+`/api/v1` is the JSON a phone app reads and writes: exams, an exam's page, the question list and
+a question, the open session (`/api/v1/exams/<code>/session`) and its moves, the review queue
+and a reset (`examprep/phone.py`). It has no sign-in of its own and must sit behind the gateway
+sign-in, never on the importer's open route. `tests/fixtures/phone/` holds one example answer
+per route, from an invented exam.
+
 ## Development
 
 ```sh

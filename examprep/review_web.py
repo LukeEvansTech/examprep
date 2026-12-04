@@ -23,12 +23,12 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fieldkit import guard  # type: ignore[import-untyped,import-not-found]
 
-from . import play_web, rules, store, views
+from . import play_web, rules, store, views, words
 
 USER_ID = play_web.USER_ID
 
 
-def _item_choices(q: dict[str, Any]) -> list[str]:
+def item_choices(q: dict[str, Any]) -> list[str]:
     """What the page starts with (``Review.tsx``): the resolved items, else the ExamTopics ones."""
     inter = q["enrichment"]["interactive"]
     return q["resolved"]["items"] or [i["answer"] for i in inter["items"]]
@@ -58,6 +58,31 @@ def _view(q: dict[str, Any], rev: str, choices: list[str]) -> dict[str, Any]:
         "rev": rev,
         "picked": choices,
     }
+
+
+def record(ctx: Any, q: dict[str, Any], items: list[str] | None) -> None:
+    """Write a review of ``q``: the chosen option strings, or ``None`` to keep it out."""
+    if items is None:
+        store.put_review(ctx.c, USER_ID, _row(q["id"], "unreviewed", None, ctx.at()))
+        return
+    was = q["resolved"]["items"] or []
+    changed = any(v != (was[i] if i < len(was) else None) for i, v in enumerate(items))
+    store.put_review(
+        ctx.c, USER_ID, _row(q["id"], "reviewed", items if changed else None, ctx.at())
+    )
+
+
+def reset_count(st: dict[str, Any]) -> int:
+    """How many answers, cards and results a reset deletes, as the confirmation says."""
+    return len(st["answers"]) + len(st["results"]) + len(st["srs"])
+
+
+def reset_if(ctx: Any, mark: str) -> bool:
+    """Reset the exam's progress if it is still what ``mark`` was taken of; True when done."""
+    if mark != store.progress_mark(ctx.state):
+        return False
+    store.reset_progress(ctx.c, USER_ID, ctx.code, ctx.at())
+    return True
 
 
 def mount(app: FastAPI, env: play_web.Env) -> None:
@@ -93,7 +118,7 @@ def mount(app: FastAPI, env: play_web.Env) -> None:
             "review_item.html",
             "exam",
             exam=code,
-            **_view(q, rev, _item_choices(q)),
+            **_view(q, rev, item_choices(q)),
         )
 
     @app.post("/x/{code}/review/{qid}", dependencies=ok)
@@ -115,25 +140,12 @@ def mount(app: FastAPI, env: play_web.Env) -> None:
             # an answer, not a raise: the page shows what is current now
             if f.get("rev") != rev:
                 return "review_item.html", {
-                    **_view(q, rev, _item_choices(q)),
+                    **_view(q, rev, item_choices(q)),
                     "status": 409,
                     "stale": True,
                 }
-            if f.get("action") == "reject":
-                store.put_review(
-                    ctx.c, USER_ID, _row(qid, "unreviewed", None, ctx.at())
-                )
-                return f"/x/{code}/review"
-            items = _chosen(f, inter["items"])
-            was = q["resolved"]["items"] or []
-            changed = any(
-                v != (was[i] if i < len(was) else None) for i, v in enumerate(items)
-            )
-            store.put_review(
-                ctx.c,
-                USER_ID,
-                _row(qid, "reviewed", items if changed else None, ctx.at()),
-            )
+            reject = f.get("action") == "reject"
+            record(ctx, q, None if reject else _chosen(f, inter["items"]))
             return f"/x/{code}/review"
 
         return await transact(request, code, work)
@@ -144,24 +156,16 @@ def mount(app: FastAPI, env: play_web.Env) -> None:
 
         def work(ctx: Any) -> str | play_web.Page:
             mark = store.progress_mark(ctx.state)
-            if f.get("confirmed") != "1" or f.get("mark") != mark:
-                st = ctx.state
-                again = (
-                    f.get("confirmed") == "1"
-                )  # it was asked, and the answer is out of date
-                n = len(st["answers"]) + len(st["results"]) + len(st["srs"])
+            if f.get("confirmed") != "1" or not reset_if(ctx, f.get("mark", "")):
+                # it was asked, and the answer is out of date
+                again = f.get("confirmed") == "1"
                 return "confirm.html", {
-                    "message": (
-                        "Your progress changed since you were asked. " if again else ""
-                    )
-                    + f"Reset all progress in this exam? That deletes {n} answers, cards and"
-                    " results, the flags and any open session. Your notes and own answers stay.",
+                    "message": words.reset_prompt(reset_count(ctx.state), again),
                     "action": f"/x/{code}/reset",
-                    "yes": "Reset progress",
+                    "yes": words.RESET,
                     "fields": {"confirmed": "1", "mark": mark},
                     "back": f"/x/{code}",
                 }
-            store.reset_progress(ctx.c, USER_ID, code, ctx.at())
             return f"/x/{code}"
 
         return await transact(request, code, work)

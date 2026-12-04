@@ -1,29 +1,29 @@
 {% extends "base.html" %}
 {% block title %}Question {{ q.number }}, {{ exam | upper }} · Examprep{% endblock %}
 {% block main %}
-<p><a href="/x/{{ exam }}/browse">&larr; Questions</a></p>
-<h1><span class="num">Q{{ q.number }}</span> <span class="muted">{{ q.topic | topic }}</span></h1>
+<p><a href="/x/{{ exam }}/browse">&larr; {{ w.TITLES.questions }}</a></p>
+<h1><span class="num">{{ w.qnum(q.number) }}</span> <span class="muted">{{ q.topic | topic }}</span></h1>
 <p class="status">
-  <span><i class="dot {{ 'ok' if not v.disputed else 'warn' }}"></i>Answer: <b>{% if interactive %}see the items below{% elif v.want %}{{ v.want }}{% else %}&mdash;{% endif %}</b> &middot; {{ v.badge }}{% if v.disputed %} &middot; Disputed{% endif %}</span>
-  {% if v.flagged %}<span class="badge">Flagged</span>{% endif %}
+  <span><i class="dot {{ 'ok' if not v.disputed else 'warn' }}"></i>Answer: <b>{% if interactive %}{{ w.SEE_ITEMS_BELOW }}{% elif v.want %}{{ v.want }}{% else %}{{ w.NOT_SEEN }}{% endif %}</b> &middot; {{ v.badge }}{% if v.disputed %} &middot; {{ w.DISPUTED }}{% endif %}</span>
+  {% if v.flagged %}<span class="badge">{{ w.FLAGGED }}</span>{% endif %}
 </p>
 
 <div class="panel"><div class="pad">
   <div class="stem bank">{{ q.stemHtml | bank_html(exam) }}</div>
   {% if interactive %}
     {% if interactive.context %}<pre class="context">{{ interactive.context }}</pre>{% endif %}
-    {% if v.needsReview %}<p class="muted">This transcription has not been reviewed yet, so the question does not count in practice.</p>{% endif %}
+    {% if v.needsReview %}<p class="muted">{{ w.NOT_REVIEWED }}</p>{% endif %}
     {% for item in interactive['items'] %}
     {% set right = want[loop.index0] %}
     <fieldset class="hs-item"><legend>{{ item.label }}</legend>
-      <ul class="options">{% for o in item.options %}<li class="{{ 'right' if o == right }}">{{ o }}{% if o == right %} <span class="badge ok">Answer</span>{% endif %}</li>{% endfor %}</ul>
+      <ul class="options">{% for o in item.options %}<li class="{{ 'right' if o == right }}">{{ o }}{% if o == right %} <span class="badge ok">{{ w.ANSWER_BADGE }}</span>{% endif %}</li>{% endfor %}</ul>
     </fieldset>
     {% endfor %}
   {% else %}
-    {% if q.pick > 1 %}<p class="muted">Choose {{ q.pick }}.</p>{% endif %}
+    {% if q.pick > 1 %}<p class="muted">{{ w.choose(q.pick) }}</p>{% endif %}
     <ul class="choices">
     {% for c in q.choices %}
-      <li class="{{ 'right' if v.want and c.letter in v.want }}"><span class="letter">{{ c.letter }}</span><span class="text bank">{{ c.html | bank_html(exam) }}</span>{% if v.want and c.letter in v.want %} <span class="badge ok">Answer</span>{% endif %}</li>
+      <li class="{{ 'right' if v.want and c.letter in v.want }}"><span class="letter">{{ c.letter }}</span><span class="text bank">{{ c.html | bank_html(exam) }}</span>{% if v.want and c.letter in v.want %} <span class="badge ok">{{ w.ANSWER_BADGE }}</span>{% endif %}</li>
     {% endfor %}
     </ul>
   {% endif %}
@@ -31,7 +31,7 @@
 
 {% include "_reveal.html" %}
 <nav class="pager" aria-label="Neighbouring questions">
-  {% if before %}<a class="btn" href="/x/{{ exam }}/q/{{ before.id | urlencode }}">&larr; Q{{ before.number }}</a>{% endif %}
-  {% if after %}<a class="btn" href="/x/{{ exam }}/q/{{ after.id | urlencode }}">Q{{ after.number }} &rarr;</a>{% endif %}
+  {% if before %}<a class="btn" href="/x/{{ exam }}/q/{{ before.id | urlencode }}">&larr; {{ w.qnum(before.number) }}</a>{% endif %}
+  {% if after %}<a class="btn" href="/x/{{ exam }}/q/{{ after.id | urlencode }}">{{ w.qnum(after.number) }} &rarr;</a>{% endif %}
 </nav>
 {% endblock %}

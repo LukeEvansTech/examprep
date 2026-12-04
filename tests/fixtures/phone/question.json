@@ -1,0 +1,97 @@
+{
+  "id": "enb-1",
+  "number": 1,
+  "short_label": "Q1",
+  "topic": "Addressing",
+  "stem_html": "<p>Which address is a <b>private</b> IPv4 address?</p>",
+  "choose": null,
+  "answer_badge": "Answer",
+  "choices": [
+    {
+      "letter": "A",
+      "html": "8.8.8.8",
+      "right": false
+    },
+    {
+      "letter": "B",
+      "html": "10.0.0.1",
+      "right": true
+    },
+    {
+      "letter": "C",
+      "html": "1.1.1.1",
+      "right": false
+    },
+    {
+      "letter": "D",
+      "html": "203.0.113.9",
+      "right": false
+    }
+  ],
+  "interactive": null,
+  "answer": "B",
+  "basis": "Community vote",
+  "disputed": null,
+  "flagged": null,
+  "reveal": {
+    "labels": {
+      "suggested": "ExamTopics said",
+      "suggested_image": "answer image",
+      "docs": "Docs say",
+      "no_votes": "no votes",
+      "no_ours": "none yet",
+      "override": "Your override",
+      "why": "Why",
+      "notes": "My notes",
+      "answer": "My answer",
+      "answer_field": "I think it’s"
+    },
+    "suggested": "B",
+    "suggested_image_url": null,
+    "docs_answer": "B",
+    "community_label": "Community (10 votes)",
+    "community": [
+      {
+        "answer": "B",
+        "percent": 90
+      },
+      {
+        "answer": "C",
+        "percent": 10
+      }
+    ],
+    "ours_label": "Our votes (0)",
+    "ours": [],
+    "override": null,
+    "explanation_html": "<p><strong>10.0.0.0/8</strong> is a private range.</p>",
+    "explanation_note": "AI-written from the docs",
+    "sources": [
+      {
+        "title": "Example docs",
+        "url": "https://docs.example.org/networking"
+      },
+      {
+        "title": "Course notes, chapter 2",
+        "url": null
+      }
+    ],
+    "note": "",
+    "can_override": true,
+    "flag": {
+      "flagged": false,
+      "label": "Flag for weak-spot practice"
+    },
+    "buttons": {
+      "save_note": "Save note",
+      "save_answer": "Save",
+      "clear_answer": "Clear"
+    },
+    "needs_review": null
+  },
+  "before": null,
+  "after": {
+    "id": "enb-2",
+    "number": 2,
+    "short_label": "Q2"
+  }
+}

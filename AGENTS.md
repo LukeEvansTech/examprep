@@ -7,6 +7,8 @@
 - `db.py`: the schema. `store.py`: every query.
 - `web.py`: the read pages. `play.py` and `play_web.py`: playing a session. `review_web.py`: the review queue and reset.
 - `api.py`: the importer's two upload routes, behind the Bearer key.
+- `phone.py`: the phone app's JSON under `/api/v1`, through the same functions as the forms.
+  `words.py`: every word the pages and the phone show; neither words anything itself.
 - Which hostnames and origins the routes accept is `fieldkit.guard`: `HostGuard` middleware in `web.py` (every route but `/health`, `/api/health` and `/metrics`) and `guard.same_origin` on the routes that write.
 - `rules.py`, `resolve.py`, `srs.py`: grading, picking, the answer rule and spaced repetition.
 - `sw.js`: the script that removes the service worker the earlier app installed.

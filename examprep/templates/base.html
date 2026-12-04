@@ -13,10 +13,10 @@
   <header class="top">
     <a class="mark" href="/" aria-label="Exams"><img class="icon" src="/design/icons/examprep.svg" alt="" width="28" height="28">Examprep</a>
     <nav class="tabs" aria-label="Pages">
-      <a href="/" {% if nav == 'exams' %}aria-current="page"{% endif %}>Exams</a>
+      <a href="/" {% if nav == 'exams' %}aria-current="page"{% endif %}>{{ w.TITLES.exams }}</a>
       {% if exam %}
       <a href="/x/{{ exam }}" {% if nav == 'exam' %}aria-current="page"{% endif %}>{{ exam | upper }}</a>
-      <a href="/x/{{ exam }}/browse" {% if nav == 'browse' %}aria-current="page"{% endif %}>Questions</a>
+      <a href="/x/{{ exam }}/browse" {% if nav == 'browse' %}aria-current="page"{% endif %}>{{ w.TITLES.questions }}</a>
       {% endif %}
       {% if sign_out_url %}<a href="{{ sign_out_url }}">Sign out</a>{% endif %}
     </nav>

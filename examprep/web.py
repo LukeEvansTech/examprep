@@ -22,6 +22,7 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from fieldkit import api as phone_api  # type: ignore[import-untyped,import-not-found]
 from fieldkit import (  # type: ignore[import-untyped,import-not-found]
     design,
     guard,
@@ -31,7 +32,7 @@ from fieldkit.db import DB  # type: ignore[import-untyped,import-not-found]
 from markupsafe import Markup
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import api, play, play_web, review_web, rules, store, views
+from . import api, phone, play, play_web, review_web, rules, store, views, words
 from .config import Settings
 from .db import open_db
 from .md import md
@@ -70,6 +71,7 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
     tpl.env.filters["topic"] = views.short_topic
     version = s.common.version
     tpl.env.globals["sign_out_url"] = s.sign_out_url
+    tpl.env.globals["w"] = words
 
     def page(request: Request, name: str, nav: str, status: int = 200, **ctx: Any):
         base = {"nav": nav, "version": version, "exam": None, "status": status}
@@ -89,6 +91,8 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
     @app.exception_handler(Exception)
     async def _broken(request: Request, _exc: Exception):
         # shortcut: the cause goes to the server log only; a page never shows a stack trace
+        if request.url.path.startswith(phone_api.PREFIX + "/"):
+            return phone_api.problem(500, "The request could not be answered.")
         return page(request, "error.html", "", 500, what="The page could not be shown.")
 
     @app.get("/health")
@@ -214,4 +218,7 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
     play_web.mount(app, env)
     review_web.mount(app, env)
     api.mount(app, db, s.upload_key, now)
+    phone.install(app, env, version, s.common.timezone)
+    # after the app's own handlers, so the phone's routes get its error shape
+    phone_api.errors(app)
     return app

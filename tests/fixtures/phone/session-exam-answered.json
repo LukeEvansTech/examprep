@@ -1,0 +1,112 @@
+{
+  "state": "playing",
+  "sid": "s-1",
+  "seen": "ca3405ec673dd284",
+  "mode": "Exam",
+  "is_exam": true,
+  "index": 1,
+  "total": 3,
+  "position": "2 / 3",
+  "answered": 1,
+  "deadline_at": "2026-01-02T09:20:00Z",
+  "seconds_left": 1200,
+  "time_left": "20:00 left",
+  "navigator": [
+    {
+      "index": 0,
+      "number": 1,
+      "here": false,
+      "answered": false,
+      "marked": false,
+      "label": "Question 1"
+    },
+    {
+      "index": 1,
+      "number": 2,
+      "here": true,
+      "answered": true,
+      "marked": true,
+      "label": "Question 2, answered, marked"
+    },
+    {
+      "index": 2,
+      "number": 3,
+      "here": false,
+      "answered": false,
+      "marked": false,
+      "label": "Question 3"
+    }
+  ],
+  "navigator_close": "Close",
+  "question": {
+    "id": "enb-2",
+    "number": 2,
+    "short_label": "Q2",
+    "topic": "Addressing",
+    "stem_html": "<p>Which two are transport protocols?</p>",
+    "choose": "Choose 2.",
+    "pick": 2,
+    "given": "A",
+    "checked": false,
+    "revealed": false,
+    "marked": true,
+    "choices": [
+      {
+        "letter": "A",
+        "html": "TCP",
+        "chosen": true,
+        "right": null,
+        "result": null,
+        "tone": null
+      },
+      {
+        "letter": "B",
+        "html": "IP",
+        "chosen": false,
+        "right": null,
+        "result": null,
+        "tone": null
+      },
+      {
+        "letter": "C",
+        "html": "UDP",
+        "chosen": false,
+        "right": null,
+        "result": null,
+        "tone": null
+      },
+      {
+        "letter": "D",
+        "html": "ARP",
+        "chosen": false,
+        "right": null,
+        "result": null,
+        "tone": null
+      }
+    ],
+    "interactive": null,
+    "outcome": null,
+    "reveal": null
+  },
+  "empty": null,
+  "actions": {
+    "previous": {
+      "label": "Previous",
+      "to": 0
+    },
+    "next": {
+      "label": "Next",
+      "to": 2
+    },
+    "finish": null,
+    "mark": "Marked (tap to unmark)",
+    "show_answer": null,
+    "flag": {
+      "flagged": false,
+      "label": "Flag for weak-spot practice"
+    },
+    "end_exam": "End exam (1/3)",
+    "finish_prompt": "2 unanswered. Finish anyway?",
+    "finish_yes": "Finish the exam"
+  }
+}

@@ -11,6 +11,7 @@ Every function writes through ``Ctx.c``, the one open write transaction of the r
 
 from __future__ import annotations
 
+import hashlib
 import math
 import random
 import re
@@ -87,6 +88,12 @@ def saved(ctx: Ctx) -> Session | None:
         "questions": [q for q in ctx.bank["questions"] if rules.playable(q, ctx.state)]
     }
     return rules.reconcile(data, ok)
+
+
+def version(s: Session) -> str:
+    """A fingerprint of the session as stored, rendered into every player form and sent to the
+    phone as ``seen``: a move made on an older copy is refused instead of applied."""
+    return hashlib.sha256(store.dumps(s).encode()).hexdigest()[:16]
 
 
 def questions(ctx: Ctx, s: Session) -> list[dict[str, Any]]:

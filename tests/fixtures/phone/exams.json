@@ -1,0 +1,29 @@
+{
+  "items": [
+    {
+      "code": "enb-101",
+      "code_label": "ENB-101",
+      "title": "Example Networking Basics",
+      "question_count": 5,
+      "total_on_site": 8,
+      "imported": "5 of 8 questions imported",
+      "imported_at": "2026-01-02T08:00:00Z",
+      "in_progress": null,
+      "to_review": 1,
+      "to_review_text": "1 transcribed question waits to be reviewed before it counts."
+    }
+  ],
+  "page": 1,
+  "pages": 1,
+  "per_page": 50,
+  "total": 1,
+  "title": "Exams",
+  "titles": {
+    "exams": "Exams",
+    "questions": "Questions",
+    "review": "Review transcriptions",
+    "settings": "Settings"
+  },
+  "count_text": "1 exam",
+  "empty": null
+}

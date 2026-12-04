@@ -24,7 +24,7 @@ croniter==7.0.0
     # via fieldkit
 fastapi==0.165.0
     # via fieldkit
-fieldkit @ git+https://github.com/LukeEvansTech/fieldkit@a2ea9f2a6240babe9890e3c4401707198e7c6955
+fieldkit @ git+https://github.com/LukeEvansTech/fieldkit@2e530183ad431cc36bbfb665821d4c44d5823f23
     # via -r requirements.in
 h11==0.16.0
     # via uvicorn

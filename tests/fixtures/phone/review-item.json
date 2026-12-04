@@ -1,0 +1,52 @@
+{
+  "id": "enb-5",
+  "number": 5,
+  "short_label": "Q5",
+  "kind": "dragdrop",
+  "seen": "f2805bd29619f325",
+  "instruction": "Check each transcribed selection against the images. Answers start as the resolved answer (the docs win where they disagree with ExamTopics).",
+  "stem_html": "<p>Place TCP in its layer.</p>",
+  "suggested_image_url": "/img/enb-101/enb-5-answer.png",
+  "suggested_image_label": "ExamTopics answer image",
+  "context": null,
+  "items": [
+    {
+      "label": "Layer of TCP",
+      "docs_differ": true,
+      "docs_differ_text": "docs differ from ExamTopics",
+      "options": [
+        {
+          "index": 0,
+          "text": "Transport",
+          "picked": true,
+          "examtopics": false,
+          "docs": true,
+          "badges": [
+            {
+              "label": "docs",
+              "tone": "ok"
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "text": "Network",
+          "picked": false,
+          "examtopics": true,
+          "docs": false,
+          "badges": [
+            {
+              "label": "ExamTopics",
+              "tone": "plain"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "explanation_html": "<p>TCP is a transport protocol.</p>",
+  "actions": {
+    "accept": "Confirm",
+    "reject": "Not right: keep it out"
+  }
+}
