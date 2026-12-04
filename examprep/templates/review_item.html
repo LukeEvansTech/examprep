@@ -20,7 +20,7 @@
     {% if o == picked[at] %}{% set ns.current = loop.index0 %}{% endif %}
   {% endfor %}
   {% set legend %}{{ item.label }}{% if item.docsAnswer and item.docsAnswer != item.answer %} &middot; {{ w.DOCS_DIFFER }}{% endif %}{% endset %}
-  {{ fkp.radios("item-" ~ at, legend, ns.choices, ns.current) }}
+  {{ fkp.radios("item-" ~ at, legend, ns.choices, ns.current, cls="radios boxed") }}
   {% endfor %}
   {% if q.enrichment.explanation %}<div class="explanation bank">{{ q.enrichment.explanation | markdown }}</div>{% endif %}
   <button class="btn primary" type="submit" name="action" value="accept">{{ w.CONFIRM_REVIEW }}</button>

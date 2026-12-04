@@ -130,6 +130,7 @@ def test_the_queue_lists_what_waits_and_an_item_shows_its_choices(world):
         ("item-1", "1"),
     ]
     assert "Not right" in one and "formnovalidate" in one
+    assert 'class="field radios boxed"' in one
     assert f'href="/x/{CODE}/review"' in world.get(f"/x/{CODE}").text
 
 
