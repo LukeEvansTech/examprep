@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% import "fieldkit_page.html" as fkp %}
 {% block title %}{{ w.TITLES.review }} · {{ exam | upper }}{% endblock %}
 {% block main %}
 <p><a href="/x/{{ exam }}">&larr; {{ exam | upper }}</a></p>
@@ -6,7 +7,7 @@
 <p class="muted">{{ w.REVIEW_LEAD }}</p>
 <div class="panel">
 {% if not rows %}
-  <div class="state"><p class="muted">{{ w.NOTHING_TO_REVIEW }}</p></div>
+  {{ fkp.empty(text=w.NOTHING_TO_REVIEW) }}
 {% else %}
   <ul class="list">
   {% for r in rows %}

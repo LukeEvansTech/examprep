@@ -1,8 +1,7 @@
 {% extends "base.html" %}
+{% import "fieldkit_page.html" as fkp %}
 {% block title %}{{ 'Not found' if status == 404 else 'Problem' }}{% endblock %}
 {% block main %}
-<div class="panel"><div class="state error" role="alert">
-  <p><b>{{ what }}</b></p>
-  <p class="muted">Go back to the <a href="/">list of exams</a>. If the exam should be there, check that its bank was uploaded.</p>
-</div></div>
+{% set help %}Go back to the <a href="/">list of exams</a>. If the exam should be there, check that its bank was uploaded.{% endset %}
+<div class="panel">{{ fkp.error(what, help) }}</div>
 {% endblock %}

@@ -3,7 +3,8 @@
 {% block title %}Results · {{ exam | upper }}{% endblock %}
 {% block main %}
 <h1>{{ w.finished(r.mode) }}</h1>
-<p class="status"><span><i class="dot {{ 'ok' if not r.is_exam or r.pass else 'bad' }}"></i><span class="num">{{ w.score(r.right, r.total, r.pct) }}</span>{% if r.is_exam %} &middot; <b>{{ w.pass_at(r.pass, r.pass_pct) }}</b>{% endif %}</span></p>
+{% set line %}<span class="num">{{ w.score(r.right, r.total, r.pct) }}</span>{% if r.is_exam %} &middot; <b>{{ w.pass_at(r.pass, r.pass_pct) }}</b>{% endif %}{% endset %}
+{{ fkp.status_line([("ok" if not r.is_exam or r.pass else "bad", line)]) }}
 <div class="panel">
   <table class="results">
     <thead><tr><th>#</th><th>Result</th><th>You chose</th><th>Notes</th></tr></thead>

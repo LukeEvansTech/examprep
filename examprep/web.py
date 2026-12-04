@@ -79,14 +79,10 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
     def page(request: Request, name: str, nav: str, status: int = 200, **ctx: Any):
         base = {"nav": nav, "version": version, "exam": None, "status": status}
         if code := ctx.get("exam"):
-            # shortcut: the shared layout takes one fixed tab list; an exam's two tabs
-            # go in by giving this page its own `fk`, until the layout takes page tabs
-            fk = tpl.env.globals["fk"]
-            more = [
-                ("exam", code.upper(), pages.href(f"/x/{code}")),
-                ("browse", words.TITLES["questions"], pages.href(f"/x/{code}/browse")),
+            base["tabs"] = tabs + [
+                ("exam", code.upper(), f"/x/{code}"),
+                ("browse", words.TITLES["questions"], f"/x/{code}/browse"),
             ]
-            base["fk"] = fk | {"tabs": fk["tabs"] + more}
         return tpl.TemplateResponse(request, name, base | ctx, status_code=status)
 
     def load(code: str) -> tuple[dict[str, Any], dict[str, Any]]:

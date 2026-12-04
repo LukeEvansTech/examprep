@@ -50,8 +50,9 @@
 </div></div>
 
 {% if p.revealed %}
-<p class="status"><span><i class="dot {{ 'ok' if p.ok else 'bad' }}"></i><b>{{ w.outcome(p.ok) }}</b>
-  &middot; Answer: <b>{% if p.interactive %}{{ w.SEE_ITEMS }}{% else %}{{ v.want or w.NOT_SEEN }}{% endif %}</b> &middot; {{ v.badge }}{% if v.disputed %} &middot; {{ w.DISPUTED }}{% endif %}</span></p>
+{% set line %}<b>{{ w.outcome(p.ok) }}</b>
+  &middot; Answer: <b>{% if p.interactive %}{{ w.SEE_ITEMS }}{% else %}{{ v.want or w.NOT_SEEN }}{% endif %}</b> &middot; {{ v.badge }}{% if v.disputed %} &middot; {{ w.DISPUTED }}{% endif %}{% endset %}
+{{ fkp.status_line([("ok" if p.ok else "bad", line)]) }}
 {% endif %}
 
 <div class="bar-bottom">

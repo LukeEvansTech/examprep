@@ -13,13 +13,14 @@
   <p class="muted">{{ w.REVIEW_HOW }}</p>
   {% for item in inter['items'] %}
   {% set at = loop.index0 %}
-  <fieldset class="hs-item"><legend>{{ item.label }}{% if item.docsAnswer and item.docsAnswer != item.answer %} &middot; {{ w.DOCS_DIFFER }}{% endif %}</legend>
-    <ul class="options">{% for o in item.options %}
-      <li><label><input type="radio" name="item-{{ at }}" value="{{ loop.index0 }}" {% if o == picked[at] %}checked{% endif %}> {{ o }}
-        {% if o == item.answer %}{{ fkp.badge(w.REVIEW_BADGES.examtopics.label) }}{% endif %}
-        {% if o == item.docsAnswer %}{{ fkp.badge(w.REVIEW_BADGES.docs.label, w.REVIEW_BADGES.docs.tone) }}{% endif %}</label></li>
-    {% endfor %}</ul>
-  </fieldset>
+  {% set ns = namespace(choices=[], current="") %}
+  {% for o in item.options %}
+    {% set text %}{{ o }}{% if o == item.answer %} {{ fkp.badge(w.REVIEW_BADGES.examtopics.label) }}{% endif %}{% if o == item.docsAnswer %} {{ fkp.badge(w.REVIEW_BADGES.docs.label, w.REVIEW_BADGES.docs.tone) }}{% endif %}{% endset %}
+    {% set ns.choices = ns.choices + [(loop.index0, text)] %}
+    {% if o == picked[at] %}{% set ns.current = loop.index0 %}{% endif %}
+  {% endfor %}
+  {% set legend %}{{ item.label }}{% if item.docsAnswer and item.docsAnswer != item.answer %} &middot; {{ w.DOCS_DIFFER }}{% endif %}{% endset %}
+  {{ fkp.radios("item-" ~ at, legend, ns.choices, ns.current) }}
   {% endfor %}
   {% if q.enrichment.explanation %}<div class="explanation bank">{{ q.enrichment.explanation | markdown }}</div>{% endif %}
   <button class="btn primary" type="submit" name="action" value="accept">{{ w.CONFIRM_REVIEW }}</button>

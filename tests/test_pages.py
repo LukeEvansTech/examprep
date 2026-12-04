@@ -200,7 +200,7 @@ def test_exam_page_shows_the_figures(client):
     ]
     assert "A weak spots session is in progress (1/3 answered)" in text(page)
     assert "<title>XX-100 · Examprep</title>" in page
-    assert "Fictional exam XX-100" in page and "imported 2026-10-09" in text(page)
+    assert "Fictional exam XX-100" in page and "imported Fri 9 Oct 2026" in text(page)
 
 
 def test_browse_page_lists_the_rows(client):
