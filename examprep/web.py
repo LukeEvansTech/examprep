@@ -27,6 +27,7 @@ from fieldkit import (  # type: ignore[import-untyped,import-not-found]
     design,
     guard,
     metrics,
+    pages,
 )
 from fieldkit.db import DB  # type: ignore[import-untyped,import-not-found]
 from markupsafe import Markup
@@ -69,12 +70,23 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
     tpl.env.filters["bank_html"] = lambda html, exam: Markup(sanitize(html, exam))
     tpl.env.filters["markdown"] = lambda text: Markup(md(text))
     tpl.env.filters["topic"] = views.short_topic
+    tabs = [("exams", words.TITLES["exams"], "/")]
+    pages.register(tpl.env, "examprep", tabs, tz=s.common.timezone)
     version = s.common.version
     tpl.env.globals["sign_out_url"] = s.sign_out_url
     tpl.env.globals["w"] = words
 
     def page(request: Request, name: str, nav: str, status: int = 200, **ctx: Any):
         base = {"nav": nav, "version": version, "exam": None, "status": status}
+        if code := ctx.get("exam"):
+            # shortcut: the shared layout takes one fixed tab list; an exam's two tabs
+            # go in by giving this page its own `fk`, until the layout takes page tabs
+            fk = tpl.env.globals["fk"]
+            more = [
+                ("exam", code.upper(), pages.href(f"/x/{code}")),
+                ("browse", words.TITLES["questions"], pages.href(f"/x/{code}/browse")),
+            ]
+            base["fk"] = fk | {"tabs": fk["tabs"] + more}
         return tpl.TemplateResponse(request, name, base | ctx, status_code=status)
 
     def load(code: str) -> tuple[dict[str, Any], dict[str, Any]]:
@@ -157,7 +169,7 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
             title=b["exam"]["title"],
             rows=views.browse(b, st, shown, q),
             total=len(b["questions"]),
-            filters=views.FILTERS,
+            filters=[(k, words.FILTER_LABELS[k]) for k in views.FILTERS if k != "all"],
             f={"filter": shown, "q": q},
         )
 
