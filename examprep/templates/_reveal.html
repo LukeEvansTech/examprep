@@ -21,7 +21,7 @@
 <h2>{{ w.REVEAL.notes }}</h2>
 <div class="panel"><form class="pad" method="post" action="/x/{{ exam }}/q/{{ q.id | urlencode }}/note">
   <input type="hidden" name="back" value="{{ back }}">
-  {{ fkp.textarea("text", "Note", v.note, rows=3) }}
+  {{ fkp.textarea("text", "Note", v.note, rows=3, label_hidden=true) }}
   <button class="btn" type="submit">{{ w.SAVE_NOTE }}</button>
 </form></div>
 
@@ -29,8 +29,7 @@
 <h2>{{ w.REVEAL.answer }}</h2>
 <div class="panel"><form class="pad" method="post" action="/x/{{ exam }}/q/{{ q.id | urlencode }}/override">
   <input type="hidden" name="back" value="{{ back }}">
-  <label class="field">{{ w.REVEAL.answer_field }}
-    <input class="input" name="answer" value="{{ v.override or '' }}" maxlength="6" placeholder="{{ v.want or '' }}" autocomplete="off"></label>
+  {{ fkp.text("answer", w.REVEAL.answer_field, v.override, maxlength=6, placeholder=v.want, autocomplete="off") }}
   <button class="btn" type="submit">{{ w.SAVE_ANSWER }}</button>
   {% if v.override %}<button class="btn" type="submit" name="answer" value="">{{ w.CLEAR_ANSWER }}</button>{% endif %}
 </form></div>

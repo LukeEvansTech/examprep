@@ -4,10 +4,8 @@
 {% block main %}
 <p><a href="/x/{{ exam }}/browse">&larr; {{ w.TITLES.questions }}</a></p>
 <h1><span class="num">{{ w.qnum(q.number) }}</span> <span class="muted">{{ q.topic | topic }}</span></h1>
-<p class="status">
-  <span><i class="dot {{ 'ok' if not v.disputed else 'warn' }}"></i>Answer: <b>{% if interactive %}{{ w.SEE_ITEMS_BELOW }}{% elif v.want %}{{ v.want }}{% else %}{{ w.NOT_SEEN }}{% endif %}</b> &middot; {{ v.badge }}{% if v.disputed %} &middot; {{ w.DISPUTED }}{% endif %}</span>
-  {% if v.flagged %}{{ fkp.badge(w.FLAGGED) }}{% endif %}
-</p>
+{% set line %}Answer: <b>{% if interactive %}{{ w.SEE_ITEMS_BELOW }}{% elif v.want %}{{ v.want }}{% else %}{{ w.NOT_SEEN }}{% endif %}</b> &middot; {{ v.badge }}{% if v.disputed %} &middot; {{ w.DISPUTED }}{% endif %}{% if v.flagged %} {{ fkp.badge(w.FLAGGED) }}{% endif %}{% endset %}
+{{ fkp.status_line([("warn" if v.disputed else "ok", line)]) }}
 
 <div class="panel"><div class="pad">
   <div class="stem bank">{{ q.stemHtml | bank_html(exam) }}</div>

@@ -7,17 +7,16 @@
 <p class="muted">{{ title }} &middot; {{ w.shown(rows | length, total) }}</p>
 <form class="panel filters" method="get" action="/x/{{ exam }}/browse">
   <input type="hidden" name="filter" value="{{ f.filter }}">
-  <label class="field grow"><span class="visually-hidden">Search</span>
-    <input class="input" type="search" name="q" value="{{ f.q }}" placeholder="{{ w.SEARCH_PROMPT }}"></label>
-  <button class="btn" type="submit">Search</button>
+  {{ fkp.text("q", "Search", f.q, type="search", grow=true, placeholder=w.SEARCH_PROMPT, label_hidden=true) }}
+  {{ fkp.buttons("/x/" ~ exam ~ "/browse" if f.q or f.filter != "all" else "") }}
 </form>
 {{ fkp.filter_links("/x/" ~ exam ~ "/browse", request.query_params, "filter", filters,
-  "" if f.filter == "all" else f.filter, w.FILTER_LABELS.all) }}
+  "" if f.filter == "all" else f.filter, w.FILTER_LABELS.all, label=w.FILTER_LABEL) }}
 <div class="panel">
 {% if not total %}
-  <div class="state"><p class="muted">{{ w.NO_BANK }}</p></div>
+  {{ fkp.empty(text=w.NO_BANK) }}
 {% elif not rows %}
-  <div class="state"><p class="muted">{{ w.NO_QUESTION_MATCH }} <a href="/x/{{ exam }}/browse">Clear the search and filter</a>.</p></div>
+  {{ fkp.empty(text=w.NO_QUESTION_MATCH, action="Clear the search and filter", path="/x/" ~ exam ~ "/browse") }}
 {% else %}
   <table class="q-list">
     <thead><tr><th>#</th><th>Last try</th><th>Question</th><th>Marks</th></tr></thead>

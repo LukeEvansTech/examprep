@@ -4,7 +4,7 @@
 {% block main %}
 <p><a href="/">&larr; All exams</a></p>
 <h1>{{ v.head.code }}</h1>
-<p class="muted">{{ v.head.title }} &middot; <span class="num">{{ v.head.count }}</span> of <span class="num">{{ v.head.totalOnSite }}</span> questions &middot; imported <span class="num">{{ v.head.imported }}</span></p>
+<p class="muted">{{ v.head.title }} &middot; <span class="num">{{ v.head.count }}</span> of <span class="num">{{ v.head.totalOnSite }}</span> questions &middot; imported {{ fkp.day(v.head.imported) }}</p>
 
 <div class="stats">
   {{ fkp.stat(w.TILES.seen, v.stats.seen ~ "/" ~ v.stats.total) }}
@@ -14,10 +14,12 @@
 </div>
 
 {% if v.resume %}
-<p class="status"><span><i class="dot warn"></i>{{ w.resume(v.resume.mode, v.resume.answered, v.resume.total) }} <a href="/x/{{ exam }}/play">Resume</a></span></p>
+{% set line %}{{ w.resume(v.resume.mode, v.resume.answered, v.resume.total) }} <a href="/x/{{ exam }}/play">Resume</a>{% endset %}
+{{ fkp.status_line([("warn", line)]) }}
 {% endif %}
 {% if v.stats.toReview %}
-<p class="status"><span><i class="dot warn"></i>{{ w.to_review(v.stats.toReview) }} <a href="/x/{{ exam }}/review">Review</a></span></p>
+{% set line %}{{ w.to_review(v.stats.toReview) }} <a href="/x/{{ exam }}/review">Review</a>{% endset %}
+{{ fkp.status_line([("warn", line)]) }}
 {% endif %}
 
 <h2>{{ w.HEADINGS.practise }}</h2>
@@ -27,8 +29,8 @@
     <h3>{{ m.title }}</h3>
     <p class="muted">{{ m.text.format(due=v.stats.due, weak=v.stats.weak) }}</p>
     {% if m.key == 'exam' %}
-    <label class="field">{{ w.COUNT_LABEL }} <input class="input" type="number" name="count" min="1" max="{{ v.stats.total }}" value="{{ start.count }}"></label>
-    <label class="field">{{ w.MINUTES_LABEL }} <input class="input" type="number" name="minutes" min="1" value="{{ start.minutes }}"></label>
+    {{ fkp.text("count", w.COUNT_LABEL, start.count, type="number", min=1, max=v.stats.total) }}
+    {{ fkp.text("minutes", w.MINUTES_LABEL, start.minutes, type="number", min=1) }}
     {% endif %}
     {% for b in m.buttons %}
     <button class="btn{{ ' primary' if loop.first }}" type="submit" name="start" value="{{ b.start }}"{{ ' formnovalidate' if m.key != 'exam' }}{{ ' disabled' if m.key == 'weak' and not v.stats.weak }}>{{ b.label }}</button>
@@ -43,7 +45,7 @@
 <h2>{{ w.HEADINGS.by_topic }}</h2>
 <div class="panel">
 {% if not v.topics %}
-  <div class="state"><p class="muted">{{ w.NO_BANK }}</p></div>
+  {{ fkp.empty(text=w.NO_BANK) }}
 {% else %}
   <table class="topics">
     <thead><tr><th>Topic</th><th>{{ w.TOPIC_SEEN }}</th><th>Right</th></tr></thead>
@@ -63,7 +65,7 @@
 <h2>{{ w.HEADINGS.history }}</h2>
 <div class="panel">
 {% if not v.history %}
-  <div class="state"><p class="muted">{{ w.NO_HISTORY }}</p></div>
+  {{ fkp.empty(text=w.NO_HISTORY) }}
 {% else %}
   <table class="history">
     <thead><tr><th>Date</th><th>Score</th><th>Result</th><th>Time</th></tr></thead>
