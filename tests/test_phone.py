@@ -640,3 +640,114 @@ def test_pages_and_phone_use_the_same_words(w):
     assert exam["in_progress"]["text"] in page and exam["to_review_text"] in page
     assert all(b["label"] in page for m in exam["start"]["modes"] for b in m["buttons"])
     assert play.MODE_NAME["exam"] == s["mode"]
+
+
+def test_lists_send_their_titles_counts_and_empty_states(w):
+    exams = ok(w.get("/exams"))
+    assert exams["title"] == "Exams" and exams["titles"]["settings"] == "Settings"
+    assert exams["count_text"] == "1 exam" and exams["empty"] is None
+    assert exams["items"][0]["code_label"] == "ENB-101"
+    qs = ok(w.get(f"/exams/{CODE}/questions"))
+    assert (
+        qs["title"] == "Questions" and qs["search_prompt"] == "Search text, or #number"
+    )
+    assert qs["filter_label"] == "Filter"
+    assert [c["key"] for c in qs["filter_choices"]] == qs["filters"]
+    assert {"key": "unseen", "label": "Unseen"} in qs["filter_choices"]
+    assert qs["count_text"] == "5 questions" and qs["empty"] is None
+    row = qs["items"][1]
+    assert row["short_label"] == "Q2" and row["last_try_tone"] == "plain"
+    assert {"key": "disputed", "label": "Disputed", "tone": "warn"} in row[
+        "mark_badges"
+    ]
+    none = ok(w.get(f"/exams/{CODE}/questions", q="nothing like this"))
+    assert (
+        none["empty"] == "No question matches." and none["count_text"] == "0 questions"
+    )
+    queue = ok(w.get(f"/exams/{CODE}/review"))
+    assert queue["title"] == "Review transcriptions" and queue["lead"].startswith(
+        "A hotspot"
+    )
+    assert queue["empty"] is None and queue["items"][0]["short_label"] == "Q5"
+
+
+def test_the_exam_page_sends_its_headings_tones_and_empty_states(w):
+    exam = ok(w.get(f"/exams/{CODE}"))
+    assert exam["headings"] == {
+        "practise": "Practise",
+        "by_topic": "By topic",
+        "history": "Exam history",
+        "start_over": "Start over",
+    }
+    assert exam["browse_label"] == "Browse and search all questions"
+    assert exam["topics_empty"] is None
+    assert exam["history_empty"].startswith("No exams taken yet.")
+    assert {t["seen_label"] for t in exam["topics"]} == {"Seen"}
+    assert {t["tone"] for t in exam["topics"]} == {"plain"}
+    s = w.start("exam", count=3, minutes=20)
+    assert ok(w.get(f"/exams/{CODE}"))["in_progress"]["text"].startswith(
+        "An exam session is in progress"
+    )
+    r = ok(w.move(s, "finish"))["results"]
+    assert r["pass_text"] == "Fail at 70%" and r["tone"] == "bad"
+    assert {x["tone"] for x in r["rows"]} == {"bad"} and r["rows"][0]["short_label"]
+    exam = ok(w.get(f"/exams/{CODE}"))
+    assert exam["history_empty"] is None and exam["history"][0]["tone"] == "bad"
+    assert {t["tone"] for t in exam["topics"] if t["passed"] is not None} <= {
+        "ok",
+        "bad",
+    }
+
+
+def test_the_player_sends_its_labels_and_right_wrong_words(w):
+    s = w.start("exam", count=3)
+    assert s["navigator_close"] == "Close"
+    assert s["navigator"][0]["label"] == "Question 1"
+    assert s["question"]["short_label"] == f"Q{s['question']['number']}"
+    q = s["question"]
+    parts = q["choices"] + [
+        x
+        for it in (q["interactive"] or {}).get("items", [])
+        for x in [it, *it["options"]]
+    ]
+    assert parts and {x["result"] for x in parts} == {None}  # an exam reveals nothing
+    ok(w.move(s, "finish"))
+    ok(w.move(w.session(), "done"))
+    s = ok(w.move(w.start("study-number"), "pick", qid="enb-1", letter="A"))
+    got = {c["letter"]: (c["result"], c["tone"]) for c in s["question"]["choices"]}
+    assert got == {
+        "A": ("Wrong", "bad"),
+        "B": ("Right", "ok"),
+        "C": (None, None),
+        "D": (None, None),
+    }
+    assert s["question"]["outcome"]["tone"] == "bad" and s["navigator_close"] is None
+
+
+def test_review_sends_its_instruction_badges_and_image_label(w):
+    item = ok(w.get(f"/exams/{CODE}/review/enb-5"))
+    assert item["short_label"] == "Q5" and item["instruction"].startswith("Check each")
+    assert item["suggested_image_label"] == "ExamTopics answer image"
+    it = item["items"][0]
+    assert it["docs_differ_text"] == "docs differ from ExamTopics"
+    assert [o["badges"] for o in it["options"]] == [
+        [{"label": "docs", "tone": "ok"}],
+        [{"label": "ExamTopics", "tone": "plain"}],
+    ]
+    q = ok(w.get(f"/exams/{CODE}/questions/enb-1"))
+    assert q["short_label"] == "Q1" and q["after"]["short_label"] == "Q2"
+
+
+def test_the_new_words_are_the_pages_own(w):
+    page = w.client.get(f"/x/{CODE}").text
+    exam = ok(w.get(f"/exams/{CODE}"))
+    assert all(f"<h2>{h}</h2>" in page for h in exam["headings"].values())
+    assert exam["history_empty"] in page and exam["browse_label"] in page
+    qs = ok(w.get(f"/exams/{CODE}/questions"))
+    page = w.client.get(f"/x/{CODE}/browse").text
+    assert all(c["label"] in page for c in qs["filter_choices"])
+    assert qs["search_prompt"] in page
+    page = w.client.get(f"/x/{CODE}/review").text
+    assert ok(w.get(f"/exams/{CODE}/review"))["lead"] in page
+    s = w.start("exam", count=3)
+    assert s["navigator"][0]["label"] in w.client.get(f"/x/{CODE}/play").text

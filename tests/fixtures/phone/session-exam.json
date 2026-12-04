@@ -17,26 +17,31 @@
       "number": 1,
       "here": true,
       "answered": false,
-      "marked": false
+      "marked": false,
+      "label": "Question 1"
     },
     {
       "index": 1,
       "number": 2,
       "here": false,
       "answered": false,
-      "marked": false
+      "marked": false,
+      "label": "Question 2"
     },
     {
       "index": 2,
       "number": 3,
       "here": false,
       "answered": false,
-      "marked": false
+      "marked": false,
+      "label": "Question 3"
     }
   ],
+  "navigator_close": "Close",
   "question": {
     "id": "enb-4",
     "number": 4,
+    "short_label": "Q4",
     "topic": "Routing",
     "stem_html": "<p>Choose the protocol and area for router R1.</p>",
     "choose": null,
@@ -56,16 +61,22 @@
               "index": 0,
               "text": "OSPF",
               "chosen": false,
-              "right": null
+              "right": null,
+              "result": null,
+              "tone": null
             },
             {
               "index": 1,
               "text": "RIP",
               "chosen": false,
-              "right": null
+              "right": null,
+              "result": null,
+              "tone": null
             }
           ],
-          "right": null
+          "right": null,
+          "result": null,
+          "tone": null
         },
         {
           "label": "Area",
@@ -74,16 +85,22 @@
               "index": 0,
               "text": "0",
               "chosen": false,
-              "right": null
+              "right": null,
+              "result": null,
+              "tone": null
             },
             {
               "index": 1,
               "text": "1",
               "chosen": false,
-              "right": null
+              "right": null,
+              "result": null,
+              "tone": null
             }
           ],
-          "right": null
+          "right": null,
+          "result": null,
+          "tone": null
         }
       ]
     },

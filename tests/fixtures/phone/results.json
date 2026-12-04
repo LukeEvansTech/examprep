@@ -13,12 +13,16 @@
     "passed": false,
     "result": "Fail",
     "pass_pct": 70,
+    "pass_text": "Fail at 70%",
+    "tone": "bad",
     "rows": [
       {
         "id": "enb-4",
         "number": 4,
+        "short_label": "Q4",
         "ok": false,
         "result": "Wrong",
+        "tone": "bad",
         "given": null,
         "given_text": "unanswered",
         "disputed": null
@@ -26,8 +30,10 @@
       {
         "id": "enb-2",
         "number": 2,
+        "short_label": "Q2",
         "ok": false,
         "result": "Wrong",
+        "tone": "bad",
         "given": "A",
         "given_text": "A",
         "disputed": "Disputed"
@@ -35,8 +41,10 @@
       {
         "id": "enb-1",
         "number": 1,
+        "short_label": "Q1",
         "ok": false,
         "result": "Wrong",
+        "tone": "bad",
         "given": null,
         "given_text": "unanswered",
         "disputed": null

@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% block title %}Exams · Examprep{% endblock %}
+{% block title %}{{ w.TITLES.exams }} · Examprep{% endblock %}
 {% block main %}
-<h1>Exams</h1>
+<h1>{{ w.TITLES.exams }}</h1>
 {% if not exams %}
-<div class="panel"><div class="state"><p class="muted">No exams uploaded yet. The importer sends each exam's questions to this app; once one arrives it appears here.</p></div></div>
+<div class="panel"><div class="state"><p class="muted">{{ w.NO_EXAMS }} {{ w.NO_EXAMS_LINE }}</p></div></div>
 {% else %}
 <div class="panel">
   <table>

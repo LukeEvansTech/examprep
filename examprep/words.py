@@ -54,6 +54,68 @@ MARKS = {
     "disputed": "Disputed",
     "needsReview": "Needs review",
 }
+MARK_TONES = {
+    "flagged": "plain",
+    "noted": "plain",
+    "disputed": "warn",
+    "needsReview": "warn",
+}
+LAST_TRY_TONES = {"ok": "ok", "bad": "bad", "": "plain"}
+# Page and screen titles; "settings" is the phone's own screen.
+TITLES = {
+    "exams": "Exams",
+    "questions": "Questions",
+    "review": "Review transcriptions",
+    "settings": "Settings",
+}
+# The exam page's sections.
+HEADINGS = {
+    "practise": "Practise",
+    "by_topic": "By topic",
+    "history": "Exam history",
+    "start_over": "Start over",
+}
+BROWSE_ALL = "Browse and search all questions"
+TOPIC_SEEN = "Seen"  # the topic table's column
+NO_EXAMS = "No exams uploaded yet."
+NO_EXAMS_LINE = (
+    "The importer sends each exam's questions to this app; once one arrives it appears"
+    " here."
+)
+NO_BANK = "This exam has no questions yet. Upload its bank with the importer."
+NO_HISTORY = (
+    "No exams taken yet. A timed exam, once taken, is listed here with its score."
+)
+NO_QUESTION_MATCH = "No question matches."
+NOTHING_TO_REVIEW = "Nothing to review."
+SEARCH_PROMPT = "Search text, or #number"
+FILTER_LABEL = "Filter"
+# The question list's filters, ``views.FILTERS`` in order.
+FILTER_LABELS = {
+    "all": "All",
+    "unseen": "Unseen",
+    "wrong": "Wrong",
+    "right": "Right",
+    "flagged": "Flagged",
+    "disputed": "Disputed",
+    "notes": "Notes",
+}
+CLOSE = "Close"  # the phone's navigator sheet
+REVIEW_LEAD = (
+    "A hotspot or drag-drop question counts in practice only once its transcribed answers"
+    " are confirmed."
+)
+REVIEW_HOW = (
+    "Check each transcribed selection against the images. Answers start as the resolved"
+    " answer (the docs win where they disagree with ExamTopics)."
+)
+DOCS_DIFFER = "docs differ from ExamTopics"
+ANSWER_IMAGE = "ExamTopics answer image"
+# The badges on a review option: label and tone.
+REVIEW_BADGES = {
+    "examtopics": {"label": "ExamTopics", "tone": "plain"},
+    "docs": {"label": "docs", "tone": "ok"},
+}
 TILES = {
     "seen": "Seen",
     "accuracy": "Last-try accuracy",
@@ -99,7 +161,38 @@ def imported(count: int, total: int) -> str:
 
 def resume(mode: str, answered: int, total: int) -> str:
     """The exam page's line about the open session."""
-    return f"A {mode.lower()} session is in progress ({answered}/{total} answered)."
+    name = mode.lower()
+    article = "An" if name[:1] in "aeiou" else "A"
+    return f"{article} {name} session is in progress ({answered}/{total} answered)."
+
+
+def tone(ok: bool) -> str:
+    """The colour of a right/wrong or pass/fail word."""
+    return "ok" if ok else "bad"
+
+
+def qnum(n: int) -> str:
+    """A question's short label."""
+    return f"Q{n}"
+
+
+def square(n: int, answered: bool, marked: bool) -> str:
+    """The spoken label of a navigator square."""
+    return (
+        f"Question {n}"
+        + (", answered" if answered else "")
+        + (", marked" if marked else "")
+    )
+
+
+def counted(n: int, one: str, many: str) -> str:
+    """A count with its noun."""
+    return f"{n} {one if n == 1 else many}"
+
+
+def pass_at(ok: bool, pct: int) -> str:
+    """An exam result against its pass mark."""
+    return f"{pass_word(ok)} at {pct}%"
 
 
 def to_review(n: int) -> str | None:

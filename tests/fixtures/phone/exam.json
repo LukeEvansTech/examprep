@@ -6,6 +6,15 @@
   "total_on_site": 8,
   "imported": "5 of 8 questions imported",
   "imported_at": "2026-01-02T08:00:00Z",
+  "headings": {
+    "practise": "Practise",
+    "by_topic": "By topic",
+    "history": "Exam history",
+    "start_over": "Start over"
+  },
+  "browse_label": "Browse and search all questions",
+  "topics_empty": null,
+  "history_empty": null,
   "tiles": [
     {
       "key": "seen",
@@ -131,7 +140,9 @@
       "pct": 0,
       "right_text": "0%",
       "result": "Below pass mark",
-      "passed": false
+      "passed": false,
+      "tone": "bad",
+      "seen_label": "Seen"
     },
     {
       "topic": "Topic 2, Routing",
@@ -142,7 +153,9 @@
       "pct": null,
       "right_text": "—",
       "result": null,
-      "passed": null
+      "passed": null,
+      "tone": "plain",
+      "seen_label": "Seen"
     }
   ],
   "history": [
@@ -154,6 +167,7 @@
       "score_text": "0/3 0%",
       "passed": false,
       "result": "Fail",
+      "tone": "bad",
       "time_text": "5m"
     }
   ],

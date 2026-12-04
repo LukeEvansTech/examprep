@@ -19,7 +19,7 @@
 <p class="status"><span><i class="dot warn"></i>{{ w.to_review(v.stats.toReview) }} <a href="/x/{{ exam }}/review">Review</a></span></p>
 {% endif %}
 
-<h2>Practise</h2>
+<h2>{{ w.HEADINGS.practise }}</h2>
 <form class="modes" method="post" action="/x/{{ exam }}/start">
 {% for m in w.MODES %}
   <div class="panel"><div class="pad mode">
@@ -41,20 +41,20 @@
     </select></label>
 </form>
 
-<p><a class="btn" href="/x/{{ exam }}/browse">Browse and search all questions</a></p>
+<p><a class="btn" href="/x/{{ exam }}/browse">{{ w.BROWSE_ALL }}</a></p>
 
-<h2>By topic</h2>
+<h2>{{ w.HEADINGS.by_topic }}</h2>
 <div class="panel">
 {% if not v.topics %}
-  <div class="state"><p class="muted">This exam has no questions yet. Upload its bank with the importer.</p></div>
+  <div class="state"><p class="muted">{{ w.NO_BANK }}</p></div>
 {% else %}
   <table class="topics">
-    <thead><tr><th>Topic</th><th>Seen</th><th>Right</th></tr></thead>
+    <thead><tr><th>Topic</th><th>{{ w.TOPIC_SEEN }}</th><th>Right</th></tr></thead>
     <tbody>
     {% for t in v.topics %}
       <tr>
         <td>{{ t.name }}</td>
-        <td data-label="Seen"><span class="num">{{ t.seen }}/{{ t.total }}</span></td>
+        <td data-label="{{ w.TOPIC_SEEN }}"><span class="num">{{ t.seen }}/{{ t.total }}</span></td>
         <td data-label="Right">{% if t.pct is none %}<span class="muted">{{ w.NOT_SEEN }}</span>{% else %}<span class="num">{{ t.pct }}%</span> <span class="badge {{ t.cls }}">{{ w.topic_word(t.cls == 'ok') }}</span>{% endif %}</td>
       </tr>
     {% endfor %}
@@ -63,10 +63,10 @@
 {% endif %}
 </div>
 
-<h2>Exam history</h2>
+<h2>{{ w.HEADINGS.history }}</h2>
 <div class="panel">
 {% if not v.history %}
-  <div class="state"><p class="muted">No exams taken yet. A timed exam, once taken, is listed here with its score.</p></div>
+  <div class="state"><p class="muted">{{ w.NO_HISTORY }}</p></div>
 {% else %}
   <table class="history">
     <thead><tr><th>Date</th><th>Score</th><th>Result</th><th>Time</th></tr></thead>
@@ -84,7 +84,7 @@
 {% endif %}
 </div>
 
-<h2>Start over</h2>
+<h2>{{ w.HEADINGS.start_over }}</h2>
 <div class="panel"><form class="pad" method="post" action="/x/{{ exam }}/reset">
   <p class="muted">{{ w.RESET_NOTE }}</p>
   <button class="btn" type="submit">{{ w.RESET }}</button>

@@ -128,6 +128,7 @@ def _listed(e: dict[str, Any], b: dict[str, Any], st: dict[str, Any], now) -> di
     to_review = rules.stats(b["questions"], st, now)["toReview"]
     return {
         "code": e["code"],
+        "code_label": e["code"].upper(),
         "title": e["title"],
         "question_count": e["count"],
         "total_on_site": e["totalOnSite"],
@@ -162,6 +163,10 @@ def _exam(b: dict[str, Any], st: dict[str, Any], tz: str, now: datetime) -> dict
         "total_on_site": head["totalOnSite"],
         "imported": words.imported(head["count"], head["totalOnSite"]),
         "imported_at": _at(b["importedAt"]),
+        "headings": words.HEADINGS,
+        "browse_label": words.BROWSE_ALL,
+        "topics_empty": None if v["topics"] else words.NO_BANK,
+        "history_empty": None if v["history"] else words.NO_HISTORY,
         "tiles": [
             {
                 "key": "seen",
@@ -213,6 +218,8 @@ def _exam(b: dict[str, Any], st: dict[str, Any], tz: str, now: datetime) -> dict
                     None if t["pct"] is None else words.topic_word(t["cls"] == "ok")
                 ),
                 "passed": None if t["pct"] is None else t["cls"] == "ok",
+                "tone": "plain" if t["pct"] is None else words.tone(t["cls"] == "ok"),
+                "seen_label": words.TOPIC_SEEN,
             }
             for t in v["topics"]
         ],
@@ -226,6 +233,7 @@ def _exam(b: dict[str, Any], st: dict[str, Any], tz: str, now: datetime) -> dict
                 + (words.NOT_SEEN if r["pct"] is None else f"{r['pct']}%"),
                 "passed": r["cls"] == "ok",
                 "result": words.pass_word(r["cls"] == "ok"),
+                "tone": words.tone(r["cls"] == "ok"),
                 "time_text": f"{r['mins']}m",
             }
             for r in v["history"]
@@ -292,6 +300,14 @@ def _answer_line(v: dict[str, Any], inter: bool, see: str) -> dict[str, Any]:
     }
 
 
+def _marked(revealed: bool, chosen: bool, right: bool) -> dict[str, Any]:
+    """Right or Wrong on a revealed choice, as the page colours it: the right ones, and a
+    chosen one that is not right; nothing before the reveal."""
+    if revealed and (right or chosen):
+        return {"result": words.right_word(right), "tone": words.tone(right)}
+    return {"result": None, "tone": None}
+
+
 def _playing(ctx: play.Ctx, s: play.Session) -> dict[str, Any]:
     """The player page as data. Nothing about the right answer is sent until the page shows it:
     in a study mode once revealed, in an exam never."""
@@ -319,12 +335,14 @@ def _playing(ctx: play.Ctx, s: play.Session) -> dict[str, Any]:
                     "here": g["here"],
                     "answered": g["done"],
                     "marked": g["marked"],
+                    "label": words.square(g["n"], g["done"], g["marked"]),
                 }
                 for g in p["grid"]
             ]
             if exam
             else []
         ),
+        "navigator_close": words.CLOSE if exam else None,
         "question": None,
         "empty": words.NO_MATCH if p["q"] is None else None,
     }
@@ -337,6 +355,7 @@ def _playing(ctx: play.Ctx, s: play.Session) -> dict[str, Any]:
     question: dict[str, Any] = {
         "id": q["id"],
         "number": q["number"],
+        "short_label": words.qnum(q["number"]),
         "topic": views.short_topic(q["topic"]),
         "stem_html": sanitize(q["stemHtml"], code),
         "choose": words.choose(q["pick"]) if not inter else None,
@@ -362,10 +381,12 @@ def _playing(ctx: play.Ctx, s: play.Session) -> dict[str, Any]:
                             "text": o,
                             "chosen": p["parts"][i] == o,
                             "right": (o == p["want"][i]) if revealed else None,
+                            **_marked(revealed, p["parts"][i] == o, o == p["want"][i]),
                         }
                         for j, o in enumerate(item["options"])
                     ],
                     "right": (p["parts"][i] == p["want"][i]) if revealed else None,
+                    **_marked(revealed, True, p["parts"][i] == p["want"][i]),
                 }
                 for i, item in enumerate(inter["items"])
             ],
@@ -377,6 +398,9 @@ def _playing(ctx: play.Ctx, s: play.Session) -> dict[str, Any]:
                 "html": sanitize(c["html"], code),
                 "chosen": c["letter"] in p["given"],
                 "right": (c["letter"] in p["want"]) if revealed else None,
+                **_marked(
+                    revealed, c["letter"] in p["given"], c["letter"] in p["want"]
+                ),
             }
             for c in q["choices"]
         ]
@@ -384,6 +408,7 @@ def _playing(ctx: play.Ctx, s: play.Session) -> dict[str, Any]:
         question["outcome"] = {
             "ok": p["ok"],
             "text": words.outcome(p["ok"]),
+            "tone": words.tone(bool(p["ok"])),
             **_answer_line(v, bool(inter), words.SEE_ITEMS),
         }
         question["reveal"] = _reveal(code, q, v, ctx.state)
@@ -430,12 +455,18 @@ def _finished(ctx: play.Ctx, s: play.Session) -> dict[str, Any]:
             "passed": r["pass"] if r["is_exam"] else None,
             "result": words.pass_word(r["pass"]) if r["is_exam"] else None,
             "pass_pct": r["pass_pct"] if r["is_exam"] else None,
+            "pass_text": (
+                words.pass_at(r["pass"], r["pass_pct"]) if r["is_exam"] else None
+            ),
+            "tone": words.tone(not r["is_exam"] or r["pass"]),
             "rows": [
                 {
                     "id": x["id"],
                     "number": x["number"],
+                    "short_label": words.qnum(x["number"]),
                     "ok": x["ok"],
                     "result": words.right_word(x["ok"]),
+                    "tone": words.tone(x["ok"]),
                     "given": x["given"] or None,
                     "given_text": x["given"] or words.UNANSWERED,
                     "disputed": words.DISPUTED if x["disputed"] else None,
@@ -457,6 +488,14 @@ def _current(ctx: play.Ctx) -> dict[str, Any] | None:
     return None if s is None else {"sid": s["id"], "version": play.version(s)}
 
 
+def _near(q: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "id": q["id"],
+        "number": q["number"],
+        "short_label": words.qnum(q["number"]),
+    }
+
+
 def _question(code: str, b: dict[str, Any], st: dict[str, Any], qid: str) -> dict:
     """A question's own page: the answer is always shown there, as on the page."""
     qs = b["questions"]
@@ -470,6 +509,7 @@ def _question(code: str, b: dict[str, Any], st: dict[str, Any], qid: str) -> dic
     return {
         "id": q["id"],
         "number": q["number"],
+        "short_label": words.qnum(q["number"]),
         "topic": views.short_topic(q["topic"]),
         "stem_html": sanitize(q["stemHtml"], code),
         "choose": None if inter else words.choose(q["pick"]),
@@ -510,15 +550,13 @@ def _question(code: str, b: dict[str, Any], st: dict[str, Any], qid: str) -> dic
         **_answer_line(v, bool(inter), words.SEE_ITEMS_BELOW),
         "flagged": words.FLAGGED if v["flagged"] else None,
         "reveal": _reveal(code, q, v, st),
-        "before": (
-            {"id": qs[at - 1]["id"], "number": qs[at - 1]["number"]} if at else None
-        ),
-        "after": (
-            {"id": qs[at + 1]["id"], "number": qs[at + 1]["number"]}
-            if at + 1 < len(qs)
-            else None
-        ),
+        "before": _near(qs[at - 1]) if at else None,
+        "after": _near(qs[at + 1]) if at + 1 < len(qs) else None,
     }
+
+
+def _differ(item: dict[str, Any]) -> bool:
+    return bool(item.get("docsAnswer")) and item.get("docsAnswer") != item.get("answer")
 
 
 def _review_item(code: str, q: dict[str, Any]) -> dict[str, Any]:
@@ -529,16 +567,19 @@ def _review_item(code: str, q: dict[str, Any]) -> dict[str, Any]:
     return {
         "id": q["id"],
         "number": q["number"],
+        "short_label": words.qnum(q["number"]),
         "kind": q["kind"],
         "seen": store.transcription_rev(inter),
+        "instruction": words.REVIEW_HOW,
         "stem_html": sanitize(q["stemHtml"], code),
         "suggested_image_url": f"/img/{code}/{image}" if image else None,
+        "suggested_image_label": words.ANSWER_IMAGE if image else None,
         "context": inter.get("context") or None,
         "items": [
             {
                 "label": item["label"],
-                "docs_differ": bool(item.get("docsAnswer"))
-                and item.get("docsAnswer") != item.get("answer"),
+                "docs_differ": _differ(item),
+                "docs_differ_text": words.DOCS_DIFFER if _differ(item) else None,
                 "options": [
                     {
                         "index": j,
@@ -546,6 +587,14 @@ def _review_item(code: str, q: dict[str, Any]) -> dict[str, Any]:
                         "picked": o == picked[i],
                         "examtopics": o == item.get("answer"),
                         "docs": o == item.get("docsAnswer"),
+                        "badges": [
+                            words.REVIEW_BADGES[k]
+                            for k, on in (
+                                ("examtopics", o == item.get("answer")),
+                                ("docs", o == item.get("docsAnswer")),
+                            )
+                            if on
+                        ],
                     }
                     for j, o in enumerate(item["options"])
                 ],
@@ -604,7 +653,15 @@ def install(  # pylint: disable=too-many-locals,too-many-statements
         for e in store.exams(db):
             b, st = read(e["code"])
             rows.append(_listed(e, b, st, now))
-        return _page(rows, request)
+        return {
+            **_page(rows, request),
+            "title": words.TITLES["exams"],
+            "titles": words.TITLES,
+            "count_text": words.counted(len(rows), "exam", "exams"),
+            "empty": (
+                None if rows else {"title": words.NO_EXAMS, "text": words.NO_EXAMS_LINE}
+            ),
+        }
 
     @router.get("/exams/{code}")
     def exam(code: str) -> dict[str, Any]:
@@ -626,7 +683,14 @@ def install(  # pylint: disable=too-many-locals,too-many-statements
                     "text": r["text"],
                     "last_try": r["dot"] or None,
                     "last_try_text": words.LAST_TRY[r["dot"]],
+                    "last_try_tone": words.LAST_TRY_TONES[r["dot"]],
+                    "short_label": words.qnum(r["number"]),
                     "marks": [label for k, label in words.MARKS.items() if r[k]],
+                    "mark_badges": [
+                        {"key": k, "label": label, "tone": words.MARK_TONES[k]}
+                        for k, label in words.MARKS.items()
+                        if r[k]
+                    ],
                 }
                 for r in rows
             ],
@@ -636,6 +700,18 @@ def install(  # pylint: disable=too-many-locals,too-many-statements
             **out,
             "shown": words.shown(len(rows), len(b["questions"])),
             "filters": views.FILTERS,
+            "title": words.TITLES["questions"],
+            "search_prompt": words.SEARCH_PROMPT,
+            "filter_label": words.FILTER_LABEL,
+            "filter_choices": [
+                {"key": k, "label": words.FILTER_LABELS[k]} for k in views.FILTERS
+            ],
+            "count_text": words.counted(len(rows), "question", "questions"),
+            "empty": (
+                words.NO_BANK
+                if not b["questions"]
+                else None if rows else words.NO_QUESTION_MATCH
+            ),
         }
 
     @router.get("/exams/{code}/questions/{qid}")
@@ -897,10 +973,25 @@ def install(  # pylint: disable=too-many-locals,too-many-statements
     def review_queue(request: Request, code: str) -> dict[str, Any]:
         b, st = read(code)
         rows = [r for r in views.browse(b, st, "all", "") if r["needsReview"]]
-        return _page(
-            [{"id": r["id"], "number": r["number"], "text": r["text"]} for r in rows],
+        out = _page(
+            [
+                {
+                    "id": r["id"],
+                    "number": r["number"],
+                    "short_label": words.qnum(r["number"]),
+                    "text": r["text"],
+                }
+                for r in rows
+            ],
             request,
         )
+        return {
+            **out,
+            "title": words.TITLES["review"],
+            "lead": words.REVIEW_LEAD,
+            "count_text": words.counted(len(rows), "question", "questions"),
+            "empty": None if rows else words.NOTHING_TO_REVIEW,
+        }
 
     def waiting(b: dict[str, Any], qid: str) -> dict[str, Any]:
         q = next((x for x in b["questions"] if x["id"] == qid), None)

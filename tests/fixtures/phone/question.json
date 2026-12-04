@@ -1,6 +1,7 @@
 {
   "id": "enb-1",
   "number": 1,
+  "short_label": "Q1",
   "topic": "Addressing",
   "stem_html": "<p>Which address is a <b>private</b> IPv4 address?</p>",
   "choose": null,
@@ -90,6 +91,7 @@
   "before": null,
   "after": {
     "id": "enb-2",
-    "number": 2
+    "number": 2,
+    "short_label": "Q2"
   }
 }

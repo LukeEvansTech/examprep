@@ -17,26 +17,31 @@
       "number": 1,
       "here": false,
       "answered": false,
-      "marked": false
+      "marked": false,
+      "label": "Question 1"
     },
     {
       "index": 1,
       "number": 2,
       "here": true,
       "answered": true,
-      "marked": true
+      "marked": true,
+      "label": "Question 2, answered, marked"
     },
     {
       "index": 2,
       "number": 3,
       "here": false,
       "answered": false,
-      "marked": false
+      "marked": false,
+      "label": "Question 3"
     }
   ],
+  "navigator_close": "Close",
   "question": {
     "id": "enb-2",
     "number": 2,
+    "short_label": "Q2",
     "topic": "Addressing",
     "stem_html": "<p>Which two are transport protocols?</p>",
     "choose": "Choose 2.",
@@ -50,25 +55,33 @@
         "letter": "A",
         "html": "TCP",
         "chosen": true,
-        "right": null
+        "right": null,
+        "result": null,
+        "tone": null
       },
       {
         "letter": "B",
         "html": "IP",
         "chosen": false,
-        "right": null
+        "right": null,
+        "result": null,
+        "tone": null
       },
       {
         "letter": "C",
         "html": "UDP",
         "chosen": false,
-        "right": null
+        "right": null,
+        "result": null,
+        "tone": null
       },
       {
         "letter": "D",
         "html": "ARP",
         "chosen": false,
-        "right": null
+        "right": null,
+        "result": null,
+        "tone": null
       }
     ],
     "interactive": null,

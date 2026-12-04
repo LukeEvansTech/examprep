@@ -13,7 +13,7 @@
   <span class="badge">{{ p.mode }}</span>
   <span class="num">{{ w.position(p.index, p.total) }}</span>
   {% if p.left %}<span class="timer num" data-left-ms="{{ p.left_ms }}" data-play-url="/x/{{ exam }}/play" title="Time left; the server's clock decides">{{ w.time_left(p.left) }}</span>{% endif %}</p>
-<h1><span class="num">Q{{ q.number }}</span> <span class="muted">{{ q.topic | topic }}</span></h1>
+<h1><span class="num">{{ w.qnum(q.number) }}</span> <span class="muted">{{ q.topic | topic }}</span></h1>
 
 <div class="panel"><div class="pad">
   <div class="stem bank">{{ q.stemHtml | bank_html(exam) }}</div>
@@ -80,7 +80,7 @@
 {% if p.is_exam %}
 <nav class="qnav" aria-label="Questions">
   <form method="post" action="/x/{{ exam }}/play/go"><input type="hidden" name="sid" value="{{ p.sid }}"><input type="hidden" name="seen" value="{{ p.seen }}">
-    {% for g in p.grid %}<button class="qnum {{ 'here' if g.here }} {{ 'done' if g.done }} {{ 'marked' if g.marked }}" type="submit" name="to" value="{{ g.to }}" aria-label="Question {{ g.n }}{{ ', answered' if g.done }}{{ ', marked' if g.marked }}" {% if g.here %}aria-current="true"{% endif %}>{{ g.n }}</button>{% endfor %}
+    {% for g in p.grid %}<button class="qnum {{ 'here' if g.here }} {{ 'done' if g.done }} {{ 'marked' if g.marked }}" type="submit" name="to" value="{{ g.to }}" aria-label="{{ w.square(g.n, g.done, g.marked) }}" {% if g.here %}aria-current="true"{% endif %}>{{ g.n }}</button>{% endfor %}
   </form>
   <form method="post" action="/x/{{ exam }}/play/finish"><input type="hidden" name="sid" value="{{ p.sid }}"><input type="hidden" name="seen" value="{{ p.seen }}"><button class="btn" type="submit">{{ w.end_exam(p.answered, p.total) }}</button></form>
 </nav>

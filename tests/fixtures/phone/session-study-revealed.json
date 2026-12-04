@@ -12,9 +12,11 @@
   "seconds_left": null,
   "time_left": null,
   "navigator": [],
+  "navigator_close": null,
   "question": {
     "id": "enb-1",
     "number": 1,
+    "short_label": "Q1",
     "topic": "Addressing",
     "stem_html": "<p>Which address is a <b>private</b> IPv4 address?</p>",
     "choose": null,
@@ -28,31 +30,40 @@
         "letter": "A",
         "html": "8.8.8.8",
         "chosen": false,
-        "right": false
+        "right": false,
+        "result": null,
+        "tone": null
       },
       {
         "letter": "B",
         "html": "10.0.0.1",
         "chosen": true,
-        "right": true
+        "right": true,
+        "result": "Right",
+        "tone": "ok"
       },
       {
         "letter": "C",
         "html": "1.1.1.1",
         "chosen": false,
-        "right": false
+        "right": false,
+        "result": null,
+        "tone": null
       },
       {
         "letter": "D",
         "html": "203.0.113.9",
         "chosen": false,
-        "right": false
+        "right": false,
+        "result": null,
+        "tone": null
       }
     ],
     "interactive": null,
     "outcome": {
       "ok": true,
       "text": "Correct",
+      "tone": "ok",
       "answer": "B",
       "basis": "Community vote",
       "disputed": null

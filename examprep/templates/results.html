@@ -2,15 +2,15 @@
 {% block title %}Results · {{ exam | upper }} · Examprep{% endblock %}
 {% block main %}
 <h1>{{ w.finished(r.mode) }}</h1>
-<p class="status"><span><i class="dot {{ 'ok' if not r.is_exam or r.pass else 'bad' }}"></i><span class="num">{{ w.score(r.right, r.total, r.pct) }}</span>{% if r.is_exam %} &middot; <b>{{ w.pass_word(r.pass) }}</b> at <span class="num">{{ r.pass_pct }}%</span>{% endif %}</span></p>
+<p class="status"><span><i class="dot {{ 'ok' if not r.is_exam or r.pass else 'bad' }}"></i><span class="num">{{ w.score(r.right, r.total, r.pct) }}</span>{% if r.is_exam %} &middot; <b>{{ w.pass_at(r.pass, r.pass_pct) }}</b>{% endif %}</span></p>
 <div class="panel">
   <table class="results">
     <thead><tr><th>#</th><th>Result</th><th>You chose</th><th>Notes</th></tr></thead>
     <tbody>
     {% for x in r.rows %}
       <tr>
-        <td><a href="/x/{{ exam }}/q/{{ x.id | urlencode }}"><span class="num">Q{{ x.number }}</span></a></td>
-        <td data-label="Result"><span class="badge {{ 'ok' if x.ok else 'bad' }}">{{ w.right_word(x.ok) }}</span></td>
+        <td><a href="/x/{{ exam }}/q/{{ x.id | urlencode }}"><span class="num">{{ w.qnum(x.number) }}</span></a></td>
+        <td data-label="Result"><span class="badge {{ w.tone(x.ok) }}">{{ w.right_word(x.ok) }}</span></td>
         <td data-label="You chose">{% if x.given %}{{ x.given }}{% else %}<span class="muted">{{ w.UNANSWERED }}</span>{% endif %}</td>
         <td data-label="Notes">{% if x.disputed %}<span class="badge warn">{{ w.DISPUTED }}</span>{% endif %}</td>
       </tr>

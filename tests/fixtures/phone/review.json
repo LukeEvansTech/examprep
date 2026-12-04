@@ -3,11 +3,16 @@
     {
       "id": "enb-5",
       "number": 5,
+      "short_label": "Q5",
       "text": "Place TCP in its layer."
     }
   ],
   "page": 1,
   "pages": 1,
   "per_page": 50,
-  "total": 1
+  "total": 1,
+  "title": "Review transcriptions",
+  "lead": "A hotspot or drag-drop question counts in practice only once its transcribed answers are confirmed.",
+  "count_text": "1 question",
+  "empty": null
 }

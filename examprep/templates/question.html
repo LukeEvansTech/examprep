@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Question {{ q.number }}, {{ exam | upper }} · Examprep{% endblock %}
 {% block main %}
-<p><a href="/x/{{ exam }}/browse">&larr; Questions</a></p>
-<h1><span class="num">Q{{ q.number }}</span> <span class="muted">{{ q.topic | topic }}</span></h1>
+<p><a href="/x/{{ exam }}/browse">&larr; {{ w.TITLES.questions }}</a></p>
+<h1><span class="num">{{ w.qnum(q.number) }}</span> <span class="muted">{{ q.topic | topic }}</span></h1>
 <p class="status">
   <span><i class="dot {{ 'ok' if not v.disputed else 'warn' }}"></i>Answer: <b>{% if interactive %}{{ w.SEE_ITEMS_BELOW }}{% elif v.want %}{{ v.want }}{% else %}{{ w.NOT_SEEN }}{% endif %}</b> &middot; {{ v.badge }}{% if v.disputed %} &middot; {{ w.DISPUTED }}{% endif %}</span>
   {% if v.flagged %}<span class="badge">{{ w.FLAGGED }}</span>{% endif %}
@@ -31,7 +31,7 @@
 
 {% include "_reveal.html" %}
 <nav class="pager" aria-label="Neighbouring questions">
-  {% if before %}<a class="btn" href="/x/{{ exam }}/q/{{ before.id | urlencode }}">&larr; Q{{ before.number }}</a>{% endif %}
-  {% if after %}<a class="btn" href="/x/{{ exam }}/q/{{ after.id | urlencode }}">Q{{ after.number }} &rarr;</a>{% endif %}
+  {% if before %}<a class="btn" href="/x/{{ exam }}/q/{{ before.id | urlencode }}">&larr; {{ w.qnum(before.number) }}</a>{% endif %}
+  {% if after %}<a class="btn" href="/x/{{ exam }}/q/{{ after.id | urlencode }}">{{ w.qnum(after.number) }} &rarr;</a>{% endif %}
 </nav>
 {% endblock %}
