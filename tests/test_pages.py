@@ -20,6 +20,7 @@ from examprep import md, store, views
 from examprep.config import Settings
 from examprep.web import create_app
 from fastapi.testclient import TestClient
+from fieldkit import pages  # type: ignore[import-untyped,import-not-found]
 
 HERE = Path(__file__).parent
 ORACLE = json.loads((HERE / "pages-oracle.json").read_text(encoding="utf-8"))
@@ -110,7 +111,10 @@ def exam_view(app):
 
 
 def test_exam_page_figures_equal_the_typescript(app):
-    assert exam_view(app) == PAGES["exam"]
+    got = exam_view(app)
+    # the attempt's own time, which the web page shows in full; the TypeScript had none
+    assert all(h.pop("at") for h in got["history"])
+    assert got == PAGES["exam"]
 
 
 def test_history_dates_are_read_in_the_configured_zone(app):
@@ -183,12 +187,16 @@ def test_exam_page_shows_the_figures(client):
     ]
     assert table_rows(page.split("Exam history")[1]) == [
         [
-            h["date"],
+            pages.local(h["at"], "Europe/London"),
             f"{h['correct']}/{h['total']} {h['pct']}%",
             "Pass" if h["cls"] == "ok" else "Fail",
             f"{h['mins']}m",
         ]
-        for h in ex["history"]
+        for h in views.exam_page(
+            store.bank(client.app.state.db, CODE),
+            store.state(client.app.state.db, 1, CODE),
+            "Europe/London",
+        )["history"]
     ]
     assert "A weak spots session is in progress (1/3 answered)" in text(page)
     assert "<title>XX-100 · Examprep</title>" in page

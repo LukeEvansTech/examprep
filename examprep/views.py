@@ -92,6 +92,7 @@ def exam_page(
         history.append(
             {
                 "date": short_date(r["at"], tz),
+                "at": r["at"],
                 "pct": pct,
                 "correct": r["correct"],
                 "total": r["total"],

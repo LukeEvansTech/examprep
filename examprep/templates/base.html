@@ -1,29 +1,4 @@
-<!doctype html>
-<html lang="en" data-app="examprep">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>{% block title %}Examprep{% endblock %}</title>
-  <link rel="icon" href="/design/icons/examprep-favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/design/app.css?v={{ version }}">
+{% extends "fieldkit_base.html" %}
+{% block head %}
   <link rel="stylesheet" href="/static/examprep.css?v={{ version }}">
-  {% block head %}{% endblock %}
-</head>
-<body>
-  <header class="top">
-    <a class="mark" href="/" aria-label="Exams"><img class="icon" src="/design/icons/examprep.svg" alt="" width="28" height="28">Examprep</a>
-    <nav class="tabs" aria-label="Pages">
-      <a href="/" {% if nav == 'exams' %}aria-current="page"{% endif %}>{{ w.TITLES.exams }}</a>
-      {% if exam %}
-      <a href="/x/{{ exam }}" {% if nav == 'exam' %}aria-current="page"{% endif %}>{{ exam | upper }}</a>
-      <a href="/x/{{ exam }}/browse" {% if nav == 'browse' %}aria-current="page"{% endif %}>{{ w.TITLES.questions }}</a>
-      {% endif %}
-      {% if sign_out_url %}<a href="{{ sign_out_url }}">Sign out</a>{% endif %}
-    </nav>
-  </header>
-  <main class="container">
-    {% block main %}{% endblock %}
-  </main>
-  <p class="foot">Examprep <span class="num">{{ version }}</span></p>
-</body>
-</html>
+{%- endblock %}

@@ -1,3 +1,4 @@
+{% import "fieldkit_page.html" as fkp %}
 <h2>Where the answer comes from</h2>
 <div class="panel"><div class="pad">
   <dl class="facts">
@@ -20,8 +21,7 @@
 <h2>{{ w.REVEAL.notes }}</h2>
 <div class="panel"><form class="pad" method="post" action="/x/{{ exam }}/q/{{ q.id | urlencode }}/note">
   <input type="hidden" name="back" value="{{ back }}">
-  <label class="field"><span class="visually-hidden">Note</span>
-    <textarea class="input" name="text" rows="3">{{ "\n" }}{{ v.note }}</textarea></label>
+  {{ fkp.textarea("text", "Note", v.note, rows=3) }}
   <button class="btn" type="submit">{{ w.SAVE_NOTE }}</button>
 </form></div>
 

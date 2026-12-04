@@ -1,11 +1,12 @@
 {% extends "base.html" %}
-{% block title %}Question {{ q.number }}, {{ exam | upper }} · Examprep{% endblock %}
+{% import "fieldkit_page.html" as fkp %}
+{% block title %}Question {{ q.number }}, {{ exam | upper }}{% endblock %}
 {% block main %}
 <p><a href="/x/{{ exam }}/browse">&larr; {{ w.TITLES.questions }}</a></p>
 <h1><span class="num">{{ w.qnum(q.number) }}</span> <span class="muted">{{ q.topic | topic }}</span></h1>
 <p class="status">
   <span><i class="dot {{ 'ok' if not v.disputed else 'warn' }}"></i>Answer: <b>{% if interactive %}{{ w.SEE_ITEMS_BELOW }}{% elif v.want %}{{ v.want }}{% else %}{{ w.NOT_SEEN }}{% endif %}</b> &middot; {{ v.badge }}{% if v.disputed %} &middot; {{ w.DISPUTED }}{% endif %}</span>
-  {% if v.flagged %}<span class="badge">{{ w.FLAGGED }}</span>{% endif %}
+  {% if v.flagged %}{{ fkp.badge(w.FLAGGED) }}{% endif %}
 </p>
 
 <div class="panel"><div class="pad">
@@ -16,14 +17,14 @@
     {% for item in interactive['items'] %}
     {% set right = want[loop.index0] %}
     <fieldset class="hs-item"><legend>{{ item.label }}</legend>
-      <ul class="options">{% for o in item.options %}<li class="{{ 'right' if o == right }}">{{ o }}{% if o == right %} <span class="badge ok">{{ w.ANSWER_BADGE }}</span>{% endif %}</li>{% endfor %}</ul>
+      <ul class="options">{% for o in item.options %}<li class="{{ 'right' if o == right }}">{{ o }}{% if o == right %} {{ fkp.badge(w.ANSWER_BADGE, "ok") }}{% endif %}</li>{% endfor %}</ul>
     </fieldset>
     {% endfor %}
   {% else %}
     {% if q.pick > 1 %}<p class="muted">{{ w.choose(q.pick) }}</p>{% endif %}
     <ul class="choices">
     {% for c in q.choices %}
-      <li class="{{ 'right' if v.want and c.letter in v.want }}"><span class="letter">{{ c.letter }}</span><span class="text bank">{{ c.html | bank_html(exam) }}</span>{% if v.want and c.letter in v.want %} <span class="badge ok">{{ w.ANSWER_BADGE }}</span>{% endif %}</li>
+      <li class="{{ 'right' if v.want and c.letter in v.want }}"><span class="letter">{{ c.letter }}</span><span class="text bank">{{ c.html | bank_html(exam) }}</span>{% if v.want and c.letter in v.want %} {{ fkp.badge(w.ANSWER_BADGE, "ok") }}{% endif %}</li>
     {% endfor %}
     </ul>
   {% endif %}

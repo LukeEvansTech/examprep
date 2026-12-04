@@ -72,11 +72,6 @@
   background: var(--accent);
 }
 
-.note {
-  white-space: pre-wrap;
-  margin: 0;
-}
-
 /* Text from a question bank: long lines wrap, and tables keep their own layout at any width. */
 .bank {
   overflow-wrap: anywhere;

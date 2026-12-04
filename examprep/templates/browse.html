@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}{{ w.TITLES.questions }} in {{ exam | upper }} · Examprep{% endblock %}
+{% import "fieldkit_page.html" as fkp %}
+{% block title %}{{ w.TITLES.questions }} in {{ exam | upper }}{% endblock %}
 {% block main %}
 <p><a href="/x/{{ exam }}">&larr; {{ exam | upper }}</a></p>
 <h1>{{ w.TITLES.questions }}</h1>
@@ -10,9 +11,8 @@
     <input class="input" type="search" name="q" value="{{ f.q }}" placeholder="{{ w.SEARCH_PROMPT }}"></label>
   <button class="btn" type="submit">Search</button>
 </form>
-<nav aria-label="{{ w.FILTER_LABEL }}"><ul class="chips">
-  {% for k in filters %}<li><a class="chip" href="/x/{{ exam }}/browse?filter={{ k }}{% if f.q %}&amp;q={{ f.q | urlencode }}{% endif %}" {% if k == f.filter %}aria-current="true"{% endif %}>{{ w.FILTER_LABELS[k] }}</a></li>{% endfor %}
-</ul></nav>
+{{ fkp.filter_links("/x/" ~ exam ~ "/browse", request.query_params, "filter", filters,
+  "" if f.filter == "all" else f.filter, w.FILTER_LABELS.all) }}
 <div class="panel">
 {% if not total %}
   <div class="state"><p class="muted">{{ w.NO_BANK }}</p></div>
@@ -25,10 +25,10 @@
     {% for r in rows %}
       <tr>
         <td><a href="/x/{{ exam }}/q/{{ r.id | urlencode }}"><span class="num">{{ w.qnum(r.number) }}</span></a></td>
-        <td data-label="Last try"><span class="{{ 'badge ' ~ w.LAST_TRY_TONES[r.dot] if r.dot else 'muted' }}">{{ w.LAST_TRY[r.dot] }}</span></td>
+        <td data-label="Last try">{% if r.dot %}{{ fkp.badge(w.LAST_TRY[r.dot], r.dot) }}{% else %}<span class="muted">{{ w.LAST_TRY[r.dot] }}</span>{% endif %}</td>
         <td data-label="Question">{{ r.text }}</td>
         <td data-label="Marks">
-          {% for k, label in w.MARKS.items() if r[k] %}<span class="badge{{ ' ' ~ w.MARK_TONES[k] if w.MARK_TONES[k] != 'plain' }}">{{ label }}</span> {% endfor %}
+          {% for k, label in w.MARKS.items() if r[k] %}{{ fkp.badge(label, w.MARK_TONES[k]) }} {% endfor %}
         </td>
       </tr>
     {% endfor %}

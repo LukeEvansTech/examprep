@@ -1,15 +1,16 @@
 {% extends "base.html" %}
-{% block title %}{{ v.head.code }} · Examprep{% endblock %}
+{% import "fieldkit_page.html" as fkp %}
+{% block title %}{{ v.head.code }}{% endblock %}
 {% block main %}
 <p><a href="/">&larr; All exams</a></p>
 <h1>{{ v.head.code }}</h1>
 <p class="muted">{{ v.head.title }} &middot; <span class="num">{{ v.head.count }}</span> of <span class="num">{{ v.head.totalOnSite }}</span> questions &middot; imported <span class="num">{{ v.head.imported }}</span></p>
 
 <div class="stats">
-  <div class="panel stat"><span class="label">{{ w.TILES.seen }}</span><span class="value num">{{ v.stats.seen }}/{{ v.stats.total }}</span></div>
-  <div class="panel stat"><span class="label">{{ w.TILES.accuracy }}</span><span class="value num">{{ v.stats.pct }}%</span></div>
-  <div class="panel stat"><span class="label">{{ w.TILES.due }}</span><span class="value num">{{ v.stats.due }}</span></div>
-  <div class="panel stat"><span class="label">{{ w.TILES.weak }}</span><span class="value num">{{ v.stats.weak }}</span></div>
+  {{ fkp.stat(w.TILES.seen, v.stats.seen ~ "/" ~ v.stats.total) }}
+  {{ fkp.stat(w.TILES.accuracy, v.stats.pct ~ "%") }}
+  {{ fkp.stat(w.TILES.due, v.stats.due) }}
+  {{ fkp.stat(w.TILES.weak, v.stats.weak) }}
 </div>
 
 {% if v.resume %}
@@ -34,11 +35,7 @@
     {% endfor %}
   </div></div>
 {% endfor %}
-  <label class="field">{{ w.TOPIC_LABEL }}
-    <select class="input" name="topic">
-      <option value="">{{ w.ALL_TOPICS }}</option>
-      {% for t in v.topics %}<option value="{{ t.topic }}">{{ t.topic }}</option>{% endfor %}
-    </select></label>
+  {{ fkp.select("topic", w.TOPIC_LABEL, v.topics | map(attribute="topic"), blank=w.ALL_TOPICS) }}
 </form>
 
 <p><a class="btn" href="/x/{{ exam }}/browse">{{ w.BROWSE_ALL }}</a></p>
@@ -55,7 +52,7 @@
       <tr>
         <td>{{ t.name }}</td>
         <td data-label="{{ w.TOPIC_SEEN }}"><span class="num">{{ t.seen }}/{{ t.total }}</span></td>
-        <td data-label="Right">{% if t.pct is none %}<span class="muted">{{ w.NOT_SEEN }}</span>{% else %}<span class="num">{{ t.pct }}%</span> <span class="badge {{ t.cls }}">{{ w.topic_word(t.cls == 'ok') }}</span>{% endif %}</td>
+        <td data-label="Right">{% if t.pct is none %}<span class="muted">{{ w.NOT_SEEN }}</span>{% else %}<span class="num">{{ t.pct }}%</span> {{ fkp.badge(w.topic_word(t.cls == 'ok'), t.cls) }}{% endif %}</td>
       </tr>
     {% endfor %}
     </tbody>
@@ -73,9 +70,9 @@
     <tbody>
     {% for r in v.history %}
       <tr>
-        <td>{{ r.date }}</td>
+        <td>{{ fkp.when(r.at) }}</td>
         <td data-label="Score"><span class="num">{{ r.correct }}/{{ r.total }}</span> <span class="num">{{ w.NOT_SEEN if r.pct is none else r.pct ~ '%' }}</span></td>
-        <td data-label="Result"><span class="badge {{ r.cls }}">{{ w.pass_word(r.cls == 'ok') }}</span></td>
+        <td data-label="Result">{{ fkp.badge(w.pass_word(r.cls == 'ok'), r.cls) }}</td>
         <td data-label="Time"><span class="num">{{ r.mins }}m</span></td>
       </tr>
     {% endfor %}
