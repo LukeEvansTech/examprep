@@ -114,6 +114,7 @@ def test_exam_page_figures_equal_the_typescript(app):
     got = exam_view(app)
     # the attempt's own time, which the web page shows in full; the TypeScript had none
     assert all(h.pop("at") for h in got["history"])
+    assert all(h.pop("seconds") is not None for h in got["history"])
     assert got == PAGES["exam"]
 
 
@@ -190,7 +191,7 @@ def test_exam_page_shows_the_figures(client):
             pages.local(h["at"], "Europe/London"),
             f"{h['correct']}/{h['total']} {h['pct']}%",
             "Pass" if h["cls"] == "ok" else "Fail",
-            f"{h['mins']}m",
+            pages.duration(h["seconds"]),
         ]
         for h in views.exam_page(
             store.bank(client.app.state.db, CODE),
@@ -275,6 +276,15 @@ def test_question_navigation_and_unknowns(client):
     assert client.get("/x/nope").status_code == 404
     assert client.get("/x/NOPE/browse").status_code == 404
     assert client.get("/x/../browse").status_code == 404
+
+
+def test_a_missing_page_is_the_shared_layout_and_the_api_keeps_json(client):
+    r = client.get("/no-such-page", headers={"accept": "text/html"})
+    assert r.status_code == 404 and r.headers["content-type"].startswith("text/html")
+    assert 'data-app="examprep"' in r.text and '<p class="foot">' in r.text  # the shared base
+    assert ">All exams<" in r.text and "/design/" in r.text
+    api = client.get("/api/v1/no-such-thing", headers={"accept": "text/html"})
+    assert api.status_code == 404 and set(api.json()) == {"error"}
 
 
 def test_every_page_has_the_shared_shell(client):

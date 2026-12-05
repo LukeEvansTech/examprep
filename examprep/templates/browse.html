@@ -2,9 +2,8 @@
 {% import "fieldkit_page.html" as fkp %}
 {% block title %}{{ w.TITLES.questions }} in {{ exam | upper }}{% endblock %}
 {% block main %}
-<p><a href="/x/{{ exam }}">&larr; {{ exam | upper }}</a></p>
-{{ fkp.page_head(w.TITLES.questions, rows | length, "question", total=total) }}
-<p class="muted">{{ title }}</p>
+{{ fkp.page_head(w.TITLES.questions, rows | length, "question", total=total, level=1, sub=title,
+  crumbs=[(w.ALL_EXAMS, "/"), (exam | upper, "/x/" ~ exam), (w.TITLES.questions, "")]) }}
 <form class="panel filters" method="get" action="/x/{{ exam }}/browse">
   <input type="hidden" name="filter" value="{{ f.filter }}">
   {{ fkp.text("q", "Search", f.q, type="search", grow=true, placeholder=w.SEARCH_PROMPT, label_hidden=true, aria_label=w.SEARCH_PROMPT) }}

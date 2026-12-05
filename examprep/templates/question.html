@@ -2,8 +2,9 @@
 {% import "fieldkit_page.html" as fkp %}
 {% block title %}Question {{ q.number }}, {{ exam | upper }}{% endblock %}
 {% block main %}
-<p><a href="/x/{{ exam }}/browse">&larr; {{ w.TITLES.questions }}</a></p>
-<h1><span class="num">{{ w.qnum(q.number) }}</span> <span class="muted">{{ q.topic | topic }}</span></h1>
+{% set head %}<span class="num">{{ w.qnum(q.number) }}</span> <span class="muted">{{ q.topic | topic }}</span>{% endset %}
+{{ fkp.page_head(head, level=1,
+  crumbs=[(w.ALL_EXAMS, "/"), (exam | upper, "/x/" ~ exam), (w.TITLES.questions, "/x/" ~ exam ~ "/browse"), (w.qnum(q.number), "")]) }}
 {% set line %}Answer: <b>{% if interactive %}{{ w.SEE_ITEMS_BELOW }}{% elif v.want %}{{ v.want }}{% else %}{{ w.NOT_SEEN }}{% endif %}</b> &middot; {{ v.badge }}{% if v.disputed %} &middot; {{ w.DISPUTED }}{% endif %}{% if v.flagged %} {{ fkp.badge(w.FLAGGED) }}{% endif %}{% endset %}
 {{ fkp.status_line([("warn" if v.disputed else "ok", line)]) }}
 

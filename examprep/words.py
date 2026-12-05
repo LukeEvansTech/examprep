@@ -68,6 +68,7 @@ TITLES = {
     "review": "Review transcriptions",
     "settings": "Settings",
 }
+ALL_EXAMS = "All exams"  # the first breadcrumb and the error page's button
 # The exam page's sections.
 HEADINGS = {
     "practise": "Practise",

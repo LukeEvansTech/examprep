@@ -14,7 +14,8 @@
   {{ fkp.badge(p.mode) }}
   <span class="num">{{ w.position(p.index, p.total) }}</span>
   {% if p.left %}<span class="timer num" data-left-ms="{{ p.left_ms }}" data-play-url="/x/{{ exam }}/play" title="Time left; the server's clock decides">{{ w.time_left(p.left) }}</span>{% endif %}</p>
-<h1><span class="num">{{ w.qnum(q.number) }}</span> <span class="muted">{{ q.topic | topic }}</span></h1>
+{% set head %}<span class="num">{{ w.qnum(q.number) }}</span> <span class="muted">{{ q.topic | topic }}</span>{% endset %}
+{{ fkp.page_head(head, level=1) }}
 
 <div class="panel"><div class="pad">
   <div class="stem bank">{{ q.stemHtml | bank_html(exam) }}</div>
