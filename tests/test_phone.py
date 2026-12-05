@@ -15,7 +15,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 import pytest
-from examprep import play, store
+from examprep import play, store, words
 from examprep.config import Settings
 from examprep.db import open_db
 from examprep.web import create_app
@@ -688,7 +688,7 @@ def test_the_exam_page_sends_its_headings_tones_and_empty_states(w):
         "An exam session is in progress"
     )
     r = ok(w.move(s, "finish"))["results"]
-    assert r["pass_text"] == "Fail at 70%" and r["tone"] == "bad"
+    assert r["pass_text"] == "Failed · pass mark 70%" and r["tone"] == "bad"
     assert {x["tone"] for x in r["rows"]} == {"bad"} and r["rows"][0]["short_label"]
     exam = ok(w.get(f"/exams/{CODE}"))
     assert exam["history_empty"] is None and exam["history"][0]["tone"] == "bad"
@@ -750,3 +750,8 @@ def test_the_new_words_are_the_pages_own(w):
     assert ok(w.get(f"/exams/{CODE}/review"))["lead"] in page
     s = w.start("exam", count=3)
     assert s["navigator"][0]["label"] in w.client.get(f"/x/{CODE}/play").text
+
+
+def test_result_names_the_pass_mark():
+    assert words.pass_at(True, 70) == "Passed · pass mark 70%"
+    assert words.pass_at(False, 70) == "Failed · pass mark 70%"
