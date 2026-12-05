@@ -97,6 +97,7 @@ def exam_page(
                 "correct": r["correct"],
                 "total": r["total"],
                 "mins": r["seconds"] // 60,
+                "seconds": r["seconds"],
                 "cls": "bad" if exact is None or exact < pass_pct else "ok",
             }
         )

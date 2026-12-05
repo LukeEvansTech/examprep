@@ -2,7 +2,7 @@
 {% import "fieldkit_page.html" as fkp %}
 {% block title %}Results · {{ exam | upper }}{% endblock %}
 {% block main %}
-<h1>{{ w.finished(r.mode) }}</h1>
+{{ fkp.page_head(w.finished(r.mode), level=1) }}
 {% set line %}<span class="num">{{ w.score(r.right, r.total, r.pct) }}</span>{% if r.is_exam %} &middot; <b>{{ w.pass_at(r.pass, r.pass_pct) }}</b>{% endif %}{% endset %}
 {{ fkp.status_line([("ok" if not r.is_exam or r.pass else "bad", line)]) }}
 <div class="panel">

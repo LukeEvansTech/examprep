@@ -2,7 +2,7 @@
 {% import "fieldkit_page.html" as fkp %}
 {% block title %}{{ w.TITLES.exams }}{% endblock %}
 {% block main %}
-<h1>{{ w.TITLES.exams }}</h1>
+{{ fkp.page_head(w.TITLES.exams, level=1) }}
 {% if not exams %}
 <div class="panel">{{ fkp.empty(text=w.NO_EXAMS ~ " " ~ w.NO_EXAMS_LINE) }}</div>
 {% else %}

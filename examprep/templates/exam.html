@@ -2,9 +2,8 @@
 {% import "fieldkit_page.html" as fkp %}
 {% block title %}{{ v.head.code }}{% endblock %}
 {% block main %}
-<p><a href="/">&larr; All exams</a></p>
-<h1>{{ v.head.code }}</h1>
-<p class="muted">{{ v.head.title }} &middot; <span class="num">{{ v.head.count }}</span> of <span class="num">{{ v.head.totalOnSite }}</span> questions &middot; imported {{ fkp.day(v.head.imported) }}</p>
+{% set head_sub %}{{ v.head.title }} &middot; <span class="num">{{ v.head.count }}</span> of <span class="num">{{ v.head.totalOnSite }}</span> questions &middot; imported {{ fkp.day(v.head.imported) }}{% endset %}
+{{ fkp.page_head(v.head.code, level=1, sub=head_sub, crumbs=[(w.ALL_EXAMS, "/"), (v.head.code, "")]) }}
 
 <div class="stats">
   {{ fkp.stat(w.TILES.seen, v.stats.seen ~ "/" ~ v.stats.total) }}
@@ -22,7 +21,7 @@
 {{ fkp.status_line([("warn", line)]) }}
 {% endif %}
 
-<h2>{{ w.HEADINGS.practise }}</h2>
+{{ fkp.page_head(w.HEADINGS.practise) }}
 <form class="modes" method="post" action="/x/{{ exam }}/start">
 {% for m in w.MODES %}
   <div class="panel"><div class="pad mode">
@@ -42,7 +41,7 @@
 
 <p><a class="btn" href="/x/{{ exam }}/browse">{{ w.BROWSE_ALL }}</a></p>
 
-<h2>{{ w.HEADINGS.by_topic }}</h2>
+{{ fkp.page_head(w.HEADINGS.by_topic) }}
 <div class="panel">
 {% if not v.topics %}
   {{ fkp.empty(text=w.NO_BANK) }}
@@ -62,7 +61,7 @@
 {% endif %}
 </div>
 
-<h2>{{ w.HEADINGS.history }}</h2>
+{{ fkp.page_head(w.HEADINGS.history) }}
 <div class="panel">
 {% if not v.history %}
   {{ fkp.empty(text=w.NO_HISTORY) }}
@@ -75,7 +74,7 @@
         <td>{{ fkp.when(r.at) }}</td>
         <td data-label="Score"><span class="num">{{ r.correct }}/{{ r.total }}</span> <span class="num">{{ w.NOT_SEEN if r.pct is none else r.pct ~ '%' }}</span></td>
         <td data-label="Result">{{ fkp.badge(w.pass_word(r.cls == 'ok'), r.cls) }}</td>
-        <td data-label="Time"><span class="num">{{ r.mins }}m</span></td>
+        <td data-label="Time"><span class="num">{{ r.seconds | duration }}</span></td>
       </tr>
     {% endfor %}
     </tbody>
@@ -83,7 +82,7 @@
 {% endif %}
 </div>
 
-<h2>{{ w.HEADINGS.start_over }}</h2>
+{{ fkp.page_head(w.HEADINGS.start_over) }}
 <div class="panel"><form class="pad" method="post" action="/x/{{ exam }}/reset">
   <p class="muted">{{ w.RESET_NOTE }}</p>
   <button class="btn" type="submit">{{ w.RESET }}</button>

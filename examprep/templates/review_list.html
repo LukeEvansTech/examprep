@@ -2,9 +2,8 @@
 {% import "fieldkit_page.html" as fkp %}
 {% block title %}{{ w.TITLES.review }} · {{ exam | upper }}{% endblock %}
 {% block main %}
-<p><a href="/x/{{ exam }}">&larr; {{ exam | upper }}</a></p>
-<h1>{{ w.TITLES.review }}</h1>
-<p class="muted">{{ w.REVIEW_LEAD }}</p>
+{{ fkp.page_head(w.TITLES.review, level=1, sub=w.REVIEW_LEAD,
+  crumbs=[(w.ALL_EXAMS, "/"), (exam | upper, "/x/" ~ exam), (w.TITLES.review, "")]) }}
 <div class="panel">
 {% if not rows %}
   {{ fkp.empty(text=w.NOTHING_TO_REVIEW) }}

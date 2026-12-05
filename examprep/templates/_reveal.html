@@ -1,5 +1,5 @@
 {% import "fieldkit_page.html" as fkp %}
-<h2>Where the answer comes from</h2>
+{{ fkp.page_head("Where the answer comes from") }}
 <div class="panel"><div class="pad">
   <dl class="facts">
     <dt>{{ w.REVEAL.suggested }}</dt><dd>{% if v.suggested %}{{ v.suggested }}{% elif v.suggestedImage %}<a href="/img/{{ exam }}/{{ v.suggestedImage | urlencode }}" target="_blank" rel="noopener noreferrer">{{ w.REVEAL.suggested_image }}</a>{% else %}{{ w.NOT_SEEN }}{% endif %}</dd>
@@ -11,14 +11,15 @@
 </div></div>
 
 {% if explanation %}
-<h2>{{ w.REVEAL.why }} <span class="muted">{{ w.why_note(review) }}</span></h2>
+{% set why %}{{ w.REVEAL.why }} <span class="muted">{{ w.why_note(review) }}</span>{% endset %}
+{{ fkp.page_head(why) }}
 <div class="panel"><div class="pad explanation">
   <div class="bank">{{ explanation | markdown }}</div>
   {% if v.sources %}<ul class="links">{% for src in v.sources %}<li>{% if src.url.startswith(('http://', 'https://')) %}<a href="{{ src.url }}" target="_blank" rel="noopener noreferrer">{{ src.title }}</a>{% else %}{{ src.title }}{% endif %}</li>{% endfor %}</ul>{% endif %}
 </div></div>
 {% endif %}
 
-<h2>{{ w.REVEAL.notes }}</h2>
+{{ fkp.page_head(w.REVEAL.notes) }}
 <div class="panel"><form class="pad" method="post" action="/x/{{ exam }}/q/{{ q.id | urlencode }}/note">
   <input type="hidden" name="back" value="{{ back }}">
   {{ fkp.textarea("text", "Note", v.note, rows=3, label_hidden=true) }}
@@ -26,7 +27,7 @@
 </form></div>
 
 {% if not interactive %}
-<h2>{{ w.REVEAL.answer }}</h2>
+{{ fkp.page_head(w.REVEAL.answer) }}
 <div class="panel"><form class="pad" method="post" action="/x/{{ exam }}/q/{{ q.id | urlencode }}/override">
   <input type="hidden" name="back" value="{{ back }}">
   {{ fkp.text("answer", w.REVEAL.answer_field, v.override, maxlength=6, placeholder=v.want, autocomplete="off") }}

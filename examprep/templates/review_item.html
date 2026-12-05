@@ -2,8 +2,9 @@
 {% import "fieldkit_page.html" as fkp %}
 {% block title %}Review {{ w.qnum(q.number) }} · {{ exam | upper }}{% endblock %}
 {% block main %}
-<p><a href="/x/{{ exam }}/review">&larr; Review queue</a></p>
-<h1><span class="num">{{ w.qnum(q.number) }}</span> <span class="muted">{{ q.kind }}</span></h1>
+{% set head %}<span class="num">{{ w.qnum(q.number) }}</span> <span class="muted">{{ q.kind }}</span>{% endset %}
+{{ fkp.page_head(head, level=1,
+  crumbs=[(w.ALL_EXAMS, "/"), (exam | upper, "/x/" ~ exam), (w.TITLES.review, "/x/" ~ exam ~ "/review"), (w.qnum(q.number), "")]) }}
 {% if stale %}{{ fkp.status_line([("bad", "This transcription changed since the page you used was drawn, so nothing was saved. The current version is below.")]) }}{% endif %}
 <div class="panel"><form class="pad" method="post" action="/x/{{ exam }}/review/{{ q.id | urlencode }}">
   <input type="hidden" name="rev" value="{{ rev }}">
