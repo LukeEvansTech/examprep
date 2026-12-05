@@ -238,7 +238,9 @@ def test_results_figures_equal_the_typescript(tmp_path):
         text = _results_text(w)
         assert re.search(rf"{r['right']} / {r['total']} \(\s*{r['pct']}%\s*\)", text)
         if store.state(w.db, 1, CODE)["session"]["data"]["mode"] == "exam":
-            assert ("Pass at 70" if r["pass"] else "Fail at 70") in text
+            assert (
+                "Passed · pass mark 70%" if r["pass"] else "Failed · pass mark 70%"
+            ) in text
         nums = {q["id"]: q["number"] for q in store.bank(w.db, CODE)["questions"]}
         rows = re.findall(
             r"<tr>\s*<td><a [^>]*>.*?Q(\d+).*?</td>\s*<td[^>]*>.*?(Right|Wrong).*?</td>",

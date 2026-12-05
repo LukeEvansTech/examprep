@@ -192,8 +192,8 @@ def counted(n: int, one: str, many: str) -> str:
 
 
 def pass_at(ok: bool, pct: int) -> str:
-    """An exam result against its pass mark."""
-    return f"{pass_word(ok)} at {pct}%"
+    """An exam result against its pass mark, worded so the mark reads as the bar."""
+    return f"{'Passed' if ok else 'Failed'} · pass mark {pct}%"
 
 
 def to_review(n: int) -> str | None:

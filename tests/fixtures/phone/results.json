@@ -13,7 +13,7 @@
     "passed": false,
     "result": "Fail",
     "pass_pct": 70,
-    "pass_text": "Fail at 70%",
+    "pass_text": "Failed · pass mark 70%",
     "tone": "bad",
     "rows": [
       {
