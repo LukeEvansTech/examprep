@@ -24,6 +24,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from fieldkit import api as phone_api  # type: ignore[import-untyped,import-not-found]
 from fieldkit import (  # type: ignore[import-untyped,import-not-found]
+    clients,
     design,
     guard,
     metrics,
@@ -117,13 +118,7 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
         "/metrics", response_class=PlainTextResponse
     )  # open like /health: scraped by pod IP
     def _metrics() -> str:
-        # shortcut: no last-success gauge (no scheduler here); fieldkit 0.10's metrics.render still insists on one
-        # A label value: backslash, quote and line break escaped, or the whole scrape is void.
-        label = version.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
-        lines = [
-            "# TYPE examprep_info gauge",
-            f'examprep_info{{version="{label}"}} 1',
-        ]
+        info = metrics.Family([({"version": version}, 1)])
         try:
             figures = store.gauges(db)
         except (sqlite3.Error, ValueError) as exc:
@@ -133,9 +128,10 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
                     "metrics: the database read failed (%s)", type(exc).__name__
                 )
             figures = {}
-        for name, value in figures.items():
-            lines += [f"# TYPE examprep_{name} gauge", f"examprep_{name} {value:.15g}"]
-        return "\n".join(lines) + "\n"
+        # no last-success gauge: nothing here runs on a schedule
+        return metrics.render(
+            "examprep", None, {"info": info, **figures, **clients.gauges()}
+        )
 
     @app.get("/", response_class=HTMLResponse)
     def home(request: Request):
