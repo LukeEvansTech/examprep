@@ -157,6 +157,11 @@ button.choice.wrong {
   border-style: dashed;
 }
 
+/* The Answer badge sits at the far end of the right choice. */
+button.choice .text {
+  flex: 1;
+}
+
 .bar-top {
   display: flex;
   gap: var(--space-sm);
