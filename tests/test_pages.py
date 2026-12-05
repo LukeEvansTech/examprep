@@ -288,6 +288,20 @@ def test_a_missing_page_is_the_shared_layout_and_the_api_keeps_json(client):
     assert api.status_code == 404 and set(api.json()) == {"error"}
 
 
+def test_a_missing_exam_or_question_names_its_own_way_back(client):
+    html = {"accept": "text/html"}
+    for url, label, path in (
+        ("/x/nope", "All exams", "/"),
+        (f"/x/{CODE}/q/nope", "Questions", f"/x/{CODE}/browse"),
+    ):
+        r = client.get(url, headers=html)
+        assert r.status_code == 404, url
+        assert "<title>Page not found" in r.text, url
+        assert re.search(
+            rf'<a class="btn[^"]*" href="{re.escape(path)}">{label}</a>', r.text
+        ), url
+
+
 def test_every_page_has_the_shared_shell(client):
     for url in ("/", f"/x/{CODE}", f"/x/{CODE}/browse", f"/x/{CODE}/q/101", "/x/nope"):
         page = client.get(url).text

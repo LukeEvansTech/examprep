@@ -148,6 +148,12 @@ def test_a_question_that_does_not_wait_goes_back_to_the_queue_and_is_not_written
     assert world.tables() == before
 
 
+def test_a_missing_transcription_leads_back_to_the_review_list(world):
+    r = world.client.get(f"/x/{CODE}/review/101", headers={"accept": "text/html"})
+    assert r.status_code == 404 and "<title>Page not found" in r.text
+    assert f'href="/x/{CODE}/review">Review transcriptions</a>' in r.text
+
+
 # --- a review is of the transcription it was shown ---
 
 

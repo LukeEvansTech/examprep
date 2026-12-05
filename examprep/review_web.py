@@ -21,7 +21,7 @@ from typing import Any
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
-from fieldkit import guard  # type: ignore[import-untyped,import-not-found]
+from fieldkit import guard, pages  # type: ignore[import-untyped,import-not-found]
 
 from . import play_web, rules, store, views, words
 
@@ -93,7 +93,7 @@ def mount(app: FastAPI, env: play_web.Env) -> None:
     def queue(code: str) -> tuple[dict[str, Any], dict[str, Any]]:
         b = store.bank(db, code) if play_web.EXAM_CODE.fullmatch(code) else None
         if b is None:
-            raise HTTPException(404, "No exam has that code.")
+            raise pages.not_found("No exam has that code.", words.ALL_EXAMS, "/")
         return b, store.state(db, USER_ID, code)
 
     @app.get("/x/{code}/review", response_class=HTMLResponse, dependencies=ok)
@@ -107,8 +107,10 @@ def mount(app: FastAPI, env: play_web.Env) -> None:
         b, st = queue(code)
         q = next((x for x in b["questions"] if x["id"] == qid), None)
         if q is None or not rules.is_interactive(q):
-            raise HTTPException(
-                404, "No transcribed question has that id in this exam."
+            raise pages.not_found(
+                "No transcribed question has that id in this exam.",
+                words.TITLES["review"],
+                f"/x/{code}/review",
             )
         if not rules.needs_review(q, st):
             return RedirectResponse(f"/x/{code}/review", status_code=303)
@@ -128,8 +130,10 @@ def mount(app: FastAPI, env: play_web.Env) -> None:
         def work(ctx: Any) -> str | play_web.Page:
             q = ctx.by_id.get(qid)
             if q is None or not rules.is_interactive(q):
-                raise HTTPException(
-                    404, "No transcribed question has that id in this exam."
+                raise pages.not_found(
+                    "No transcribed question has that id in this exam.",
+                    words.TITLES["review"],
+                    f"/x/{code}/review",
                 )
             if not rules.needs_review(
                 q, ctx.state

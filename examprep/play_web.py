@@ -20,7 +20,7 @@ from urllib.parse import parse_qs
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import RedirectResponse, Response
-from fieldkit import guard  # type: ignore[import-untyped,import-not-found]
+from fieldkit import guard, pages  # type: ignore[import-untyped,import-not-found]
 from fieldkit.db import DB  # type: ignore[import-untyped,import-not-found]
 from starlette.concurrency import run_in_threadpool
 
@@ -107,7 +107,7 @@ def run_tx[T](env: Env, code: str, work: Callable[[play.Ctx], T]) -> T:
         rd = store.Conn(c)
         b = store.bank(rd, code) if EXAM_CODE.fullmatch(code) else None
         if b is None:
-            raise HTTPException(404, "No exam has that code.")
+            raise pages.not_found("No exam has that code.", words.ALL_EXAMS, "/")
         st = store.state(rd, USER_ID, code)
         return work(play.Ctx(c, USER_ID, code, b, st, env.clock()))
 
@@ -371,7 +371,11 @@ def mount(  # pylint: disable=too-many-locals,too-many-statements
         def work(ctx: play.Ctx) -> str:
             q = ctx.by_id.get(qid)
             if q is None:
-                raise HTTPException(404, "No question has that id in this exam.")
+                raise pages.not_found(
+                    "No question has that id in this exam.",
+                    words.TITLES["questions"],
+                    f"/x/{code}/browse",
+                )
             change(ctx, q)
             return back_url(f, code, qid)
 
