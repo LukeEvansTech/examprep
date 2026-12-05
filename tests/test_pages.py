@@ -217,6 +217,7 @@ def test_browse_page_lists_the_rows(client):
         got = [(r[0], r[2]) for r in table_rows(page)]
         assert got == [(f"Q{r['number']}", r["text"]) for r in case["rows"]], case
         assert "<title>Questions in XX-100 · Examprep</title>" in page
+        assert f"{len(case['rows'])} of " in page and " questions</span>" in page
 
 
 def test_question_page_shows_the_panel(client):
@@ -328,6 +329,7 @@ def test_a_failure_draws_the_error_state_not_a_trace(tmp_path):
     r = c.get("/")
     assert r.status_code == 500 and 'class="state error"' in r.text
     assert "secret detail" not in r.text and "Traceback" not in r.text
+    assert '<a class="btn" href="/">All exams</a>' in r.text
 
 
 # --- images, health ---

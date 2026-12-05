@@ -3,11 +3,11 @@
 {% block title %}{{ w.TITLES.questions }} in {{ exam | upper }}{% endblock %}
 {% block main %}
 <p><a href="/x/{{ exam }}">&larr; {{ exam | upper }}</a></p>
-<h1>{{ w.TITLES.questions }}</h1>
-<p class="muted">{{ title }} &middot; {{ w.shown(rows | length, total) }}</p>
+{{ fkp.page_head(w.TITLES.questions, rows | length, "question", total=total) }}
+<p class="muted">{{ title }}</p>
 <form class="panel filters" method="get" action="/x/{{ exam }}/browse">
   <input type="hidden" name="filter" value="{{ f.filter }}">
-  {{ fkp.text("q", "Search", f.q, type="search", grow=true, placeholder=w.SEARCH_PROMPT, label_hidden=true) }}
+  {{ fkp.text("q", "Search", f.q, type="search", grow=true, placeholder=w.SEARCH_PROMPT, label_hidden=true, aria_label=w.SEARCH_PROMPT) }}
   {{ fkp.buttons("/x/" ~ exam ~ "/browse" if f.q or f.filter != "all" else "") }}
 </form>
 {{ fkp.filter_links("/x/" ~ exam ~ "/browse", request.query_params, "filter", filters,

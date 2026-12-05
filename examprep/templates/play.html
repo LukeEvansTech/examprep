@@ -7,8 +7,8 @@
 {% endif %}{% endblock %}
 {% block main %}
 {% if not q %}
-<div class="panel"><div class="state"><p class="muted">{{ w.NO_MATCH }}</p>
-  <form method="post" action="/x/{{ exam }}/play/done"><input type="hidden" name="sid" value="{{ p.sid }}"><input type="hidden" name="seen" value="{{ p.seen }}"><button class="btn" type="submit">Back</button></form></div></div>
+<div class="panel">{% call fkp.empty(text=w.NO_MATCH) %}
+  <form method="post" action="/x/{{ exam }}/play/done"><input type="hidden" name="sid" value="{{ p.sid }}"><input type="hidden" name="seen" value="{{ p.seen }}"><button class="btn" type="submit">Back</button></form>{% endcall %}</div>
 {% else %}
 <p class="bar-top"><a href="/x/{{ exam }}">&larr; Leave (progress is kept)</a>
   {{ fkp.badge(p.mode) }}
