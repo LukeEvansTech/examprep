@@ -281,7 +281,8 @@ def test_question_navigation_and_unknowns(client):
 def test_a_missing_page_is_the_shared_layout_and_the_api_keeps_json(client):
     r = client.get("/no-such-page", headers={"accept": "text/html"})
     assert r.status_code == 404 and r.headers["content-type"].startswith("text/html")
-    assert 'data-app="examprep"' in r.text and '<p class="foot">' in r.text  # the shared base
+    # the shared base
+    assert 'data-app="examprep"' in r.text and '<p class="foot">' in r.text
     assert ">All exams<" in r.text and "/design/" in r.text
     api = client.get("/api/v1/no-such-thing", headers={"accept": "text/html"})
     assert api.status_code == 404 and set(api.json()) == {"error"}
