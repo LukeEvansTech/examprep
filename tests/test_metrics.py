@@ -12,6 +12,7 @@ from examprep import store
 from examprep.config import Settings
 from examprep.web import create_app
 from fastapi.testclient import TestClient
+from fieldkit import clients  # type: ignore[import-untyped,import-not-found]
 
 POD = "http://10.1.2.3:8080"  # the cluster scrapes by pod IP, not a name the pages answer to
 NAME = "Zed Unmistakable"
@@ -107,3 +108,18 @@ def test_a_quote_in_the_version_does_not_void_the_scrape(tmp_path):
         app = make(tmp_path / "v.db")
     text = TestClient(app, base_url=POD).get("/metrics").text
     assert 'examprep_info{version="dev\\"local\\\\x"} 1\n' in text
+
+
+def test_phone_versions_are_counted_and_a_browser_is_not(tmp_path):
+    clients.reset()  # in memory and per process: other tests' calls must not show
+    c = TestClient(make(tmp_path / "p.db"), base_url="http://localhost")
+    browser = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1.15"
+    assert c.get("/api/v1/status", headers={"user-agent": browser}).status_code == 200
+    assert "examprep_phone_" not in c.get("/metrics").text
+    phone = "Examprep/0.2.3 (10; iOS 26.1)"
+    assert c.get("/api/v1/status", headers={"user-agent": phone}).status_code == 200
+    text = c.get("/metrics").text
+    labels = 'version="0.2.3",build="10",os="26.1"'
+    assert f"examprep_phone_requests_total{{{labels}}} 1\n" in text
+    assert f"examprep_phone_last_seen_timestamp_seconds{{{labels}}} " in text
+    clients.reset()
