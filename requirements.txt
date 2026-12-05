@@ -22,7 +22,7 @@ click==8.5.1
     #   uvicorn
 croniter==7.0.0
     # via fieldkit
-fastapi==0.165.0
+fastapi==0.165.1
     # via fieldkit
 fieldkit @ git+https://github.com/LukeEvansTech/fieldkit@766a18451310b27bb62445602e718fcecce7562d
     # via -r requirements.in
