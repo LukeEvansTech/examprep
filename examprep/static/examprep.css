@@ -38,6 +38,18 @@
   margin: var(--space-sm) 0;
 }
 
+/* A floated legend sits inside the box, so a heading that wraps no longer straddles the border. */
+.hs-item legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  margin-bottom: var(--space-xs);
+}
+
+.hs-item legend + * {
+  clear: both;
+}
+
 .context {
   white-space: pre-wrap;
   background: var(--color-well);
