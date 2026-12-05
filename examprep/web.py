@@ -88,11 +88,14 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
     def load(code: str) -> tuple[dict[str, Any], dict[str, Any]]:
         b = store.bank(db, code) if EXAM_CODE.fullmatch(code) else None
         if b is None:
-            raise HTTPException(404, "No exam has that code.")
+            raise pages.not_found("No exam has that code.", words.ALL_EXAMS, "/")
         return b, store.state(db, USER_ID, code)
 
+    # Before the handler below, so a browser's 404 gets the shared page; the rest stays its own.
+    pages.errors(app, tpl, home_label=words.ALL_EXAMS, version=version)
+
     @app.exception_handler(StarletteHTTPException)
-    async def _missing(request: Request, exc: StarletteHTTPException):
+    async def _problem(request: Request, exc: StarletteHTTPException):
         what = exc.detail if exc.status_code < 500 else "The page could not be shown."
         return page(request, "error.html", "", exc.status_code, what=what)
 
@@ -175,7 +178,11 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
         qs = b["questions"]
         at = next((i for i, x in enumerate(qs) if x["id"] == qid), None)
         if at is None:
-            raise HTTPException(404, "No question has that id in this exam.")
+            raise pages.not_found(
+                "No question has that id in this exam.",
+                words.TITLES["questions"],
+                f"/x/{code}/browse",
+            )
         q = qs[at]
         v = views.question(q, st)
         want = (v["want"] or "").split(rules.SEP) if rules.is_interactive(q) else []
