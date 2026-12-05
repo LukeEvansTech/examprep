@@ -809,3 +809,12 @@ def test_the_countdown_script_is_served_and_is_plain(tmp_path):
     assert "new Date" not in r.text  # no absolute device time, only time passed
     assert "Date.now() - startedWall" in r.text  # sleep does not stall the clock
     assert "http" not in r.text  # no library or CDN
+
+
+def test_the_revealed_answer_is_named_in_words_not_by_colour_alone(tmp_path):
+    w = study_world(tmp_path)
+    qid = w.current()
+    marked = r'<button class="choice[^"]*\bright\b[^>]*>(?:(?!</button>).)*Answer'
+    assert not re.search(marked, w.client.get(f"/x/{CODE}/play").text, re.S)
+    w.post(f"/x/{CODE}/play/show", qid=qid)
+    assert re.search(marked, w.client.get(f"/x/{CODE}/play").text, re.S)

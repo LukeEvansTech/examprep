@@ -25,10 +25,12 @@
       <input type="hidden" name="qid" value="{{ q.id }}">
       {% for item in p.interactive['items'] %}
       {% set i = loop.index0 %}
-      <fieldset class="hs-item {{ ('right' if p.parts[i] == p.want[i] else 'wrong') if p.revealed }}"><legend>{{ item.label }}</legend>
+      <fieldset id="item-{{ i }}" class="hs-item {{ ('right' if p.parts[i] == p.want[i] else 'wrong') if p.revealed }}"><legend>{{ item.label }}</legend>
         <div class="hs-options">
         {% for o in item.options %}
-          <button class="choice {{ 'chosen' if p.parts[i] == o }} {{ 'right' if p.revealed and o == p.want[i] }}" type="submit" name="opt" value="{{ i }}.{{ loop.index0 }}" aria-pressed="{{ 'true' if p.parts[i] == o else 'false' }}" {% if p.revealed %}disabled{% endif %}>{{ o }}</button>
+          {% set right = p.revealed and o == p.want[i] %}
+          {# The fragment brings the page back to this item after the pick, so a long question keeps its place. #}
+          <button class="choice {{ 'chosen' if p.parts[i] == o }} {{ 'right' if right }} {{ 'wrong' if p.revealed and p.parts[i] == o and not right }}" type="submit" name="opt" value="{{ i }}.{{ loop.index0 }}" formaction="/x/{{ exam }}/play/pick#item-{{ i }}" aria-pressed="{{ 'true' if p.parts[i] == o else 'false' }}" {% if p.revealed %}disabled{% endif %}><span class="text">{{ o }}</span>{% if right %} {{ fkp.badge(w.ANSWER_BADGE, "ok") }}{% endif %}</button>
         {% endfor %}
         </div>
       </fieldset>
@@ -43,7 +45,7 @@
         {% set chosen = c.letter in p.given %}
         {% set right = p.revealed and c.letter in p.want %}
         <button class="choice {{ 'chosen' if chosen }} {{ 'right' if right }} {{ 'wrong' if p.revealed and chosen and not right }}" type="submit" name="pick" value="{{ c.letter }}" aria-pressed="{{ 'true' if chosen else 'false' }}" {% if p.revealed %}disabled{% endif %}>
-          <span class="letter">{{ c.letter }}</span><span class="text bank">{{ c.html | bank_html(exam) }}</span></button>
+          <span class="letter">{{ c.letter }}</span><span class="text bank">{{ c.html | bank_html(exam) }}</span>{% if right %} {{ fkp.badge(w.ANSWER_BADGE, "ok") }}{% endif %}</button>
       {% endfor %}
       </div>
     </form>
