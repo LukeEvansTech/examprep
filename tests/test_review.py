@@ -23,7 +23,7 @@ from urllib.parse import urlencode
 
 import pytest
 from examprep import play, store
-from test_session import World, when
+from test_session import World, own, when
 
 HERE = Path(__file__).parent
 ORACLE = json.loads((HERE / "review-oracle.json").read_text(encoding="utf-8"))
@@ -213,7 +213,7 @@ def test_the_review_page_puts_bank_text_through_the_sanitiser(world):
         data["enrichment"]["explanation"] = "<script>alert(2)</script>"
         c.execute("UPDATE questions SET data = ? WHERE id = '111'", (json.dumps(data),))
     page = world.get(f"/x/{CODE}/review/111").text
-    assert "<script" not in page and not re.search(r"<img[^>]*\bon[a-z]+=", page)
+    assert "<script" not in own(page) and not re.search(r"<img[^>]*\bon[a-z]+=", page)
     assert "&lt;script&gt;alert(2)" in page
 
 

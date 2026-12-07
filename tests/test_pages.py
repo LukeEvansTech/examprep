@@ -21,6 +21,7 @@ from examprep.config import Settings
 from examprep.web import create_app
 from fastapi.testclient import TestClient
 from fieldkit import pages  # type: ignore[import-untyped,import-not-found]
+from test_session import own
 
 HERE = Path(__file__).parent
 ORACLE = json.loads((HERE / "pages-oracle.json").read_text(encoding="utf-8"))
@@ -481,7 +482,7 @@ def test_nothing_from_a_bank_reaches_a_page_as_markup(hostile):
         f"/x/{CODE}/q/102",
     ):
         page = hostile.get(url).text
-        assert "<script" not in page, url
+        assert "<script" not in own(page), url
         assert "onerror" not in page and "onclick" not in page, url
         assert not re.search(r'(href|src)="\s*javascript', page, re.IGNORECASE), url
     shown = hostile.get(f"/x/{CODE}/q/101").text

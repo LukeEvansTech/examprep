@@ -42,6 +42,12 @@ ORACLE = json.loads((HERE / "session-oracle.json").read_text(encoding="utf-8"))
 SESSIONS = ORACLE["sessions"]
 CODE = "xx-100"
 HOME = "http://localhost"
+SHARED_SCRIPT = re.compile(r'<script defer src="/design/app\.js\?v=[^"]*"></script>')
+
+
+def own(page: str) -> str:
+    """The page without the shared design script, the one script every page loads."""
+    return SHARED_SCRIPT.sub("", page)
 
 
 def when(text: str) -> datetime:
@@ -417,7 +423,7 @@ def test_the_exam_page_offers_every_way_to_start_and_resumes(tmp_path):
         and 'name="count"' in page
         and 'name="minutes"' in page
     )
-    assert "<script" not in page and "htmx" not in page and "cdn" not in page
+    assert "<script" not in own(page) and "htmx" not in page and "cdn" not in page
 
 
 def test_starting_over_an_open_session_asks_first(tmp_path):
@@ -625,7 +631,7 @@ def test_nothing_from_a_bank_reaches_the_player_as_markup(tmp_path):
     w.post(f"/x/{CODE}/play/pick", qid=qid, pick="A")
     revealed = w.client.get(f"/x/{CODE}/play").text
     for page in (asked, revealed):
-        assert "<script" not in page
+        assert "<script" not in own(page)
         assert not re.search(r"<(img|b)[^>]*\bon[a-z]+=", page)
     assert "&lt;script&gt;alert(2)" in revealed
 
