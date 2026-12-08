@@ -39,6 +39,7 @@
       "suggested_image": "answer image",
       "docs": "Docs say",
       "no_votes": "no votes",
+      "say": "What people say",
       "no_ours": "none yet",
       "override": "Your override",
       "why": "Why",
@@ -60,6 +61,7 @@
         "percent": 10
       }
     ],
+    "community_summary": "Most pick B: 10.0.0.0/8 is private. One picks C <unexplained>.",
     "ours_label": "Our votes (0)",
     "ours": [],
     "override": null,

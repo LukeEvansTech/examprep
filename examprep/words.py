@@ -39,6 +39,7 @@ REVEAL = {
     "suggested_image": "answer image",
     "docs": "Docs say",
     "no_votes": "no votes",
+    "say": "What people say",
     "no_ours": "none yet",
     "override": "Your override",
     "why": "Why",
