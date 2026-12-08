@@ -5,6 +5,7 @@
     <dt>{{ w.REVEAL.suggested }}</dt><dd>{% if v.suggested %}{{ v.suggested }}{% elif v.suggestedImage %}<a href="/img/{{ exam }}/{{ v.suggestedImage | urlencode }}" target="_blank" rel="noopener noreferrer">{{ w.REVEAL.suggested_image }}</a>{% else %}{{ w.NOT_SEEN }}{% endif %}</dd>
     {% if v.docsAnswer %}<dt>{{ w.REVEAL.docs }}</dt><dd>{{ v.docsAnswer }}</dd>{% endif %}
     <dt>{{ w.community(v.etTotal) }}</dt><dd>{% if v.community %}{% for a, pct in v.community %}<span class="bar"><span class="bar-label">{{ a }}</span><span class="bar-track"><span class="bar-fill" style="width: {{ [pct, 4] | max }}%"></span></span><span class="num">{{ pct }}%</span></span>{% endfor %}{% else %}{{ w.REVEAL.no_votes }}{% endif %}</dd>
+    {% if v.communitySummary %}<dt>{{ w.REVEAL.say }}</dt><dd>{{ v.communitySummary }}</dd>{% endif %}
     <dt>{{ w.ours(v.oursTotal) }}</dt><dd>{% if v.ours %}{% for a, pct in v.ours %}<span class="bar"><span class="bar-label">{{ a }}</span><span class="bar-track"><span class="bar-fill" style="width: {{ [pct, 4] | max }}%"></span></span><span class="num">{{ pct }}%</span></span>{% endfor %}{% else %}{{ w.REVEAL.no_ours }}{% endif %}</dd>
     {% if v.override %}<dt>{{ w.REVEAL.override }}</dt><dd>{{ v.override }}</dd>{% endif %}
   </dl>

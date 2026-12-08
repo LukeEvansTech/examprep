@@ -198,6 +198,8 @@ def question(q: dict[str, Any], state: dict[str, Any]) -> dict[str, Any]:
         "community": (
             [[v["answer"], v["percent"]] for v in q["votes"]] if et_total else []
         ),
+        # The importer's synopsis of the discussion thread; plain text.
+        "communitySummary": q.get("communitySummary"),
         "oursTotal": ours_total,
         "ours": (
             [[a, int(js_round(n / ours_total * 100))] for a, n in ours.items()]

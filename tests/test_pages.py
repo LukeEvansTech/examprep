@@ -144,6 +144,7 @@ def test_question_panels_equal_the_typescript(app):
     for q in b["questions"]:
         want = PAGES["questions"][q["id"]]
         got = views.question(q, st)
+        assert got.pop("communitySummary") is None  # newer than the TypeScript app
         explanation = (q.get("enrichment") or {}).get("explanation")
         assert got == {k: v for k, v in want.items() if k != "explanation"}, q["id"]
         assert (md.md(explanation) if explanation else None) == want["explanation"]

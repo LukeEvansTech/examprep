@@ -187,6 +187,7 @@ def _reveal(
         "docs_answer": v["docsAnswer"] or None,
         "community_label": words.community(v["etTotal"]),
         "community": [{"answer": a, "percent": p} for a, p in v["community"]],
+        "community_summary": v["communitySummary"] or None,
         "ours_label": words.ours(v["oursTotal"]),
         "ours": [{"answer": a, "percent": p} for a, p in v["ours"]],
         "override": v["override"],

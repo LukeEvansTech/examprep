@@ -95,6 +95,7 @@ BANK = {
                 {"answer": "C", "votes": 1, "percent": 10},
             ],
             enrichment=enrich(1, "**10.0.0.0/8** is a private range.", docs="B"),
+            communitySummary="Most pick B: 10.0.0.0/8 is private. One picks C <unexplained>.",
             resolved={
                 "answer": "B",
                 "items": None,
@@ -532,6 +533,13 @@ def test_review_is_bound_to_the_transcription_it_showed(w):
         f"/exams/{CODE}/review/enb-5", {"seen": item["seen"], "action": "reject"}
     )
     assert r.status_code == 422  # no longer waits
+
+
+def test_the_synopsis_is_on_the_web_page_as_text(w):
+    page = w.client.get(f"/x/{CODE}/q/enb-1").text
+    assert "What people say" in page
+    assert "One picks C &lt;unexplained&gt;." in page
+    assert "What people say" not in w.client.get(f"/x/{CODE}/q/enb-2").text
 
 
 def test_note_override_and_flag(w):
