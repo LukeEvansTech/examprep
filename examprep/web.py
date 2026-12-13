@@ -122,7 +122,7 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
         return {"info": info, **figures}
 
     # no last-success gauge: nothing here runs on a schedule
-    metrics.mount(app, "examprep", version, None, _gauges)
+    metrics.mount(app, "examprep", version, None, _gauges, db=db)
     # the earlier app's path, so its probes keep passing
     app.get("/api/health")(lambda: metrics.health(version))
 

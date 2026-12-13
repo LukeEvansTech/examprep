@@ -123,3 +123,15 @@ def test_phone_versions_are_counted_and_a_browser_is_not(tmp_path):
     assert f"examprep_phone_requests_total{{{labels}}} 1\n" in text
     assert f"examprep_phone_last_seen_timestamp_seconds{{{labels}}} " in text
     clients.reset()
+
+
+def test_the_series_every_app_shares_are_there(tmp_path):
+    c = TestClient(make(tmp_path / "s.db"), base_url="http://localhost")
+    assert 'fieldkit_build_info{app="examprep",' in c.get("/metrics").text
+    token = "ab" * 32
+    put = c.put(f"/api/v1/devices/{token}", json={"environment": "production"})
+    assert put.status_code < 300
+    text = c.get("/metrics").text
+    assert "fieldkit_phones_registered 1\n" in text
+    # no ledger here, so nothing claims a run or a last success
+    assert "fieldkit_last_success" not in text and "fieldkit_run_" not in text
