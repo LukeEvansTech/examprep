@@ -393,9 +393,9 @@ def test_pages_write_nothing_and_every_writing_route_is_guarded(app, client, dbf
     methods = {m for r in app.routes for m in getattr(r, "methods", None) or ()}
     assert methods <= {"GET", "HEAD", "POST", "PUT", "DELETE"}
     # the one DELETE is the shared route a phone forgets its registration through
-    assert [r.path for r in app.routes if "DELETE" in (getattr(r, "methods", None) or ())] == [
-        "/api/v1/devices/{token}"
-    ]
+    assert [
+        r.path for r in app.routes if "DELETE" in (getattr(r, "methods", None) or ())
+    ] == ["/api/v1/devices/{token}"]
     posts = [
         r.path for r in app.routes if "POST" in (getattr(r, "methods", None) or ())
     ]
