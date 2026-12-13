@@ -70,7 +70,7 @@
   {% elif not p.checked %}
   <form method="post" action="/x/{{ exam }}/play/show"><input type="hidden" name="sid" value="{{ p.sid }}"><input type="hidden" name="seen" value="{{ p.seen }}">
     <input type="hidden" name="qid" value="{{ q.id }}">
-    {{ fkp.button(w.SHOW_ANSWER) }}
+    {{ fkp.button(w.show_label(p.ready), "primary" if p.ready else "") }}
   </form>
   {% endif %}
   {% if p.can_next and not p.last %}

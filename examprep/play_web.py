@@ -466,6 +466,7 @@ def player_view(  # pylint: disable=too-many-locals
         "want": want,
         "interactive": inter,
         "multi": q["pick"] > 1,
+        "ready": q["pick"] > 1 and not inter and len(given) >= q["pick"],
         "can_next": exam or checked,
         "last": s["index"] == len(qs) - 1,
     }

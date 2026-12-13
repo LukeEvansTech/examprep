@@ -4,7 +4,7 @@ A self-hosted exam practice app in the style of the old VCE players, for working
 certification question banks on a Mac or an iPhone.
 
 - **Exam mode**: timed, with mark-for-review and a question grid. It is scored only at the end, with pass/fail and a review screen.
-- **Study mode**: the answer and an explanation appear as soon as you pick.
+- **Study mode**: the answer and an explanation appear as soon as you pick; a choose-several answer waits until you check it.
 - **Spaced repetition** (FSRS) and **weak spots** (questions you last got wrong or flagged).
 - **Question browser** with search and filters, a per-topic dashboard and exam history.
 - **Disputed answers**: each question shows where its answer came from (the bank's own answer, community votes, or the cited docs). You can override any answer, and the overrides are counted as "our votes".

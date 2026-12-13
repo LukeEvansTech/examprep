@@ -135,7 +135,7 @@ MODES = [
     {
         "key": "study",
         "title": "Study",
-        "text": "Shows the answer and explanation as soon as you pick.",
+        "text": "Shows the answer and explanation as soon as you pick, or check a choose-several answer.",
         "buttons": [
             {"start": "study", "label": "Shuffled"},
             {"start": "study-number", "label": "In order"},
@@ -241,6 +241,11 @@ def time_left(clock: str) -> str:
 def choose(n: int) -> str | None:
     """The line over a "choose N" question; ``None`` for a single answer."""
     return f"Choose {n}." if n > 1 else None
+
+
+def show_label(ready: bool) -> str:
+    """The study button: checks a "choose N" answer once all N are picked."""
+    return "Check answer" if ready else SHOW_ANSWER
 
 
 def mark_label(marked: bool) -> str:
