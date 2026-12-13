@@ -32,7 +32,7 @@
     {{ fkp.text("minutes", w.MINUTES_LABEL, start.minutes, type="number", min=1) }}
     {% endif %}
     {% for b in m.buttons %}
-    <button class="btn{{ ' primary' if loop.first }}" type="submit" name="start" value="{{ b.start }}"{{ ' formnovalidate' if m.key != 'exam' }}{{ ' disabled' if m.key == 'weak' and not v.stats.weak }}>{{ b.label }}</button>
+    {{ fkp.button(b.label, "primary" if loop.first else "", name="start", value=b.start, novalidate=m.key != "exam", disabled=m.key == "weak" and not v.stats.weak) }}
     {% endfor %}
   </div></div>
 {% endfor %}
@@ -85,6 +85,6 @@
 {{ fkp.page_head(w.HEADINGS.start_over) }}
 <div class="panel"><form class="pad" method="post" action="/x/{{ exam }}/reset">
   <p class="muted">{{ w.RESET_NOTE }}</p>
-  <button class="btn" type="submit">{{ w.RESET }}</button>
+  {{ fkp.button(w.RESET) }}
 </form></div>
 {% endblock %}

@@ -1,10 +1,11 @@
 {% extends "base.html" %}
+{% import "fieldkit_page.html" as fkp %}
 {% block title %}Are you sure?{% endblock %}
 {% block main %}
 <div class="panel"><form class="pad" method="post" action="{{ action }}">
   <p><b>{{ message }}</b></p>
   {% for k, val in fields.items() %}<input type="hidden" name="{{ k }}" value="{{ val }}">{% endfor %}
-  <button class="btn primary" type="submit">{{ yes }}</button>
+  {{ fkp.button(yes, "primary") }}
   <a class="btn" href="{{ back or '/x/' ~ exam ~ '/play' }}">Go back</a>
 </form></div>
 {% endblock %}
