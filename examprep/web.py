@@ -26,6 +26,7 @@ from fieldkit import api as phone_api  # type: ignore[import-untyped,import-not-
 from fieldkit import (  # type: ignore[import-untyped,import-not-found]
     design,
     guard,
+    images,
     metrics,
     pages,
 )
@@ -194,19 +195,15 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
         )
 
     @app.get("/img/{code}/{name}")
-    def image(code: str, name: str):
+    def image(request: Request, code: str, name: str):
         img = store.image(db, code, name)
         if img is None:
             raise HTTPException(404, "No image has that name.")
         mime, data = img
-        return Response(
-            data,
-            media_type=mime,
-            headers={
-                "x-content-type-options": "nosniff",
-                "cache-control": "private, max-age=86400",
-            },
-        )
+        # A new import can put new bytes under a name, so a copy is checked after a day.
+        r = images.response(request, data, max_age=86400, media_type=mime)
+        r.headers["x-content-type-options"] = "nosniff"
+        return r
 
     @app.get("/sw.js")
     def _sw() -> Response:
