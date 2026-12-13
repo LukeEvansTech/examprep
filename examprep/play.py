@@ -242,7 +242,8 @@ def pick(  # pylint: disable=too-many-return-statements
         if letter not in {c["letter"] for c in q["choices"]}:
             return None
         g = rules.toggle_pick(q, given, letter)
-    if not exam and q["pick"] <= 1 and complete(q, g):
+    several = q["pick"] > 1 and not rules.is_interactive(q)
+    if not exam and not several and complete(q, g):
         return _reveal(ctx, s, q, g)
     return {**s, "given": {**s["given"], qid: g}}
 
