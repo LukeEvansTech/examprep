@@ -391,7 +391,8 @@ def test_health_has_a_version(client):
 
 def test_pages_write_nothing_and_every_writing_route_is_guarded(app, client, dbfile):
     methods = {m for r in app.routes for m in getattr(r, "methods", None) or ()}
-    assert methods <= {"GET", "HEAD", "POST", "PUT"}
+    # DELETE is the shared route a phone forgets itself by
+    assert methods <= {"GET", "HEAD", "POST", "PUT", "DELETE"}
     posts = [
         r.path for r in app.routes if "POST" in (getattr(r, "methods", None) or ())
     ]

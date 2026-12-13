@@ -19,12 +19,11 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse, PlainTextResponse, Response
+from fastapi.responses import HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from fieldkit import api as phone_api  # type: ignore[import-untyped,import-not-found]
 from fieldkit import (  # type: ignore[import-untyped,import-not-found]
-    clients,
     design,
     guard,
     metrics,
@@ -107,17 +106,9 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
             return phone_api.problem(500, "The request could not be answered.")
         return page(request, "error.html", "", 500, what="The page could not be shown.")
 
-    @app.get("/health")
-    @app.get("/api/health")  # the earlier app's path, so its probes keep passing
-    def _health() -> dict:
-        return metrics.health(version)
-
     warned: list[bool] = []
 
-    @app.get(
-        "/metrics", response_class=PlainTextResponse
-    )  # open like /health: scraped by pod IP
-    def _metrics() -> str:
+    def _gauges() -> dict[str, Any]:
         info = metrics.Family([({"version": version}, 1)])
         try:
             figures = store.gauges(db)
@@ -128,10 +119,12 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
                     "metrics: the database read failed (%s)", type(exc).__name__
                 )
             figures = {}
-        # no last-success gauge: nothing here runs on a schedule
-        return metrics.render(
-            "examprep", None, {"info": info, **figures, **clients.gauges()}
-        )
+        return {"info": info, **figures}
+
+    # no last-success gauge: nothing here runs on a schedule
+    metrics.mount(app, "examprep", version, None, _gauges)
+    # the earlier app's path, so its probes keep passing
+    app.get("/api/health")(lambda: metrics.health(version))
 
     @app.get("/", response_class=HTMLResponse)
     def home(request: Request):
@@ -229,13 +222,13 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
     play_web.mount(app, env)
     review_web.mount(app, env)
     api.mount(app, db, s.upload_key, now)
-    phone.install(app, env, version, s.common.timezone)
-    # The shared device routes (a phone registers; no push is sent), behind the cross-site rule
-    # like every other write, and the shared notification history.
+    phone.install(app, env, s.common.timezone)
+    # The shared device routes behind the cross-site rule like every other write. They go in
+    # before mount, which adds the same paths unguarded: the first route to match answers.
     devices = APIRouter(dependencies=[Depends(guard.same_origin)])
     phone_api.devices(devices, db)
     app.include_router(devices)
-    phone_api.notifications(app, db)
-    # after the app's own handlers, so the phone's routes get its error shape
-    phone_api.errors(app)
+    # No runs: status has no run and the runs list is empty. Mounted after the app's own
+    # handlers, so the phone's routes get its error shape.
+    phone_api.mount(app, name="examprep", version=version, db=db, ledger=False)
     return app
