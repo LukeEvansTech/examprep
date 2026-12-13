@@ -18,7 +18,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -223,11 +223,6 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
     review_web.mount(app, env)
     api.mount(app, db, s.upload_key, now)
     phone.install(app, env, s.common.timezone)
-    # The shared device routes behind the cross-site rule like every other write. They go in
-    # before mount, which adds the same paths unguarded: the first route to match answers.
-    devices = APIRouter(dependencies=[Depends(guard.same_origin)])
-    phone_api.devices(devices, db)
-    app.include_router(devices)
     # No runs: status has no run and the runs list is empty. Mounted after the app's own
     # handlers, so the phone's routes get its error shape.
     phone_api.mount(app, name="examprep", version=version, db=db, ledger=False)
