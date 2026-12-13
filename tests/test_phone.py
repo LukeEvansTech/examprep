@@ -341,7 +341,14 @@ def test_study_reveals_only_once_complete(w):
     s = ok(w.move(s, "go", to=1))  # choose two
     s = ok(w.move(s, "pick", qid="enb-2", letter="A"))
     assert s["question"]["revealed"] is False and s["question"]["reveal"] is None
+    assert s["actions"]["show_answer"] == "Show answer"
+    s = ok(w.move(s, "pick", qid="enb-2", letter="B"))
+    # Both are picked, and nothing is graded: a choose-two answer can still be changed.
+    assert s["question"]["revealed"] is False
+    assert s["actions"]["show_answer"] == "Check answer"
+    s = ok(w.move(s, "pick", qid="enb-2", letter="B"))
     s = ok(w.move(s, "pick", qid="enb-2", letter="C"))
+    s = ok(w.move(s, "show", qid="enb-2"))
     assert s["question"]["outcome"]["text"] == "Correct"
     assert s["question"]["outcome"]["disputed"] == "Disputed"
 
@@ -528,7 +535,8 @@ def test_reset_needs_the_mark_it_was_shown(w):
     mark = ok(w.get(f"/exams/{CODE}"))["reset"]["seen"]
     s = ok(w.move(w.session(), "go", to=1))  # another device answers one more
     s = ok(w.move(s, "pick", qid="enb-2", letter="A"))
-    ok(w.move(s, "pick", qid="enb-2", letter="C"))
+    s = ok(w.move(s, "pick", qid="enb-2", letter="C"))
+    ok(w.move(s, "show", qid="enb-2"))
     before = w.stored()
     r = w.post(f"/exams/{CODE}/reset", {"seen": mark})
     assert r.status_code == 409 and r.json()["error"].startswith(

@@ -351,7 +351,9 @@ def _playing(ctx: play.Ctx, s: play.Session) -> dict[str, Any]:
         ),
         "finish": {"label": words.FINISH} if p["can_next"] and last else None,
         "mark": words.mark_label(p["marked_here"]) if exam else None,
-        "show_answer": words.SHOW_ANSWER if not exam and not p["checked"] else None,
+        "show_answer": (
+            words.show_label(p["ready"]) if not exam and not p["checked"] else None
+        ),
         "flag": (
             None
             if revealed

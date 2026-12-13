@@ -57,7 +57,7 @@
       {
         "key": "study",
         "title": "Study",
-        "text": "Shows the answer and explanation as soon as you pick.",
+        "text": "Shows the answer and explanation as soon as you pick, or check a choose-several answer.",
         "buttons": [
           {
             "start": "study",

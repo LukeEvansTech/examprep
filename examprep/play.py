@@ -217,7 +217,8 @@ def pick(  # pylint: disable=too-many-return-statements
     ctx: Ctx, s: Session, qid: str, letter: str, item: tuple[int, int] | None
 ) -> Session | None:
     """One tap: a letter (single answer replaces, "choose N" toggles) or an option for an item.
-    Study modes reveal as soon as the answer is complete. ``None`` when nothing changes: a stale
+    Study modes reveal as soon as a single answer or the last item is picked; a "choose N" answer
+    stays open to change until ``show``. ``None`` when nothing changes: a stale
     page, a question already revealed, or a choice the question does not have."""
     q = here(ctx, s)
     if q is None or q["id"] != qid:
@@ -241,7 +242,7 @@ def pick(  # pylint: disable=too-many-return-statements
         if letter not in {c["letter"] for c in q["choices"]}:
             return None
         g = rules.toggle_pick(q, given, letter)
-    if not exam and complete(q, g):
+    if not exam and q["pick"] <= 1 and complete(q, g):
         return _reveal(ctx, s, q, g)
     return {**s, "given": {**s["given"], qid: g}}
 
