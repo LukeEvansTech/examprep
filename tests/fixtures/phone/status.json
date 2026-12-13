@@ -5,5 +5,16 @@
   "running": false,
   "last_run": null,
   "last_success_at": null,
-  "next_run_at": null
+  "next_run_at": null,
+  "title": null,
+  "tone": "plain",
+  "note": null,
+  "lines": [
+    {
+      "label": "Version",
+      "value": "1.2.3",
+      "at": null,
+      "tone": "plain"
+    }
+  ]
 }

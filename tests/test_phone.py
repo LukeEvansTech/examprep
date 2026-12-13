@@ -477,6 +477,10 @@ def test_a_phone_registers_and_is_forgotten(w):
     assert w.client.delete(path).status_code == 204
     assert not w.db.all("SELECT 1 FROM fk_devices")
     assert w.client.delete(path).status_code == 204  # forgetting twice changes nothing
+    # a browser on another site cannot register or forget a phone
+    foreign = {"origin": "https://other.example"}
+    assert w.client.put(path, json={}, headers=foreign).status_code == 403
+    assert w.client.delete(path, headers=foreign).status_code == 403
 
 
 @pytest.mark.parametrize("token", ["nope", "ab" * 31, "zz" * 32])

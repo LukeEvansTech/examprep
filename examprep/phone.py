@@ -99,7 +99,7 @@ class Review(_Body):
 
 
 def install(  # pylint: disable=too-many-locals,too-many-statements
-    app: FastAPI, env: play_web.Env, version: str, tz: str
+    app: FastAPI, env: play_web.Env, tz: str
 ) -> None:
     """Add the phone's routes, behind the pages' cross-site rule (a phone sends no Origin)."""
     router = APIRouter(prefix=api.PREFIX, dependencies=[Depends(guard.same_origin)])
@@ -119,24 +119,6 @@ def install(  # pylint: disable=too-many-locals,too-many-statements
         if isinstance(out, api.Problem):
             raise out
         return out
-
-    # shortcut: no scheduler and no run ledger, so status is written here and the runs list
-    # is always one empty page; if the app gains a ledger, use api.mount instead.
-    @router.get("/status")
-    def status() -> dict[str, Any]:
-        return {
-            "name": "examprep",
-            "version": version,
-            "api": api.VERSION,
-            "running": False,
-            "last_run": None,
-            "last_success_at": None,
-            "next_run_at": None,
-        }
-
-    @router.get("/runs")
-    def runs(request: Request) -> dict[str, Any]:
-        return api.paged([], api.page_number(request), 0)
 
     @router.get("/exams")
     def exams(request: Request) -> dict[str, Any]:
