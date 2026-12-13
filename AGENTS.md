@@ -34,7 +34,7 @@ Examprep is studied in, not run on a schedule: it has no sweep, no run ledger, a
 So against fieldkit's `APP.md`:
 
 - No Runs or Notifications tab, no scheduler, and `serve` is the only command.
-- Status, runs, health and metrics are the shared ones, mounted for an app with no runs (`ledger=False`, no last-success gauge), so the cluster has no last-success alert for Examprep. The device routes go in before `api.mount` so the copy behind `guard.same_origin` is the one that answers.
+- Status, runs, health and metrics are the shared ones, mounted for an app with no runs (`ledger=False`, no last-success gauge), so the cluster has no last-success alert for Examprep.
 - `static/examprep.css` holds only the exam player's own pieces (choice buttons, the question navigator, the vote bar, bank text); none of it repeats the shared sheet. Each belongs in fieldkit once it has a macro for it.
 - The previous and next links on a question page are written in `question.html`: the shared `pager` macro counts pages, not neighbours.
 - `EXAMPREP_DB` and `/api/health` keep the earlier TypeScript app's database file and probe path.
