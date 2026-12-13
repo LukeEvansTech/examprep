@@ -24,7 +24,7 @@
 <div class="panel"><form class="pad" method="post" action="/x/{{ exam }}/q/{{ q.id | urlencode }}/note">
   <input type="hidden" name="back" value="{{ back }}">
   {{ fkp.textarea("text", "Note", v.note, rows=3, label_hidden=true) }}
-  <button class="btn" type="submit">{{ w.SAVE_NOTE }}</button>
+  {{ fkp.button(w.SAVE_NOTE) }}
 </form></div>
 
 {% if not interactive %}
@@ -32,13 +32,13 @@
 <div class="panel"><form class="pad" method="post" action="/x/{{ exam }}/q/{{ q.id | urlencode }}/override">
   <input type="hidden" name="back" value="{{ back }}">
   {{ fkp.text("answer", w.REVEAL.answer_field, v.override, maxlength=6, placeholder=v.want, autocomplete="off") }}
-  <button class="btn" type="submit">{{ w.SAVE_ANSWER }}</button>
-  {% if v.override %}<button class="btn" type="submit" name="answer" value="">{{ w.CLEAR_ANSWER }}</button>{% endif %}
+  {{ fkp.button(w.SAVE_ANSWER) }}
+  {% if v.override %}{{ fkp.button(w.CLEAR_ANSWER, name="answer", value="") }}{% endif %}
 </form></div>
 {% endif %}
 
 <form class="flag" method="post" action="/x/{{ exam }}/q/{{ q.id | urlencode }}/flag">
   <input type="hidden" name="back" value="{{ back }}">
   <input type="hidden" name="to" value="{{ 'off' if v.flagged else 'on' }}">
-  <button class="btn" type="submit">{{ w.flag_label(v.flagged) }}</button>
+  {{ fkp.button(w.flag_label(v.flagged)) }}
 </form>

@@ -24,7 +24,7 @@
   {{ fkp.radios("item-" ~ at, legend, ns.choices, ns.current, cls="radios boxed") }}
   {% endfor %}
   {% if q.enrichment.explanation %}<div class="explanation bank">{{ q.enrichment.explanation | markdown }}</div>{% endif %}
-  <button class="btn primary" type="submit" name="action" value="accept">{{ w.CONFIRM_REVIEW }}</button>
-  <button class="btn" type="submit" name="action" value="reject" formnovalidate>{{ w.REJECT_REVIEW }}</button>
+  {{ fkp.button(w.CONFIRM_REVIEW, "primary", name="action", value="accept") }}
+  {{ fkp.button(w.REJECT_REVIEW, name="action", value="reject", novalidate=true) }}
 </form></div>
 {% endblock %}

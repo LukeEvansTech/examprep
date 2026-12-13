@@ -20,5 +20,5 @@
     </tbody>
   </table>
 </div>
-<form method="post" action="/x/{{ exam }}/play/done"><input type="hidden" name="sid" value="{{ r.sid }}"><button class="btn primary" type="submit">{{ w.DONE }}</button></form>
+<form method="post" action="/x/{{ exam }}/play/done"><input type="hidden" name="sid" value="{{ r.sid }}">{{ fkp.button(w.DONE, "primary") }}</form>
 {% endblock %}
