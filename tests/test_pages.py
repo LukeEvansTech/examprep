@@ -370,7 +370,11 @@ def test_image_is_served_as_stored(client, dbfile):
     assert r.status_code == 200 and r.content == stored[1]
     assert r.headers["content-type"] == stored[0] == "image/png"
     assert r.headers["x-content-type-options"] == "nosniff"
-    assert r.headers["cache-control"] == "private, max-age=86400"
+    assert r.headers["cache-control"] == "private, max-age=86400, must-revalidate"
+    again = client.get(
+        "/img/xx-100/stem-1.png", headers={"if-none-match": r.headers["etag"]}
+    )
+    assert again.status_code == 304 and again.content == b""
     assert client.get("/img/xx-100/missing.png").status_code == 404
 
 

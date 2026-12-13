@@ -190,7 +190,8 @@ def test_served_images_are_what_the_typescript_serves(replayed):
         if want["status"] == 200:
             assert r.headers["content-type"] == want["type"]
             assert r.headers["x-content-type-options"] == want["nosniff"]
-            assert r.headers["cache-control"] == want["cache"]
+            # The same day as the earlier app, and the shared library's check after it.
+            assert r.headers["cache-control"] == want["cache"] + ", must-revalidate"
             assert r.content.hex() == want["hex"]
 
 
