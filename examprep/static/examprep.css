@@ -10,8 +10,9 @@
   width: 100%;
 }
 
-.choices li,
-.options li {
+/* The rows themselves, not a list inside an answer's own text. */
+.choices > li,
+.options > li {
   width: 100%;
   background: var(--color-surface);
   display: flex;
@@ -22,8 +23,8 @@
   border-radius: var(--radius-control);
 }
 
-.choices li.right,
-.options li.right {
+.choices > li.right,
+.options > li.right {
   border-color: var(--color-ok);
 }
 
