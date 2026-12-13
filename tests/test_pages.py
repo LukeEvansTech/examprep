@@ -326,7 +326,9 @@ def test_the_page_background_comes_from_the_shared_sheet(client):
         and "background: var(--color-paper);" in shared
     )
     assert "min-height: 100dvh;" in shared
-    own = client.get("/static/examprep.css").text
+    r = client.get("/static/examprep.css")
+    assert r.headers["cache-control"].startswith("private")  # the shared static rule
+    own = r.text
     assert not re.search(r"^(html|body)\b", own, re.MULTILINE)
 
 

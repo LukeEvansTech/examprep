@@ -20,7 +20,6 @@ from typing import Any
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, Response
-from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from fieldkit import api as phone_api  # type: ignore[import-untyped,import-not-found]
 from fieldkit import (  # type: ignore[import-untyped,import-not-found]
@@ -65,7 +64,7 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
     # The earlier app's probe path answers under any Host too, like /health.
     open_paths = (*guard.OPEN_PATHS, "/api/health")
     app.add_middleware(guard.HostGuard, hosts=hosts, open_paths=open_paths)
-    app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
+    design.static(app, HERE / "static")
     design.mount(app)
     tpl = Jinja2Templates(directory=HERE / "templates")
     tpl.env.filters["bank_html"] = lambda html, exam: Markup(sanitize(html, exam))
