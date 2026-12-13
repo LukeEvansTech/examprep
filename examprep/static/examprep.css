@@ -10,8 +10,9 @@
   width: 100%;
 }
 
-.choices li,
-.options li {
+/* The rows themselves, not a list inside an answer's own text. */
+.choices > li,
+.options > li {
   width: 100%;
   background: var(--color-surface);
   display: flex;
@@ -22,8 +23,8 @@
   border-radius: var(--radius-control);
 }
 
-.choices li.right,
-.options li.right {
+.choices > li.right,
+.options > li.right {
   border-color: var(--color-ok);
 }
 
@@ -122,7 +123,8 @@
   text-align: left;
 }
 
-/* The player: choices are buttons; the state shows by border and weight, never by colour alone. */
+/* The player: choices are buttons. A chosen one is pressed, so it takes the shared fill: the
+   accent, then green or red once the answer shows. Weight and a dashed border say it too. */
 .choices form,
 .hs-options {
   display: grid;
@@ -136,25 +138,40 @@ button.choice {
   width: 100%;
   text-align: left;
   padding: var(--space-xs) var(--space-sm);
-  background: var(--color-surface);
-  color: var(--color-ink);
   border: var(--rule-hair) solid var(--color-rule);
   border-radius: var(--radius-control);
   font: inherit;
   cursor: pointer;
 }
 
+button.choice[aria-pressed="false"] {
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
 button.choice.chosen {
-  border-color: var(--accent);
+  border-color: var(--pressed, var(--accent));
   font-weight: var(--weight-strong);
 }
 
 button.choice.right {
+  --pressed: var(--color-ok);
+
   border-color: var(--color-ok);
 }
 
 button.choice.wrong {
+  --pressed: var(--color-bad);
+
   border-style: dashed;
+}
+
+/* Whatever the answer's own text holds (a table head, code, a link) takes the fill's ink. */
+button.choice[aria-pressed="true"] .badge,
+button.choice[aria-pressed="true"] .bank * {
+  border-color: currentcolor;
+  background: none;
+  color: inherit;
 }
 
 /* The Answer badge sits at the far end of the right choice. */
@@ -195,8 +212,11 @@ button.choice .text {
   border-style: dashed;
 }
 
+/* The question on show is filled, as a pressed button is. */
 .qnum.here {
+  background: var(--accent);
   border-color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .mode label,

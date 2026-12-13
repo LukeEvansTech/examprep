@@ -40,5 +40,5 @@
 <form class="flag" method="post" action="/x/{{ exam }}/q/{{ q.id | urlencode }}/flag">
   <input type="hidden" name="back" value="{{ back }}">
   <input type="hidden" name="to" value="{{ 'off' if v.flagged else 'on' }}">
-  {{ fkp.button(w.flag_label(v.flagged)) }}
+  {{ fkp.button(w.flag_label(v.flagged), "warn", pressed=v.flagged) }}
 </form>
