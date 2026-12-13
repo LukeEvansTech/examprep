@@ -636,6 +636,20 @@ def test_a_cross_site_write_is_refused_and_another_host_is_not_answered(w):
         == 400
     )
     assert not w.db.all("SELECT 1 FROM sessions WHERE data IS NOT NULL")
+    device = f"{V1}/devices/{'ab12' * 16}"
+    assert w.client.put(device, json={"environment": "production"}).status_code == 204
+    for r in (
+        w.client.put(
+            f"{V1}/devices/{'cd34' * 16}",
+            json={"environment": "production"},
+            headers={"sec-fetch-site": "cross-site"},
+        ),
+        w.client.delete(device, headers={"origin": "https://other.example"}),
+    ):
+        assert r.status_code == 403 and set(r.json()) == {"error"}
+    assert [r["token"] for r in w.db.all("SELECT token FROM fk_devices")] == [
+        "ab12" * 16
+    ]
 
 
 def test_no_answer_holds_the_upload_key(w):

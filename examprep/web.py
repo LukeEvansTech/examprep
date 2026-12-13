@@ -18,7 +18,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -230,7 +230,12 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
     review_web.mount(app, env)
     api.mount(app, db, s.upload_key, now)
     phone.install(app, env, version, s.common.timezone)
-    # after the app's own handlers, so the phone's routes get its error shape; given the database
-    # it also adds the shared device routes (a phone registers; no push is sent) and notifications
-    phone_api.errors(app, db)
+    # The shared device routes (a phone registers; no push is sent), behind the cross-site rule
+    # like every other write, and the shared notification history.
+    devices = APIRouter(dependencies=[Depends(guard.same_origin)])
+    phone_api.devices(devices, db)
+    app.include_router(devices)
+    phone_api.notifications(app, db)
+    # after the app's own handlers, so the phone's routes get its error shape
+    phone_api.errors(app)
     return app
