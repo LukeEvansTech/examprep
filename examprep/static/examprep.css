@@ -166,7 +166,9 @@ button.choice.wrong {
   border-style: dashed;
 }
 
-button.choice[aria-pressed="true"] .badge {
+/* Whatever the answer's own text holds (a table head, code, a link) takes the fill's ink. */
+button.choice[aria-pressed="true"] .badge,
+button.choice[aria-pressed="true"] .bank * {
   border-color: currentcolor;
   background: none;
   color: inherit;
