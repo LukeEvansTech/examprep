@@ -65,7 +65,7 @@
   {% if p.is_exam %}
   <form method="post" action="/x/{{ exam }}/play/mark"><input type="hidden" name="sid" value="{{ p.sid }}"><input type="hidden" name="seen" value="{{ p.seen }}">
     <input type="hidden" name="qid" value="{{ q.id }}">
-    {{ fkp.button(w.mark_label(p.marked_here)) }}
+    {{ fkp.button(w.mark_label(p.marked_here), "warn", pressed=p.marked_here) }}
   </form>
   {% elif not p.checked %}
   <form method="post" action="/x/{{ exam }}/play/show"><input type="hidden" name="sid" value="{{ p.sid }}"><input type="hidden" name="seen" value="{{ p.seen }}">
@@ -96,7 +96,7 @@
 <form class="flag" method="post" action="/x/{{ exam }}/q/{{ q.id | urlencode }}/flag">
   <input type="hidden" name="back" value="{{ back }}">
   <input type="hidden" name="to" value="{{ 'off' if v.flagged else 'on' }}">
-  {{ fkp.button(w.flag_label(v.flagged)) }}
+  {{ fkp.button(w.flag_label(v.flagged), "warn", pressed=v.flagged) }}
 </form>
 {% endif %}
 {% endif %}
