@@ -54,6 +54,10 @@ and a reset (`examprep/phone.py`). It has no sign-in of its own and must sit beh
 sign-in, never on the importer's open route. `tests/fixtures/phone/` holds one example answer
 per route, from an invented exam.
 
+A phone registers for notifications with `PUT /api/v1/devices/<token>` and withdraws with
+`DELETE` (the shared `fieldkit` routes, kept in the `fk_devices` table), and reads
+`/api/v1/notifications`, which is empty: the app sends no notification yet.
+
 ## Development
 
 ```sh

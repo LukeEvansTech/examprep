@@ -230,6 +230,7 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
     review_web.mount(app, env)
     api.mount(app, db, s.upload_key, now)
     phone.install(app, env, version, s.common.timezone)
-    # after the app's own handlers, so the phone's routes get its error shape
-    phone_api.errors(app)
+    # after the app's own handlers, so the phone's routes get its error shape; given the database
+    # it also adds the shared device routes (a phone registers; no push is sent) and notifications
+    phone_api.errors(app, db)
     return app

@@ -295,6 +295,7 @@ def test_reads_match_fixtures(w):
     check("question", ok(w.get(f"/exams/{CODE}/questions/enb-1")))
     check("review", ok(w.get(f"/exams/{CODE}/review")))
     check("review-item", ok(w.get(f"/exams/{CODE}/review/enb-5")))
+    check("notifications", ok(w.get("/notifications")))
 
 
 def test_a_played_exam_and_study_session_match_fixtures(w):
@@ -462,6 +463,45 @@ def test_no_session_and_unknowns_are_404_with_the_error_shape(w):
     ):
         r = w.get(path)
         assert r.status_code == 404 and set(r.json()) == {"error"}, path
+
+
+def test_a_phone_registers_and_is_forgotten(w):
+    token = "ab12" * 16
+    path = f"{V1}/devices/{token.upper()}"
+    r = w.put(path[len(V1) :], {"environment": "production"})
+    assert r.status_code == 204 and not r.content, r.text
+    rows = [tuple(r) for r in w.db.all("SELECT token, environment FROM fk_devices")]
+    assert rows == [(token, "production")]
+    assert w.put(path[len(V1) :], {"environment": "production"}).status_code == 204
+    assert len(w.db.all("SELECT 1 FROM fk_devices")) == 1
+    assert w.client.delete(path).status_code == 204
+    assert not w.db.all("SELECT 1 FROM fk_devices")
+    assert w.client.delete(path).status_code == 204  # forgetting twice changes nothing
+
+
+@pytest.mark.parametrize("token", ["nope", "ab" * 31, "zz" * 32])
+def test_a_bad_device_token_is_400_with_the_error_shape(w, token):
+    for r in (
+        w.put(f"/devices/{token}", {"environment": "production"}),
+        w.client.delete(f"{V1}/devices/{token}"),
+    ):
+        assert r.status_code == 400 and set(r.json()) == {"error"}, r.text
+    r = w.put(f"/devices/{'ab' * 32}", {"environment": "moon"})
+    assert r.status_code == 400 and set(r.json()) == {"error"}
+    assert not w.db.all("SELECT name FROM sqlite_master WHERE name = 'fk_devices'") or (
+        not w.db.all("SELECT 1 FROM fk_devices")
+    )
+
+
+def test_no_notification_has_been_sent(w):
+    assert ok(w.get("/notifications")) == {
+        "items": [],
+        "page": 1,
+        "pages": 1,
+        "per_page": 50,
+        "total": 0,
+    }
+    assert w.get("/notifications", page="0").status_code == 400
 
 
 @pytest.mark.parametrize("page", ["0", "x", "-1"])
