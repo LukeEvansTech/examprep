@@ -15,6 +15,7 @@
   "navigator_close": null,
   "question": {
     "id": "enb-1",
+    "question_revision": "75c033d3a87ee925",
     "number": 1,
     "short_label": "Q1",
     "topic": "Addressing",

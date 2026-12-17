@@ -86,12 +86,13 @@ def saved(ctx: Ctx) -> Session | None:
         return None
     if data.get("finished") and data.get("recordedResults"):
         return data
-    ids = set(data["ids"])
+    # A replacement awaiting review cannot erase the question already graded.
+    reveals = data.get("reveals", {})
     ok = {
         "questions": [
             q
-            for q in ctx.bank["questions"]
-            if q["id"] in ids and rules.playable(q, ctx.state)
+            for q in questions(ctx, data)
+            if q["id"] in reveals or rules.playable(q, ctx.state)
         ]
     }
     return rules.reconcile(data, ok)
@@ -105,7 +106,12 @@ def version(s: Session) -> str:
 
 def questions(ctx: Ctx, s: Session) -> list[dict[str, Any]]:
     """The session's questions in order."""
-    return [ctx.by_id[i] for i in s["ids"] if i in ctx.by_id]
+    reveals = s.get("reveals", {})
+    return [
+        reveals[i]["question"] if i in reveals else ctx.by_id[i]
+        for i in s["ids"]
+        if i in reveals or i in ctx.by_id
+    ]
 
 
 def save(ctx: Ctx, s: Session) -> Session:
@@ -401,17 +407,26 @@ def letters(text: str) -> str | None:
 
 def save_override(ctx: Ctx, qid: str, text: str) -> None:
     """Set the person's own answer, or clear it with an empty one."""
+    answer = letters(text)
+    prior = next(
+        (o["answer"] for o in ctx.state["overrides"] if o["questionId"] == qid), None
+    )
+    if prior == answer:
+        return
     s = (ctx.state["session"] or {}).get("data")
     if (
         s is not None
         and is_session(s)
         and not s.get("finished")
         and s["checked"].get(qid)
-        and qid in ctx.by_id
     ):
-        store.keep_reveal(s, ctx.by_id[qid], ctx.state)
-        save(ctx, s)
-    store.put_override(ctx.c, ctx.user_id, qid, letters(text), ctx.at())
+        old = ctx.by_id.get(qid) or store.archived_override(
+            store.Conn(ctx.c), ctx.user_id, ctx.code, qid
+        )
+        if old:
+            store.keep_reveal(s, old, ctx.state)
+            save(ctx, s)
+    store.put_override(ctx.c, ctx.user_id, qid, answer, ctx.at())
 
 
 # --- the results page ---
@@ -424,6 +439,16 @@ def grades(ctx: Ctx, s: Session) -> dict[str, dict[str, Any]]:
         for a in ctx.state["answers"]
         if a["id"] == f"{s['id']}:{a['questionId']}"
     }
+
+
+def _result_revision(q: rules.Q) -> str:
+    return fingerprint(store.dumps(rules.answer_layout(q)), short=True)
+
+
+def can_open(ctx: Ctx, row: dict[str, Any]) -> bool:
+    """Only link to an answer layout that still matches the graded row."""
+    current = ctx.by_id.get(row["id"])
+    return current is not None and row["revision"] == _result_revision(current)
 
 
 def results(ctx: Ctx, s: Session) -> dict[str, Any]:
@@ -441,6 +466,7 @@ def results(ctx: Ctx, s: Session) -> dict[str, Any]:
             {
                 "id": q["id"],
                 "number": q["number"],
+                "revision": _result_revision(q),
                 "ok": (
                     grade_row["correct"]
                     if grade_row

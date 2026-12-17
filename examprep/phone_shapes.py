@@ -343,6 +343,8 @@ def _playing(ctx: play.Ctx, s: play.Session) -> dict[str, Any]:
             **_answer_line(v, bool(inter), words.SEE_ITEMS),
         }
         question["reveal"] = _reveal(code, q, v, ctx.state, historical=p["historical"])
+        if not p["historical"] and not inter:
+            question["question_revision"] = store.question_rev(q)
     out["question"] = question
     last = p["last"]
     out["actions"] = {
@@ -395,6 +397,7 @@ def _finished(ctx: play.Ctx, s: play.Session) -> dict[str, Any]:
             "rows": [
                 {
                     "id": x["id"],
+                    **({} if play.can_open(ctx, x) else {"can_open": False}),
                     "number": x["number"],
                     "short_label": words.qnum(x["number"]),
                     "ok": x["ok"],

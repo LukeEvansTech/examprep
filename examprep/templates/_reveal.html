@@ -20,6 +20,7 @@
 </div></div>
 {% endif %}
 
+{% if p is not defined or not p.historical %}
 {% if archived|default(false) %}
 <p>This question is archived. Clear the override to allow a replacement question to be imported.</p>
 {% else %}
@@ -31,7 +32,7 @@
 </form></div>
 
 {% endif %}
-{% if not interactive and (p is not defined or not p.historical) %}
+{% if not interactive %}
 {{ fkp.page_head(w.REVEAL.answer) }}
 <div class="panel"><form class="pad" method="post" action="/x/{{ exam }}/q/{{ q.id | urlencode }}/override">
   <input type="hidden" name="back" value="{{ back }}">
@@ -52,4 +53,5 @@
   <input type="hidden" name="to" value="{{ 'off' if v.flagged else 'on' }}">
   {{ fkp.button(w.flag_label(v.flagged), "warn", pressed=v.flagged) }}
 </form>
+{% endif %}
 {% endif %}

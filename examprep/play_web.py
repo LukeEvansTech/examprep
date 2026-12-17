@@ -267,7 +267,9 @@ def mount(  # pylint: disable=too-many-locals,too-many-statements
                 return f"/x/{code}"
             s = play.expire(ctx, s) or s
             if s.get("finished"):
-                return "results.html", {"r": play.results(ctx, s), "live": ctx.by_id}
+                result = play.results(ctx, s)
+                live = {r["id"] for r in result["rows"] if play.can_open(ctx, r)}
+                return "results.html", {"r": result, "live": live}
             return "play.html", player_view(ctx, s)
 
         return await transact(request, code, work)

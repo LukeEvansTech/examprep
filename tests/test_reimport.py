@@ -174,6 +174,7 @@ def test_checked_study_choices_keep_the_original_reveal_across_imports(w):
     )
     assert checked["question"]["reveal"]["can_override"]
     checked["question"]["reveal"]["can_override"] = False
+    assert checked["question"].pop("question_revision")
     bank = deepcopy(BANK)
     q = bank["questions"][0]
     q["choices"][1]["html"] = "<b>10.0.0.1</b>"
@@ -184,7 +185,9 @@ def test_checked_study_choices_keep_the_original_reveal_across_imports(w):
     ok(upload(w, bank))
     assert w.session()["question"] == checked["question"]
     assert w.stored()["answers"] == initial
-    assert f'action="{override}"' not in w.client.get(path).text
+    historical = w.client.get(path).text
+    for action in ("override", "note", "flag"):
+        assert f'action="/x/{CODE}/q/enb-1/{action}"' not in historical
     for seen in ("", checked["seen"], w.session()["seen"]):
         stale = w.client.post(
             override,
@@ -248,6 +251,8 @@ def test_a_finished_score_uses_the_recorded_grade_when_an_override_moves(w):
     bank["questions"][0]["choices"] = choices("10.0.0.1", "8.8.8.8")
     ok(upload(w, bank))
     assert w.stored()["overrides"][0]["answer"] == "A"
+    row = next(r for r in done["results"]["rows"] if r["id"] == "enb-1")
+    row["can_open"] = False
     assert w.session()["results"] == done["results"]
 
 
@@ -312,7 +317,15 @@ def test_an_archived_correction_can_be_reviewed_and_cleared_before_retry(w):
     with w.db.tx() as c:
         store.put_override(c, 1, "enb-1", "B", play.stamp(w.now))
     path = f"/x/{CODE}/q/enb-1"
+    checked = ok(w.move(w.start(), "pick", qid="enb-1", letter="B"))
     old = ok(w.get(f"/exams/{CODE}/questions/enb-1"))["question_revision"]
+    ok(
+        w.put(
+            f"/exams/{CODE}/questions/enb-1/override",
+            {"seen": "B", "answer": "b", "question_revision": old},
+        )
+    )
+    assert w.session() == checked
     bank = deepcopy(BANK)
     q = bank["questions"].pop(0)
     ok(upload(w, bank))
@@ -344,6 +357,7 @@ def test_an_archived_correction_can_be_reviewed_and_cleared_before_retry(w):
         == 409
     )
     assert ok(w.get(f"/exams/{CODE}/questions/enb-1"))["reveal"]["override"] is None
+    assert w.session()["question"]["reveal"]["override"] == "B"
 
 
 def test_expired_score_keeps_the_original_total_after_an_answer_is_archived(w):
@@ -357,6 +371,8 @@ def test_expired_score_keeps_the_original_total_after_an_answer_is_archived(w):
     assert w.stored()["results"][0]["total"] == 4
     assert f"/x/{CODE}/q/enb-1" not in w.client.get(f"/x/{CODE}/play").text
     ok(upload(w, BANK))
+    row = next(r for r in score["rows"] if r["id"] == "enb-1")
+    assert row.pop("can_open") is False
     assert w.session()["results"] == score
 
 
@@ -380,6 +396,10 @@ def test_ambiguous_repeated_labels_cannot_carry_a_selection_to_another_item(w):
     ok(upload(w, bank))
     s = ok(w.move(w.start(), "go", to=3))
     ok(w.move(s, "pick", qid="enb-4", item=[0, 0]))
+    before = w.session()
+    bank["questions"][3]["enrichment"]["explanation"] = "New explanation"
+    ok(upload(w, bank))
+    assert w.session() == before
     items.reverse()
     ok(upload(w, bank))
     assert w.session()["question"]["given"] is None
@@ -388,9 +408,11 @@ def test_ambiguous_repeated_labels_cannot_carry_a_selection_to_another_item(w):
 @pytest.mark.parametrize("expired", [False, True])
 def test_an_unrelated_malformed_question_does_not_prevent_a_bank_repair(w, expired):
     exam_with_answer(w)
-    bank = deepcopy(BANK)
-    bank["questions"].append({"id": "incomplete", "number": 100})
-    ok(upload(w, bank))
+    with w.db.tx() as c:
+        c.execute(
+            "INSERT INTO questions (id, exam, number, data) VALUES ('incomplete', ?, 100, ?)",
+            (CODE, store.dumps({"id": "incomplete", "number": 100})),
+        )
     if expired:
         w.now += timedelta(hours=2)
     ok(upload(w, BANK))
@@ -439,3 +461,60 @@ def test_same_millisecond_save_and_clear_obey_the_editors_previous_value(w):
         == 409
     )
     assert w.stored()["overrides"][0]["answer"] is None
+
+
+@pytest.mark.parametrize("missing", ["kind", "resolved", "duplicate-letter"])
+def test_ungradable_upload_never_replaces_an_exam_question(w, missing):
+    exam_with_answer(w)
+    bank = deepcopy(BANK)
+    q = bank["questions"][0]
+    if missing == "duplicate-letter":
+        q["choices"][1]["letter"] = "A"
+    else:
+        del q[missing]
+    assert upload(w, bank).status_code == 400
+    w.now += timedelta(hours=2)
+    ok(upload(w, BANK))
+    assert w.session()["results"]["right"] == 1
+
+
+def test_a_checked_interactive_answer_survives_a_replacement_waiting_for_review(w):
+    path = f"/exams/{CODE}/review/enb-5"
+    rev = ok(w.get(path))["seen"]
+    ok(w.post(path, {"action": "accept", "seen": rev, "items": [0]}))
+    s = ok(w.move(w.start(), "go", to=4))
+    checked = ok(w.move(s, "pick", qid="enb-5", item=[0, 0]))
+    assert checked["question"]["outcome"]["ok"]
+    bank = deepcopy(BANK)
+    q = bank["questions"][4]
+    q["number"] = 12
+    q["resolved"]["items"] = ["Network"]
+    ok(upload(w, bank))
+    assert ok(w.get(path))["seen"] != rev
+    q["stemHtml"] = "Another task entirely"
+    ok(upload(w, bank))
+    session = w.session()
+    assert session["question"]["number"] == 5 and session["total"] == 5
+    result = ok(w.move(session, "finish"))["results"]
+    assert result["right"] == 1 and result["total"] == 5
+    assert result["rows"][-1]["number"] == 5
+    assert result["rows"][-1]["can_open"] is False
+    assert f"/x/{CODE}/q/enb-5" not in w.client.get(f"/x/{CODE}/play").text
+
+
+def test_change_to_pass_mark_preserves_history_and_live_question_links(w):
+    done = ok(w.move(exam_with_answer(w), "finish"))
+    bank = deepcopy(BANK)
+    bank["exam"]["settings"]["passPct"] = 20
+    bank["questions"][0]["votes"][0]["votes"] += 1
+    ok(upload(w, bank))
+    score = w.session()["results"]
+    assert score == done["results"] and not score["passed"]
+    assert f"/x/{CODE}/q/enb-1" in w.client.get(f"/x/{CODE}/play").text
+    history = ok(w.move(w.session(), "done"))["history"]
+    assert not history[0]["passed"]
+    # An older client can still edit when a vote count was the only change.
+    edited = ok(
+        w.put(f"/exams/{CODE}/questions/enb-1/override", {"seen": None, "answer": "B"})
+    )
+    assert edited["reveal"]["override"] == "B"

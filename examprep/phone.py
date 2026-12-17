@@ -16,7 +16,8 @@ What a write carries as ``seen``:
 - a reset: the progress mark (``store.progress_mark``), as its confirmation.
 
 Each check runs inside the write's ``BEGIN IMMEDIATE`` transaction. Stale is 409 with
-``current``; a write the state does not allow is 422; an unknown exam, question or session
+``current`` except when a changed question requires reloading its full detail.
+A write the state does not allow is 422; an unknown exam, question or session
 is 404. An exam past its deadline is finished as of the deadline by whichever request comes
 first, as on the pages: a move after it answers 422 and the session reads as finished.
 """

@@ -174,9 +174,10 @@ def state(db: Reader, user_id: int, exam: str) -> dict[str, Any]:
         else None
     )
     results = [
-        dict(r)
+        {key: r[key] for key in r.keys() if key != "pass_mark" or r[key] is not None}
         for r in db.all(
-            "SELECT id, exam, at, total, correct, seconds FROM results"
+            "SELECT id, exam, at, total, correct, seconds, kv.value AS pass_mark FROM results"
+            " LEFT JOIN kv ON kv.key = 'pass:' || user_id || ':' || id"
             " WHERE user_id = ? AND exam = ? ORDER BY at",
             user_id,
             exam,
@@ -403,6 +404,11 @@ def reset_progress(c: sqlite3.Connection, user_id: int, exam: str, at: str) -> i
         " ON CONFLICT (user_id, exam) DO UPDATE SET at = excluded.at",
         (user_id, exam, at),
     )
+    c.execute(
+        "DELETE FROM kv WHERE key IN (SELECT 'pass:' || user_id || ':' || id FROM results"
+        " WHERE user_id = ? AND exam = ?)",
+        (user_id, exam),
+    )
     n = 0
     for sql in (
         "DELETE FROM answers WHERE user_id = ? AND exam = ?",
@@ -536,6 +542,14 @@ def import_bank(c: sqlite3.Connection, p: dict[str, Any], now: str) -> dict[str,
     seen = {q["id"] for q in p["questions"]}
     if len(seen) != len(p["questions"]):
         raise ConflictingQuestion("Duplicate question id")
+    # A later cut score must not change a recorded pass into a failure in history.
+    c.execute(
+        "INSERT OR IGNORE INTO kv(key, value)"
+        " SELECT 'pass:' || r.user_id || ':' || r.id, json_extract(e.meta, '$.settings.passPct')"
+        " FROM results r JOIN exams e ON r.exam = e.code WHERE e.code = ?"
+        " AND json_extract(e.meta, '$.settings.passPct') != ?",
+        (code, (p["exam"].get("settings") or {}).get("passPct")),
+    )
     c.execute(
         "INSERT INTO exams (code, meta, imported_at) VALUES (?, ?, ?)"
         " ON CONFLICT (code) DO UPDATE SET meta = excluded.meta,"
@@ -554,7 +568,12 @@ def import_bank(c: sqlite3.Connection, p: dict[str, Any], now: str) -> dict[str,
             if old[1] != code:
                 raise ConflictingQuestion("Question belongs to another exam")
             previous = json.loads(old[0])
-            if previous != q:
+            if previous != q and (
+                rules.answer_layout(previous) != rules.answer_layout(q)
+                or rules.review_changed(previous, q)
+                or previous.get("resolved") != q.get("resolved")
+                or previous.get("number") != q.get("number")
+            ):
                 changed[q["id"]] = (previous, q)
     _refresh_sessions(c, code, changed)
     for q in p["questions"]:
@@ -565,15 +584,7 @@ def import_bank(c: sqlite3.Connection, p: dict[str, Any], now: str) -> dict[str,
                 (f"changed:{q['id']}",),
             )
             _move_overrides(c, code, previous, q)
-            was = (previous.get("enrichment") or {}).get("interactive")
-            now_it = (q.get("enrichment") or {}).get("interactive")
-            if dumps(was) != dumps(now_it) or (
-                now_it is not None
-                and (
-                    not rules.same_prompt(previous, q)
-                    or previous.get("suggestedImage") != q.get("suggestedImage")
-                )
-            ):
+            if rules.review_changed(previous, q):
                 c.execute(
                     "INSERT INTO reviews (question_id, user_id, status, items, at)"
                     " VALUES (?, 1, 'unreviewed', NULL, ?)"

@@ -211,6 +211,44 @@ def same_prompt(old: Q, new: Q) -> bool:
     ].get("context")
 
 
+def answer_layout(q: Q) -> tuple[Any, ...]:
+    """Question identity and ordered answers, excluding votes and commentary."""
+    inter = (q.get("enrichment") or {}).get("interactive")
+    choices = [(c.get("letter"), c.get("html")) for c in q.get("choices") or []]
+    items = (
+        None
+        if inter is None
+        else [
+            (item.get("label"), item.get("options"))
+            for item in inter.get("items") or []
+        ]
+    )
+    return (
+        q.get("stemHtml"),
+        q.get("images"),
+        q.get("kind"),
+        q.get("pick"),
+        choices,
+        (inter or {}).get("context"),
+        items,
+    )
+
+
+def review_changed(old: Q, new: Q) -> bool:
+    """A local transcription approval belongs to the prompt, items and answer key."""
+    was = (old.get("enrichment") or {}).get("interactive")
+    now = (new.get("enrichment") or {}).get("interactive")
+    return was != now or (
+        now is not None
+        and (
+            not same_prompt(old, new)
+            or old.get("suggestedImage") != new.get("suggestedImage")
+            or (old.get("resolved") or {}).get("items")
+            != (new.get("resolved") or {}).get("items")
+        )
+    )
+
+
 def remap_letters(old: Q, new: Q, given: str) -> str:
     """Follow the selected text when a new bank assigns it a different letter."""
     before, after = old.get("choices") or [], new.get("choices") or []
@@ -231,6 +269,8 @@ def remap_letters(old: Q, new: Q, given: str) -> str:
 
 def reordered_pick(old: Q, new: Q, given: str) -> str:
     """Carry only choices still offered in the live session. Graded rows are immutable."""
+    if answer_layout(old) == answer_layout(new):
+        return given
     if not same_prompt(old, new):
         return ""
     if not is_interactive(old):
