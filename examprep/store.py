@@ -9,11 +9,13 @@ reads and writes in one transaction and never from a second connection.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import sqlite3
 from datetime import datetime
 from typing import Any, Protocol
+
+from examprep import rules
+from fieldkit.db import fingerprint  # type: ignore[import-untyped,import-not-found]
 
 IN_EXAM = "question_id IN (SELECT id FROM questions WHERE exam = ?)"
 
@@ -331,7 +333,7 @@ def transcription_rev(interactive: dict[str, Any] | None) -> str:
     """A fingerprint of a transcription, so a review is tied to the version it was made on. Not
     ``rev.ts``'s value: it is never stored, only rendered into a form and compared on its post.
     """
-    return hashlib.sha256(dumps(interactive).encode()).hexdigest()[:16]
+    return fingerprint(dumps(interactive), short=True)
 
 
 def progress_mark(st: dict[str, Any]) -> str:
@@ -345,7 +347,7 @@ def progress_mark(st: dict[str, Any]) -> str:
         [r["id"] for r in st["results"]],
         (st["session"] or {}).get("at"),
     ]
-    return hashlib.sha256(dumps(seen).encode()).hexdigest()[:16]
+    return fingerprint(dumps(seen), short=True)
 
 
 def reset_progress(c: sqlite3.Connection, user_id: int, exam: str, at: str) -> int:
@@ -381,6 +383,38 @@ def put_image(
     )
 
 
+def _refresh_sessions(
+    c: sqlite3.Connection, exam: str, changed: dict[str, tuple[rules.Q, rules.Q]]
+) -> None:
+    """Invalidate old forms and phone moves when a question keeps its id but changes.
+    The revision lives in the saved session, so it advances even on same-clock imports.
+    """
+    if not changed:
+        return
+    rows = c.execute(
+        "SELECT user_id, data, at FROM sessions WHERE exam = ? AND json_valid(data)",
+        (exam,),
+    ).fetchall()
+    for user, raw, at in rows:
+        s = json.loads(raw)
+        if (
+            not isinstance(s, dict)
+            or s.get("finished")
+            or not isinstance(s.get("ids"), list)
+            or not isinstance(s.get("given"), dict)
+        ):
+            continue
+        affected = changed.keys() & s["ids"]
+        if not affected:
+            continue
+        s["bankRevision"] = s.get("bankRevision", 0) + 1
+        for qid in affected:
+            if s["given"].get(qid):
+                old, new = changed[qid]
+                s["given"][qid] = rules.reordered_pick(old, new, s["given"][qid])
+        put_session(c, user, exam, s, at)
+
+
 def import_bank(c: sqlite3.Connection, p: dict[str, Any], now: str) -> dict[str, int]:
     """Merge a bank by question id: new and changed questions are written, missing ones archived.
 
@@ -396,12 +430,16 @@ def import_bank(c: sqlite3.Connection, p: dict[str, Any], now: str) -> dict[str,
     before = {
         r[0] for r in c.execute("SELECT id FROM questions WHERE exam = ?", (code,))
     }
+    changed = {}
     for q in p["questions"]:
         old = c.execute(
             "SELECT data FROM questions WHERE id = ?", (q["id"],)
         ).fetchone()
         if old is not None:
-            was = ((json.loads(old[0]).get("enrichment")) or {}).get("interactive")
+            previous = json.loads(old[0])
+            if previous != q:
+                changed[q["id"]] = (previous, q)
+            was = (previous.get("enrichment") or {}).get("interactive")
             now_it = (q.get("enrichment") or {}).get("interactive")
             if dumps(was) != dumps(now_it):
                 c.execute(
@@ -417,6 +455,7 @@ def import_bank(c: sqlite3.Connection, p: dict[str, Any], now: str) -> dict[str,
             " archived = 0",
             (q["id"], code, q["number"], dumps(q)),
         )
+    _refresh_sessions(c, code, changed)
     seen = {q["id"] for q in p["questions"]}
     gone = before - seen
     for qid in gone:

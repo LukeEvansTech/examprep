@@ -189,6 +189,34 @@ def topic_stats(qs: list[Q], s: State) -> list[dict[str, Any]]:
     return locale_sorted(list(by.values()), lambda t: t["topic"])
 
 
+def reordered_pick(old: Q, new: Q, given: str) -> str:
+    """Keep a live session's picks attached to the same choices on a pure reorder.
+    Historical answers stay exactly as graded. Only map an unambiguous permutation.
+    """
+    if is_interactive(old) and is_interactive(new):
+        # Options are stored by their text already. The item order is positional.
+        before = [i.get("label") for i in old["enrichment"]["interactive"]["items"]]
+        after = [i.get("label") for i in new["enrichment"]["interactive"]["items"]]
+        values = given.split(SEP)
+        if len(before) == len(after) == len(values) == len(set(before)) and set(
+            before
+        ) == set(after):
+            picks = dict(zip(before, values))
+            return SEP.join(picks[label] for label in after)
+    elif not is_interactive(old) and not is_interactive(new):
+        before_text = {c["letter"]: c["html"] for c in old.get("choices") or []}
+        after_letter = {c["html"]: c["letter"] for c in new.get("choices") or []}
+        if (
+            len(before_text) == len(after_letter) == len(new.get("choices") or [])
+            and set(before_text.values()) == set(after_letter)
+            and all(letter in before_text for letter in given)
+        ):
+            return "".join(
+                sort_chars(after_letter[before_text[letter]] for letter in given)
+            )
+    return given
+
+
 def reconcile(s: dict[str, Any], bank: dict[str, Any]) -> dict[str, Any]:
     """Drop archived questions from a saved session, keeping the position on the same question."""
     have = {q["id"] for q in bank["questions"]}

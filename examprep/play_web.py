@@ -21,7 +21,7 @@ from urllib.parse import parse_qs
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import RedirectResponse, Response
 from fieldkit import guard, pages  # type: ignore[import-untyped,import-not-found]
-from fieldkit.db import DB  # type: ignore[import-untyped,import-not-found]
+from fieldkit.db import DB, matches_fingerprint  # type: ignore[import-untyped,import-not-found]
 from starlette.concurrency import run_in_threadpool
 
 from . import play, rules, store, views, words
@@ -130,7 +130,9 @@ def move(
         return "other"
     if play.expire(ctx, s) is not None or s.get("finished"):
         return "over"
-    if seen is not None and seen != play.version(s):
+    if (seen is not None or s.get("bankRevision")) and not matches_fingerprint(
+        ctx.c, seen, play.version(s)
+    ):
         return "stale"
     new = step(ctx, s)
     if new is None:

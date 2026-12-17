@@ -16,6 +16,7 @@ Deviations from the TypeScript, each with its test below:
 * "reject" stores an ``unreviewed`` row: the TypeScript has no such button.
 """
 
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -179,6 +180,41 @@ def test_a_review_of_a_transcription_that_changed_is_refused_and_shows_the_new_o
     )  # a form drawn from the new version works
     assert ok.status_code == 303
     assert json.loads(world.reviews()[-1]["items"]) == ["Maybe", "Off"]
+
+
+def test_an_existing_form_cannot_apply_its_option_numbers_after_a_reorder(world):
+    with world.db.tx() as c:
+        data = json.loads(
+            c.execute("SELECT data FROM questions WHERE id = '111'").fetchone()[0]
+        )
+        inter = data["enrichment"]["interactive"]
+        raw = json.dumps(inter, separators=(",", ":"), ensure_ascii=False)
+        previous = hashlib.sha256(raw.encode()).hexdigest()[:16]
+        assert world.rev("111") == previous
+        inter["items"][0]["options"].reverse()
+        c.execute("UPDATE questions SET data = ? WHERE id = '111'", (json.dumps(data),))
+
+    before = world.tables()
+    path = f"/x/{CODE}/review/111"
+    answers = {"item-0": "0", "item-1": "0", "action": "accept"}
+    assert world.post(path, **answers, rev=previous).status_code == 409
+    assert world.tables() == before
+    assert world.post(path, **answers, rev=world.rev("111")).status_code == 303
+
+
+def test_short_tokens_still_use_the_original_compact_json_encoding():
+    session = {"id": "sample", "answers": {"one": "Café"}}
+    raw = '{"id":"sample","answers":{"one":"Café"}}'
+    assert play.version(session) == hashlib.sha256(raw.encode()).hexdigest()[:16]
+    state = {
+        "answers": [{"id": "a", "at": "today"}],
+        "srs": [],
+        "flags": [],
+        "results": [{"id": "r"}],
+        "session": None,
+    }
+    raw = '[[["a","today"]],[],[],["r"],null]'
+    assert store.progress_mark(state) == hashlib.sha256(raw.encode()).hexdigest()[:16]
 
 
 def test_a_review_with_no_fingerprint_or_a_wrong_choice_writes_nothing(world):

@@ -22,6 +22,7 @@ from typing import Any
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fieldkit import guard, pages  # type: ignore[import-untyped,import-not-found]
+from fieldkit.db import matches_fingerprint  # type: ignore[import-untyped,import-not-found]
 
 from . import play_web, rules, store, views, words
 
@@ -79,7 +80,7 @@ def reset_count(st: dict[str, Any]) -> int:
 
 def reset_if(ctx: Any, mark: str) -> bool:
     """Reset the exam's progress if it is still what ``mark`` was taken of; True when done."""
-    if mark != store.progress_mark(ctx.state):
+    if not matches_fingerprint(ctx.c, mark, store.progress_mark(ctx.state)):
         return False
     store.reset_progress(ctx.c, USER_ID, ctx.code, ctx.at())
     return True
@@ -142,7 +143,7 @@ def mount(app: FastAPI, env: play_web.Env) -> None:
             inter = q["enrichment"]["interactive"]
             rev = store.transcription_rev(inter)
             # an answer, not a raise: the page shows what is current now
-            if f.get("rev") != rev:
+            if not matches_fingerprint(ctx.c, f.get("rev"), rev):
                 return "review_item.html", {
                     **_view(q, rev, item_choices(q)),
                     "status": 409,

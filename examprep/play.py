@@ -11,7 +11,6 @@ Every function writes through ``Ctx.c``, the one open write transaction of the r
 
 from __future__ import annotations
 
-import hashlib
 import math
 import random
 import re
@@ -22,6 +21,7 @@ from typing import Any
 
 from examprep import rules, srs, store
 from examprep.jsx import js_round, parse_date_ms
+from fieldkit.db import fingerprint  # type: ignore[import-untyped,import-not-found]
 
 Session = dict[str, Any]
 SEP = rules.SEP
@@ -93,7 +93,7 @@ def saved(ctx: Ctx) -> Session | None:
 def version(s: Session) -> str:
     """A fingerprint of the session as stored, rendered into every player form and sent to the
     phone as ``seen``: a move made on an older copy is refused instead of applied."""
-    return hashlib.sha256(store.dumps(s).encode()).hexdigest()[:16]
+    return fingerprint(store.dumps(s), short=True)
 
 
 def questions(ctx: Ctx, s: Session) -> list[dict[str, Any]]:
