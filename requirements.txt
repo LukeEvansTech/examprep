@@ -52,7 +52,7 @@ pydantic-core==2.50.5
     # via pydantic
 python-dateutil==4.0.0
     # via croniter
-pyyaml==6.0.4
+pyyaml==6.0.5
     # via apprise
 requests==2.34.2
     # via
