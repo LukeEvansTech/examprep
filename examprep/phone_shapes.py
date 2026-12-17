@@ -173,7 +173,12 @@ def _exam(b: dict[str, Any], st: dict[str, Any], tz: str, now: datetime) -> dict
 
 
 def _reveal(
-    code: str, q: dict[str, Any], v: dict[str, Any], st: dict[str, Any]
+    code: str,
+    q: dict[str, Any],
+    v: dict[str, Any],
+    st: dict[str, Any],
+    *,
+    historical: bool = False,
 ) -> dict[str, Any]:
     """The panel the pages show once an answer is out: where it comes from, why, notes."""
     e = q.get("enrichment") or {}
@@ -207,7 +212,7 @@ def _reveal(
             for src in v["sources"]
         ],
         "note": v["note"],
-        "can_override": not rules.is_interactive(q),
+        "can_override": not historical and not rules.is_interactive(q),
         "flag": {"flagged": v["flagged"], "label": words.flag_label(v["flagged"])},
         "buttons": {
             "save_note": words.SAVE_NOTE,
@@ -337,7 +342,9 @@ def _playing(ctx: play.Ctx, s: play.Session) -> dict[str, Any]:
             "tone": words.tone(bool(p["ok"])),
             **_answer_line(v, bool(inter), words.SEE_ITEMS),
         }
-        question["reveal"] = _reveal(code, q, v, ctx.state)
+        question["reveal"] = _reveal(code, q, v, ctx.state, historical=p["historical"])
+        if not p["historical"] and not inter:
+            question["question_revision"] = store.question_rev(q)
     out["question"] = question
     last = p["last"]
     out["actions"] = {
@@ -390,6 +397,7 @@ def _finished(ctx: play.Ctx, s: play.Session) -> dict[str, Any]:
             "rows": [
                 {
                     "id": x["id"],
+                    **({} if play.can_open(ctx, x) else {"can_open": False}),
                     "number": x["number"],
                     "short_label": words.qnum(x["number"]),
                     "ok": x["ok"],
@@ -435,6 +443,7 @@ def _question(code: str, b: dict[str, Any], st: dict[str, Any], qid: str) -> dic
     inter = q["enrichment"]["interactive"] if rules.is_interactive(q) else None
     want = (v["want"] or "").split(rules.SEP) if inter else []
     return {
+        "question_revision": store.question_rev(q),
         "id": q["id"],
         "number": q["number"],
         "short_label": words.qnum(q["number"]),
@@ -487,7 +496,7 @@ def _differ(item: dict[str, Any]) -> bool:
     return bool(item.get("docsAnswer")) and item.get("docsAnswer") != item.get("answer")
 
 
-def _review_item(code: str, q: dict[str, Any]) -> dict[str, Any]:
+def _review_item(code: str, q: dict[str, Any], rev: str) -> dict[str, Any]:
     inter = q["enrichment"]["interactive"]
     picked = review_web.item_choices(q)
     e = q.get("enrichment") or {}
@@ -497,7 +506,7 @@ def _review_item(code: str, q: dict[str, Any]) -> dict[str, Any]:
         "number": q["number"],
         "short_label": words.qnum(q["number"]),
         "kind": q["kind"],
-        "seen": store.transcription_rev(inter),
+        "seen": rev,
         "instruction": words.REVIEW_HOW,
         "stem_html": sanitize(q["stemHtml"], code),
         "suggested_image_url": f"/img/{code}/{image}" if image else None,

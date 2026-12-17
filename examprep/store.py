@@ -9,11 +9,17 @@ reads and writes in one transaction and never from a second connection.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import sqlite3
 from datetime import datetime
 from typing import Any, Protocol
+from urllib.parse import quote
+
+from examprep import rules
+from fieldkit.db import (  # type: ignore[import-untyped,import-not-found]
+    fingerprint,
+    matches_fingerprint,
+)
 
 IN_EXAM = "question_id IN (SELECT id FROM questions WHERE exam = ?)"
 
@@ -168,9 +174,10 @@ def state(db: Reader, user_id: int, exam: str) -> dict[str, Any]:
         else None
     )
     results = [
-        dict(r)
+        {key: r[key] for key in r.keys() if key != "pass_mark" or r[key] is not None}
         for r in db.all(
-            "SELECT id, exam, at, total, correct, seconds FROM results"
+            "SELECT id, exam, at, total, correct, seconds, kv.value AS pass_mark FROM results"
+            " LEFT JOIN kv ON kv.key = 'pass:' || user_id || ':' || id"
             " WHERE user_id = ? AND exam = ? ORDER BY at",
             user_id,
             exam,
@@ -269,7 +276,14 @@ def put_override(
     c: sqlite3.Connection, user_id: int, qid: str, answer: str | None, at: str
 ) -> None:
     """Set (or clear, with ``None``) the person's own answer."""
-    _last_write_wins(c, "overrides", user_id, qid, {"answer": answer, "at": at})
+    # The editor checked the prior value in this transaction. Two ordered writes
+    # can share a millisecond, including a save immediately followed by a clear.
+    c.execute(
+        "INSERT INTO overrides (user_id, question_id, answer, at) VALUES (?, ?, ?, ?)"
+        " ON CONFLICT (user_id, question_id) DO UPDATE SET answer = excluded.answer,"
+        " at = excluded.at WHERE excluded.at >= overrides.at",
+        (user_id, qid, answer, at),
+    )
 
 
 def put_note(c: sqlite3.Connection, user_id: int, qid: str, text: str, at: str) -> None:
@@ -309,14 +323,15 @@ def put_result(c: sqlite3.Connection, user_id: int, r: dict[str, Any]) -> None:
 
 def put_review(c: sqlite3.Connection, user_id: int, row: dict[str, Any]) -> None:
     """Record a transcription review (``db.sync``'s ``put.review``): a row is replaced only by one
-    with a later ``at``. ``row`` has ``questionId``, ``status``, ``at`` and ``items``, the
-    corrected answers or ``None`` when none were changed."""
+    with a later timestamp or confirming an import at the same instant. The items are
+    corrected answers or None when none were changed."""
     items = row["items"]
     c.execute(
         "INSERT INTO reviews (question_id, user_id, status, items, at) VALUES (?, ?, ?, ?, ?)"
         " ON CONFLICT (question_id) DO UPDATE SET user_id = excluded.user_id,"
         " status = excluded.status, items = excluded.items, at = excluded.at"
-        " WHERE excluded.at > reviews.at",
+        " WHERE excluded.at > reviews.at OR "
+        "(excluded.at = reviews.at AND reviews.status = 'unreviewed')",
         (
             row["questionId"],
             user_id,
@@ -327,11 +342,40 @@ def put_review(c: sqlite3.Connection, user_id: int, row: dict[str, Any]) -> None
     )
 
 
-def transcription_rev(interactive: dict[str, Any] | None) -> str:
-    """A fingerprint of a transcription, so a review is tied to the version it was made on. Not
-    ``rev.ts``'s value: it is never stored, only rendered into a form and compared on its post.
-    """
-    return hashlib.sha256(dumps(interactive).encode()).hexdigest()[:16]
+def _changed(db: Reader, qid: str) -> bool:
+    return db.one("SELECT 1 FROM kv WHERE key = ?", f"changed:{qid}") is not None
+
+
+def transcription_rev(db: Reader, q: rules.Q) -> str:
+    """Keep prior marks valid until an import changes the question or its transcription."""
+    if _changed(db, q["id"]):
+        return question_rev(q)
+    return fingerprint(dumps(q["enrichment"]["interactive"]), short=True)
+
+
+def question_rev(q: rules.Q) -> str:
+    """The question and ordered choices shown to the override editor."""
+    return fingerprint(dumps(q), short=True)
+
+
+def current_question(c: sqlite3.Connection, q: rules.Q, seen: str | None) -> bool:
+    """Legacy clients can edit only until this question is first changed by an import."""
+    if seen is not None:
+        return matches_fingerprint(c, seen, question_rev(q))
+    return not _changed(Conn(c), q["id"])
+
+
+def archived_override(db: Reader, user_id: int, code: str, qid: str) -> rules.Q | None:
+    """A person's own correction can be inspected and cleared after archival."""
+    row = db.one(
+        "SELECT q.data FROM questions q JOIN overrides o ON o.question_id = q.id"
+        " WHERE q.id = ? AND q.exam = ? AND q.archived = 1"
+        " AND o.user_id = ? AND o.answer IS NOT NULL",
+        qid,
+        code,
+        user_id,
+    )
+    return json.loads(row["data"]) if row else None
 
 
 def progress_mark(st: dict[str, Any]) -> str:
@@ -345,7 +389,10 @@ def progress_mark(st: dict[str, Any]) -> str:
         [r["id"] for r in st["results"]],
         (st["session"] or {}).get("at"),
     ]
-    return hashlib.sha256(dumps(seen).encode()).hexdigest()[:16]
+    session = (st["session"] or {}).get("data")
+    if isinstance(session, dict) and session.get("bankRevision"):
+        seen.append(session["bankRevision"])
+    return fingerprint(dumps(seen), short=True)
 
 
 def reset_progress(c: sqlite3.Connection, user_id: int, exam: str, at: str) -> int:
@@ -356,6 +403,11 @@ def reset_progress(c: sqlite3.Connection, user_id: int, exam: str, at: str) -> i
         "INSERT INTO resets (user_id, exam, at) VALUES (?, ?, ?)"
         " ON CONFLICT (user_id, exam) DO UPDATE SET at = excluded.at",
         (user_id, exam, at),
+    )
+    c.execute(
+        "DELETE FROM kv WHERE key IN (SELECT 'pass:' || user_id || ':' || id FROM results"
+        " WHERE user_id = ? AND exam = ?)",
+        (user_id, exam),
     )
     n = 0
     for sql in (
@@ -381,12 +433,123 @@ def put_image(
     )
 
 
+class ConflictingQuestion(ValueError):
+    """An upload repeats a question id or tries to change another exam's question."""
+
+
+class OverrideConflict(ValueError):
+    """An import would silently attach a personal correction to another answer."""
+
+
+def results_to_check(c: sqlite3.Connection, code: str) -> list[int]:
+    """Existing scores and timed exams may need preserving before this bank changes."""
+    return [
+        r[0]
+        for r in c.execute(
+            "SELECT user_id FROM sessions WHERE exam = ? AND json_valid(data)"
+            " AND json_extract(data, '$.recordedResults') IS NULL"
+            " AND (json_extract(data, '$.mode') = 'exam' OR json_extract(data, '$.finished'))",
+            (code,),
+        )
+    ]
+
+
+def _move_overrides(
+    c: sqlite3.Connection, code: str, old: rules.Q, new: rules.Q
+) -> None:
+    """Move an explicit correction only if every chosen answer is still identifiable."""
+    if rules.same_prompt(old, new) and old.get("choices") == new.get("choices"):
+        return
+    rows = c.execute(
+        "SELECT user_id, answer FROM overrides WHERE question_id = ? AND answer IS NOT NULL",
+        (new["id"],),
+    ).fetchall()
+    for user, answer in rows:
+        moved = rules.remap_letters(old, new, answer)
+        if not rules.same_prompt(old, new) or len(moved) != len(answer):
+            raise OverrideConflict(
+                f"Review the answer override on question {old['number']} at "
+                f"/x/{code}/q/{quote(old['id'], safe='')} before importing."
+            )
+        if moved != answer:
+            c.execute(
+                "UPDATE overrides SET answer = ? WHERE user_id = ? AND question_id = ?",
+                (moved, user, new["id"]),
+            )
+
+
+def keep_reveal(s: rules.Q, old: rules.Q, st: rules.State) -> None:
+    """Keep the original question and key with an already graded study answer."""
+    qid = old["id"]
+    s.setdefault("reveals", {}).setdefault(
+        qid,
+        {
+            "question": old,
+            "overrides": [o for o in st["overrides"] if o["questionId"] == qid],
+            "reviews": [r for r in st["reviews"] if r["questionId"] == qid],
+            "ourVotes": {qid: st["ourVotes"].get(qid, {})},
+        },
+    )
+
+
+def _refresh_sessions(
+    c: sqlite3.Connection, exam: str, changed: dict[str, tuple[rules.Q, rules.Q]]
+) -> None:
+    """Invalidate old forms and phone moves when a question keeps its id but changes.
+    The revision lives in the saved session, so it advances even on same-clock imports.
+    """
+    if not changed:
+        return
+    rows = c.execute(
+        "SELECT user_id, data, at FROM sessions WHERE exam = ? AND json_valid(data)",
+        (exam,),
+    ).fetchall()
+    for user, raw, at in rows:
+        s = json.loads(raw)
+        if (
+            not isinstance(s, dict)
+            or s.get("finished")
+            or not isinstance(s.get("ids"), list)
+            or not isinstance(s.get("given"), dict)
+        ):
+            continue
+        affected = changed.keys() & s["ids"]
+        if not affected:
+            continue
+        s["bankRevision"] = s.get("bankRevision", 0) + 1
+        checked = {qid for qid in affected if s.get("checked", {}).get(qid)}
+        if checked:
+            st = state(Conn(c), user, exam)
+            for qid in checked:
+                keep_reveal(s, changed[qid][0], st)
+        for qid in affected - checked:
+            if s["given"].get(qid):
+                old, new = changed[qid]
+                moved = rules.reordered_pick(old, new, s["given"][qid])
+                if moved:
+                    s["given"][qid] = moved
+                else:
+                    del s["given"][qid]
+        put_session(c, user, exam, s, at)
+
+
 def import_bank(c: sqlite3.Connection, p: dict[str, Any], now: str) -> dict[str, int]:
     """Merge a bank by question id: new and changed questions are written, missing ones archived.
 
     A changed transcription writes a timestamped ``unreviewed`` row over the review made against
     the old one. The caller has checked the payload's shape."""
     code = p["exam"]["code"]
+    seen = {q["id"] for q in p["questions"]}
+    if len(seen) != len(p["questions"]):
+        raise ConflictingQuestion("Duplicate question id")
+    # A later cut score must not change a recorded pass into a failure in history.
+    c.execute(
+        "INSERT OR IGNORE INTO kv(key, value)"
+        " SELECT 'pass:' || r.user_id || ':' || r.id, json_extract(e.meta, '$.settings.passPct')"
+        " FROM results r JOIN exams e ON r.exam = e.code WHERE e.code = ?"
+        " AND json_extract(e.meta, '$.settings.passPct') != ?",
+        (code, (p["exam"].get("settings") or {}).get("passPct")),
+    )
     c.execute(
         "INSERT INTO exams (code, meta, imported_at) VALUES (?, ?, ?)"
         " ON CONFLICT (code) DO UPDATE SET meta = excluded.meta,"
@@ -396,14 +559,32 @@ def import_bank(c: sqlite3.Connection, p: dict[str, Any], now: str) -> dict[str,
     before = {
         r[0] for r in c.execute("SELECT id FROM questions WHERE exam = ?", (code,))
     }
+    changed = {}
     for q in p["questions"]:
         old = c.execute(
-            "SELECT data FROM questions WHERE id = ?", (q["id"],)
+            "SELECT data, exam FROM questions WHERE id = ?", (q["id"],)
         ).fetchone()
         if old is not None:
-            was = ((json.loads(old[0]).get("enrichment")) or {}).get("interactive")
-            now_it = (q.get("enrichment") or {}).get("interactive")
-            if dumps(was) != dumps(now_it):
+            if old[1] != code:
+                raise ConflictingQuestion("Question belongs to another exam")
+            previous = json.loads(old[0])
+            if previous != q and (
+                rules.answer_layout(previous) != rules.answer_layout(q)
+                or rules.review_changed(previous, q)
+                or previous.get("resolved") != q.get("resolved")
+                or previous.get("number") != q.get("number")
+            ):
+                changed[q["id"]] = (previous, q)
+    _refresh_sessions(c, code, changed)
+    for q in p["questions"]:
+        if q["id"] in changed:
+            previous = changed[q["id"]][0]
+            c.execute(
+                "INSERT OR IGNORE INTO kv(key,value) VALUES (?, '1')",
+                (f"changed:{q['id']}",),
+            )
+            _move_overrides(c, code, previous, q)
+            if rules.review_changed(previous, q):
                 c.execute(
                     "INSERT INTO reviews (question_id, user_id, status, items, at)"
                     " VALUES (?, 1, 'unreviewed', NULL, ?)"
@@ -417,7 +598,6 @@ def import_bank(c: sqlite3.Connection, p: dict[str, Any], now: str) -> dict[str,
             " archived = 0",
             (q["id"], code, q["number"], dumps(q)),
         )
-    seen = {q["id"] for q in p["questions"]}
     gone = before - seen
     for qid in gone:
         c.execute("UPDATE questions SET archived = 1 WHERE id = ?", (qid,))

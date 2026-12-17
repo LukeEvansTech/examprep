@@ -189,6 +189,111 @@ def topic_stats(qs: list[Q], s: State) -> list[dict[str, Any]]:
     return locale_sorted(list(by.values()), lambda t: t["topic"])
 
 
+def _positions(before: list[str], after: list[str]) -> dict[int, int]:
+    """Map a choice or item to its new position only when its identity is clear."""
+    return {
+        i: after.index(value)
+        for i, value in enumerate(before)
+        if before.count(value) == after.count(value) == 1
+    }
+
+
+def same_prompt(old: Q, new: Q) -> bool:
+    """A reused id alone does not identify the task the person answered."""
+    if any(old.get(k) != new.get(k) for k in ("stemHtml", "images", "kind", "pick")):
+        return False
+    if is_interactive(old) != is_interactive(new):
+        return False
+    if not is_interactive(old):
+        return True
+    return old["enrichment"]["interactive"].get("context") == new["enrichment"][
+        "interactive"
+    ].get("context")
+
+
+def answer_layout(q: Q) -> tuple[Any, ...]:
+    """Question identity and ordered answers, excluding votes and commentary."""
+    inter = (q.get("enrichment") or {}).get("interactive")
+    choices = [(c.get("letter"), c.get("html")) for c in q.get("choices") or []]
+    items = (
+        None
+        if inter is None
+        else [
+            (item.get("label"), item.get("options"))
+            for item in inter.get("items") or []
+        ]
+    )
+    return (
+        q.get("stemHtml"),
+        q.get("images"),
+        q.get("kind"),
+        q.get("pick"),
+        choices,
+        (inter or {}).get("context"),
+        items,
+    )
+
+
+def review_changed(old: Q, new: Q) -> bool:
+    """A local transcription approval belongs to the prompt, items and answer key."""
+    was = (old.get("enrichment") or {}).get("interactive")
+    now = (new.get("enrichment") or {}).get("interactive")
+    return was != now or (
+        now is not None
+        and (
+            not same_prompt(old, new)
+            or old.get("suggestedImage") != new.get("suggestedImage")
+            or (old.get("resolved") or {}).get("items")
+            != (new.get("resolved") or {}).get("items")
+        )
+    )
+
+
+def remap_letters(old: Q, new: Q, given: str) -> str:
+    """Follow the selected text when a new bank assigns it a different letter."""
+    before, after = old.get("choices") or [], new.get("choices") or []
+    positions = _positions(
+        [c.get("html") for c in before], [c.get("html") for c in after]
+    )
+    return "".join(
+        sort_chars(
+            after[j]["letter"]
+            for i, j in positions.items()
+            if before[i].get("html")
+            and before[i].get("letter")
+            and before[i]["letter"] in given
+            and after[j].get("letter")
+        )
+    )
+
+
+def reordered_pick(old: Q, new: Q, given: str) -> str:
+    """Carry only choices still offered in the live session. Graded rows are immutable."""
+    if answer_layout(old) == answer_layout(new):
+        return given
+    if not same_prompt(old, new):
+        return ""
+    if not is_interactive(old):
+        letters = remap_letters(old, new, given)
+        return letters if len(letters) <= new.get("pick", 1) else ""
+
+    before = old["enrichment"]["interactive"].get("items") or []
+    after = new["enrichment"]["interactive"].get("items") or []
+    positions = _positions(
+        [i.get("label") for i in before], [i.get("label") for i in after]
+    )
+    values = given.split(SEP)
+    picks = [""] * len(after)
+    for i, j in positions.items():
+        if (
+            before[i].get("label")
+            and i < len(values)
+            and values[i] in (after[j].get("options") or [])
+        ):
+            picks[j] = values[i]
+    return SEP.join(picks) if any(picks) else ""
+
+
 def reconcile(s: dict[str, Any], bank: dict[str, Any]) -> dict[str, Any]:
     """Drop archived questions from a saved session, keeping the position on the same question."""
     have = {q["id"] for q in bank["questions"]}

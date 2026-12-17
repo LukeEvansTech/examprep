@@ -11,7 +11,6 @@ Every function writes through ``Ctx.c``, the one open write transaction of the r
 
 from __future__ import annotations
 
-import hashlib
 import math
 import random
 import re
@@ -22,6 +21,7 @@ from typing import Any
 
 from examprep import rules, srs, store
 from examprep.jsx import js_round, parse_date_ms
+from fieldkit.db import fingerprint  # type: ignore[import-untyped,import-not-found]
 
 Session = dict[str, Any]
 SEP = rules.SEP
@@ -84,8 +84,16 @@ def saved(ctx: Ctx) -> Session | None:
     data = (ctx.state["session"] or {}).get("data")
     if data is None or not is_session(data):
         return None
+    if data.get("finished") and data.get("recordedResults"):
+        return data
+    # A replacement awaiting review cannot erase the question already graded.
+    reveals = data.get("reveals", {})
     ok = {
-        "questions": [q for q in ctx.bank["questions"] if rules.playable(q, ctx.state)]
+        "questions": [
+            q
+            for q in questions(ctx, data)
+            if q["id"] in reveals or rules.playable(q, ctx.state)
+        ]
     }
     return rules.reconcile(data, ok)
 
@@ -93,12 +101,17 @@ def saved(ctx: Ctx) -> Session | None:
 def version(s: Session) -> str:
     """A fingerprint of the session as stored, rendered into every player form and sent to the
     phone as ``seen``: a move made on an older copy is refused instead of applied."""
-    return hashlib.sha256(store.dumps(s).encode()).hexdigest()[:16]
+    return fingerprint(store.dumps(s), short=True)
 
 
 def questions(ctx: Ctx, s: Session) -> list[dict[str, Any]]:
     """The session's questions in order."""
-    return [ctx.by_id[i] for i in s["ids"] if i in ctx.by_id]
+    reveals = s.get("reveals", {})
+    return [
+        reveals[i]["question"] if i in reveals else ctx.by_id[i]
+        for i in s["ids"]
+        if i in reveals or i in ctx.by_id
+    ]
 
 
 def save(ctx: Ctx, s: Session) -> Session:
@@ -320,6 +333,40 @@ def expire(ctx: Ctx, s: Session) -> Session | None:
     return None if done is None else save(then, done)
 
 
+def preserve_results(
+    c: sqlite3.Connection, payload: dict[str, Any], now: datetime
+) -> None:
+    """Grade expired exams on the old bank and retain the original results on re-import."""
+    code = payload["exam"]["code"]
+    users = store.results_to_check(c, code)
+    if not users:
+        return
+    rd = store.Conn(c)
+    bank = store.bank(rd, code)
+    if bank is None:
+        return
+    changed = (
+        bank["questions"] != payload["questions"] or bank["exam"] != payload["exam"]
+    )
+    for user in users:
+        ctx = Ctx(c, user, code, bank, store.state(rd, user, code), now)
+        session = ctx.state["session"]
+        s = session["data"]
+        if not is_session(s):
+            continue
+        if not s.get("finished"):
+            if remaining_ms(s, now) != 0:
+                continue
+            active = saved(ctx)
+            if active is None or not (s := expire(ctx, active)):
+                continue
+            ctx.reload()
+        if changed:
+            s["recordedResults"] = results(ctx, s)
+            s["bankRevision"] = s.get("bankRevision", 0) + 1
+            store.put_session(c, user, code, s, ctx.state["session"]["at"])
+
+
 def remaining_ms(s: Session, now: datetime) -> int | None:
     """Milliseconds left in an exam by the server's clock, or ``None`` with no deadline."""
     deadline = parse_date_ms(s.get("deadline") or "")
@@ -360,24 +407,71 @@ def letters(text: str) -> str | None:
 
 def save_override(ctx: Ctx, qid: str, text: str) -> None:
     """Set the person's own answer, or clear it with an empty one."""
-    store.put_override(ctx.c, ctx.user_id, qid, letters(text), ctx.at())
+    answer = letters(text)
+    prior = next(
+        (o["answer"] for o in ctx.state["overrides"] if o["questionId"] == qid), None
+    )
+    if prior == answer:
+        return
+    s = (ctx.state["session"] or {}).get("data")
+    if (
+        s is not None
+        and is_session(s)
+        and not s.get("finished")
+        and s["checked"].get(qid)
+    ):
+        old = ctx.by_id.get(qid) or store.archived_override(
+            store.Conn(ctx.c), ctx.user_id, ctx.code, qid
+        )
+        if old:
+            store.keep_reveal(s, old, ctx.state)
+            save(ctx, s)
+    store.put_override(ctx.c, ctx.user_id, qid, answer, ctx.at())
 
 
 # --- the results page ---
 
 
+def grades(ctx: Ctx, s: Session) -> dict[str, dict[str, Any]]:
+    """The original grades, independent of later imports or answer corrections."""
+    return {
+        a["questionId"]: a
+        for a in ctx.state["answers"]
+        if a["id"] == f"{s['id']}:{a['questionId']}"
+    }
+
+
+def _result_revision(q: rules.Q) -> str:
+    return fingerprint(store.dumps(rules.answer_layout(q)), short=True)
+
+
+def can_open(ctx: Ctx, row: dict[str, Any]) -> bool:
+    """Only link to an answer layout that still matches the graded row."""
+    current = ctx.by_id.get(row["id"])
+    return current is not None and row["revision"] == _result_revision(current)
+
+
 def results(ctx: Ctx, s: Session) -> dict[str, Any]:
     """The score of a finished session, as ``Results`` in ``Player.tsx`` works it out. The pass
     test uses the exact percentage; the rounded one is only shown."""
+    if s.get("recordedResults"):
+        return s["recordedResults"]
     qs = questions(ctx, s)
     rows = []
+    recorded = grades(ctx, s)
     for q in qs:
-        g = s["given"].get(q["id"], "")
+        grade_row = recorded.get(q["id"])
+        g = grade_row["given"] if grade_row else s["given"].get(q["id"], "")
         rows.append(
             {
                 "id": q["id"],
                 "number": q["number"],
-                "ok": bool(g) and rules.is_correct(q, ctx.state, g),
+                "revision": _result_revision(q),
+                "ok": (
+                    grade_row["correct"]
+                    if grade_row
+                    else bool(g) and rules.is_correct(q, ctx.state, g)
+                ),
                 "given": g.replace(SEP, " / "),
                 "disputed": q["resolved"]["disputed"],
             }

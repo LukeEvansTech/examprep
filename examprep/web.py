@@ -166,6 +166,11 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
         b, st = load(code)
         qs = b["questions"]
         at = next((i for i, x in enumerate(qs) if x["id"] == qid), None)
+        archived = at is None
+        if at is None:
+            old = store.archived_override(db, USER_ID, code, qid)
+            if old is not None:
+                qs, at = [old], 0
         if at is None:
             raise pages.not_found(
                 "No question has that id in this exam.",
@@ -188,7 +193,9 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
             ),
             explanation=(q.get("enrichment") or {}).get("explanation"),
             review=(q.get("enrichment") or {}).get("review"),
-            back=f"/x/{code}/q/{qid}",
+            archived=archived,
+            question_revision=store.question_rev(q),
+            back=f"/x/{code}/browse" if archived else f"/x/{code}/q/{qid}",
             before=qs[at - 1] if at else None,
             after=qs[at + 1] if at + 1 < len(qs) else None,
         )

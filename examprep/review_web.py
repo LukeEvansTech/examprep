@@ -19,6 +19,7 @@ from __future__ import annotations
 
 from typing import Any
 
+import fieldkit.db as fkdb  # type: ignore[import-untyped,import-not-found]
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fieldkit import guard, pages  # type: ignore[import-untyped,import-not-found]
@@ -79,7 +80,7 @@ def reset_count(st: dict[str, Any]) -> int:
 
 def reset_if(ctx: Any, mark: str) -> bool:
     """Reset the exam's progress if it is still what ``mark`` was taken of; True when done."""
-    if mark != store.progress_mark(ctx.state):
+    if not fkdb.matches_fingerprint(ctx.c, mark, store.progress_mark(ctx.state)):
         return False
     store.reset_progress(ctx.c, USER_ID, ctx.code, ctx.at())
     return True
@@ -114,7 +115,7 @@ def mount(app: FastAPI, env: play_web.Env) -> None:
             )
         if not rules.needs_review(q, st):
             return RedirectResponse(f"/x/{code}/review", status_code=303)
-        rev = store.transcription_rev(q["enrichment"]["interactive"])
+        rev = store.transcription_rev(db, q)
         return env.page(
             request,
             "review_item.html",
@@ -140,9 +141,9 @@ def mount(app: FastAPI, env: play_web.Env) -> None:
             ):  # reviewed meanwhile, in another tab
                 return f"/x/{code}/review"
             inter = q["enrichment"]["interactive"]
-            rev = store.transcription_rev(inter)
+            rev = store.transcription_rev(store.Conn(ctx.c), q)
             # an answer, not a raise: the page shows what is current now
-            if f.get("rev") != rev:
+            if not fkdb.matches_fingerprint(ctx.c, f.get("rev"), rev):
                 return "review_item.html", {
                     **_view(q, rev, item_choices(q)),
                     "status": 409,

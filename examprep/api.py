@@ -53,6 +53,22 @@ def _error(status: int, message: str) -> JSONResponse:
     return JSONResponse({"error": message}, status_code=status)
 
 
+def _question_ok(q: Any) -> bool:
+    """A live exam must still be gradable before the next upload can replace it."""
+    if not isinstance(q, dict) or not isinstance(q.get("choices"), list):
+        return False
+    letters = [c.get("letter") for c in q["choices"] if isinstance(c, dict)]
+    return (
+        isinstance(q.get("id"), str)
+        and isinstance(q.get("number"), int)
+        and isinstance(q.get("kind"), str)
+        and isinstance(q.get("resolved"), dict)
+        and {"answer", "items", "disputed"} <= q["resolved"].keys()
+        and all(isinstance(letter, str) and len(letter) == 1 for letter in letters)
+        and len(set(letters)) == len(q["choices"])
+    )
+
+
 def _payload_ok(code: str, p: Any) -> bool:
     exam = p.get("exam") if isinstance(p, dict) else None
     return (
@@ -61,12 +77,7 @@ def _payload_ok(code: str, p: Any) -> bool:
         and exam.get("code") == code
         and isinstance(p.get("questions"), list)
         and isinstance(p.get("importedAt"), str)
-        and all(
-            isinstance(q, dict)
-            and isinstance(q.get("id"), str)
-            and isinstance(q.get("number"), int)
-            for q in p["questions"]
-        )
+        and all(_question_ok(q) for q in p["questions"])
     )
 
 
@@ -86,10 +97,17 @@ def mount(app: FastAPI, db: DB, key: str, clock: Callable[[], datetime]) -> None
 
         def run() -> dict[str, int]:
             with db.tx() as c:
-                return store.import_bank(c, p, play.stamp(clock()))
+                c.execute("BEGIN IMMEDIATE")
+                now = clock()
+                play.preserve_results(c, p, now)
+                return store.import_bank(c, p, play.stamp(now))
 
         try:
             return await asyncio.to_thread(run)
+        except store.OverrideConflict as exc:
+            return _error(409, str(exc))
+        except store.ConflictingQuestion:
+            return _error(400, "bad payload")
         except Exception:  # pylint: disable=broad-exception-caught
             log.exception("bank import failed and was rolled back")
             return _error(500, "import failed")

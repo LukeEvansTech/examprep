@@ -21,7 +21,10 @@ from urllib.parse import parse_qs
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import RedirectResponse, Response
 from fieldkit import guard, pages  # type: ignore[import-untyped,import-not-found]
-from fieldkit.db import DB  # type: ignore[import-untyped,import-not-found]
+from fieldkit.db import (  # type: ignore[import-untyped,import-not-found]
+    DB,
+    matches_fingerprint,
+)
 from starlette.concurrency import run_in_threadpool
 
 from . import play, rules, store, views, words
@@ -119,8 +122,8 @@ def move(
     step: Callable[[play.Ctx, play.Session], play.Session | None],
 ) -> str:
     """One move in the open session, checked and saved in the caller's transaction. ``seen`` is
-    the ``play.version`` the move was made on (``None``: not checked, as a form drawn before it
-    existed). Returns what happened: ``none`` (no session), ``other`` (another session is
+    the ``play.version`` the move was made on. Legacy forms may omit it until a bank import
+    changes a question in this session. Returns ``none`` (no session), ``other`` (another session
     open), ``over`` (finished, or past its deadline and finished now), ``stale``, ``refused``
     (the step changes nothing) or ``done``."""
     s = play.saved(ctx)
@@ -130,7 +133,9 @@ def move(
         return "other"
     if play.expire(ctx, s) is not None or s.get("finished"):
         return "over"
-    if seen is not None and seen != play.version(s):
+    if (seen is not None or s.get("bankRevision")) and not matches_fingerprint(
+        ctx.c, seen, play.version(s)
+    ):
         return "stale"
     new = step(ctx, s)
     if new is None:
@@ -262,7 +267,9 @@ def mount(  # pylint: disable=too-many-locals,too-many-statements
                 return f"/x/{code}"
             s = play.expire(ctx, s) or s
             if s.get("finished"):
-                return "results.html", {"r": play.results(ctx, s)}
+                result = play.results(ctx, s)
+                live = {r["id"] for r in result["rows"] if play.can_open(ctx, r)}
+                return "results.html", {"r": result, "live": live}
             return "play.html", player_view(ctx, s)
 
         return await transact(request, code, work)
@@ -409,8 +416,34 @@ def mount(  # pylint: disable=too-many-locals,too-many-statements
                 raise HTTPException(
                     400, "A hotspot or drag-drop answer has no override."
                 )
+            if not store.current_question(ctx.c, q, f.get("question_revision")):
+                raise HTTPException(409, words.QUESTION_CHANGED)
+            if "override_seen" in f:
+                current = views.question(q, ctx.state)["override"] or ""
+                if current != f["override_seen"]:
+                    raise HTTPException(409, words.QUESTION_CHANGED)
+            if f.get("back") == f"/x/{code}/play":
+                s = play.saved(ctx)
+                if (
+                    s is None
+                    or qid in s.get("reveals", {})
+                    or not matches_fingerprint(ctx.c, f.get("seen"), play.version(s))
+                ):
+                    raise HTTPException(
+                        409, "The question changed. Reload it before editing."
+                    )
             play.save_override(ctx, qid, f.get("answer", ""))
 
+        if f.get("archived") == "1":
+
+            def clear(ctx: play.Ctx) -> str:
+                q = store.archived_override(store.Conn(ctx.c), ctx.user_id, code, qid)
+                if q is None or f.get("answer") or not f.get("question_revision"):
+                    raise HTTPException(409, words.QUESTION_CHANGED)
+                change(ctx, q)
+                return f"/x/{code}/browse"
+
+            return await transact(request, code, clear)
         return await question_action(code, qid, f, request, change)
 
 
@@ -449,7 +482,12 @@ def player_view(  # pylint: disable=too-many-locals
     given = s["given"].get(q["id"], "")
     checked = bool(s["checked"].get(q["id"]))
     revealed = not exam and checked
-    v = views.question(q, ctx.state)
+    original = s.get("reveals", {}).get(q["id"]) if revealed else None
+    if original:
+        q = view["q"] = original["question"]
+    state = ctx.state | original if original else ctx.state
+    v = views.question(q, state)
+    recorded = play.grades(ctx, s).get(q["id"]) if revealed else None
     inter = q["enrichment"]["interactive"] if rules.is_interactive(q) else None
     want = (v["want"] or "").split(rules.SEP) if inter else (v["want"] or "")
     parts = (given.split(rules.SEP) if given else []) if inter else []
@@ -461,8 +499,13 @@ def player_view(  # pylint: disable=too-many-locals
         "parts": parts,
         "checked": checked,
         "revealed": revealed,
+        "historical": bool(original),
         "marked_here": q["id"] in s["marked"],
-        "ok": rules.is_correct(q, ctx.state, given) if revealed and given else None,
+        "ok": (
+            (recorded["correct"] if recorded else rules.is_correct(q, state, given))
+            if revealed and given
+            else None
+        ),
         "want": want,
         "interactive": inter,
         "multi": q["pick"] > 1,
@@ -477,6 +520,7 @@ def player_view(  # pylint: disable=too-many-locals
         "explanation": enrichment.get("explanation"),
         "review": enrichment.get("review"),
         "back": f"/x/{ctx.code}/play",
+        "question_revision": store.question_rev(q),
         "interactive": inter,
     }
 

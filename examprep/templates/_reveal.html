@@ -20,6 +20,10 @@
 </div></div>
 {% endif %}
 
+{% if p is not defined or not p.historical %}
+{% if archived|default(false) %}
+<p>This question is archived. Clear the override to allow a replacement question to be imported.</p>
+{% else %}
 {{ fkp.page_head(w.REVEAL.notes) }}
 <div class="panel"><form class="pad" method="post" action="/x/{{ exam }}/q/{{ q.id | urlencode }}/note">
   <input type="hidden" name="back" value="{{ back }}">
@@ -27,18 +31,27 @@
   {{ fkp.button(w.SAVE_NOTE) }}
 </form></div>
 
+{% endif %}
 {% if not interactive %}
 {{ fkp.page_head(w.REVEAL.answer) }}
 <div class="panel"><form class="pad" method="post" action="/x/{{ exam }}/q/{{ q.id | urlencode }}/override">
   <input type="hidden" name="back" value="{{ back }}">
+  <input type="hidden" name="question_revision" value="{{ question_revision }}">
+  <input type="hidden" name="override_seen" value="{{ v.override or '' }}">
+  {% if p is defined %}<input type="hidden" name="seen" value="{{ p.seen }}">{% endif %}
+  {% if archived|default(false) %}<input type="hidden" name="archived" value="1">{% else %}
   {{ fkp.text("answer", w.REVEAL.answer_field, v.override, maxlength=6, placeholder=v.want, autocomplete="off") }}
   {{ fkp.button(w.SAVE_ANSWER) }}
+  {% endif %}
   {% if v.override %}{{ fkp.button(w.CLEAR_ANSWER, name="answer", value="") }}{% endif %}
 </form></div>
 {% endif %}
 
+{% if not archived|default(false) %}
 <form class="flag" method="post" action="/x/{{ exam }}/q/{{ q.id | urlencode }}/flag">
   <input type="hidden" name="back" value="{{ back }}">
   <input type="hidden" name="to" value="{{ 'off' if v.flagged else 'on' }}">
   {{ fkp.button(w.flag_label(v.flagged), "warn", pressed=v.flagged) }}
 </form>
+{% endif %}
+{% endif %}

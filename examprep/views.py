@@ -98,7 +98,11 @@ def exam_page(
                 "total": r["total"],
                 "mins": r["seconds"] // 60,
                 "seconds": r["seconds"],
-                "cls": "bad" if exact is None or exact < pass_pct else "ok",
+                "cls": (
+                    "bad"
+                    if exact is None or exact < float(r.get("pass_mark", pass_pct))
+                    else "ok"
+                ),
             }
         )
     return {

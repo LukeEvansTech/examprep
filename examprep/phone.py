@@ -10,12 +10,14 @@ What a write carries as ``seen``:
 - a move in the open session (pick, show, mark, go, finish, done): the session's
   ``play.version``, which the player's forms carry too; the session's id is in the path;
 - a start: the id of the unfinished session the phone showed and agrees to abandon, or null;
-- a note: the note text shown; an override: the override shown (null for none);
+- a note: the note text shown; an override: the override shown (null for none), alongside
+  the question_revision to protect the choice letters;
 - a review: the transcription's fingerprint (``store.transcription_rev``), as its form;
 - a reset: the progress mark (``store.progress_mark``), as its confirmation.
 
 Each check runs inside the write's ``BEGIN IMMEDIATE`` transaction. Stale is 409 with
-``current``; a write the state does not allow is 422; an unknown exam, question or session
+``current`` except when a changed question requires reloading its full detail.
+A write the state does not allow is 422; an unknown exam, question or session
 is 404. An exam past its deadline is finished as of the deadline by whichever request comes
 first, as on the pages: a move after it answers 422 and the session reads as finished.
 """
@@ -25,6 +27,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
+import fieldkit.db as fkdb  # type: ignore[import-untyped,import-not-found]
 from fastapi import APIRouter, Depends, FastAPI, Request
 from fieldkit import api, guard  # type: ignore[import-untyped,import-not-found]
 from pydantic import BaseModel, ConfigDict, Field
@@ -90,6 +93,7 @@ class Note(_Body):
 class Override(_Body):
     seen: str | None
     answer: str
+    question_revision: str | None = None
 
 
 class Review(_Body):
@@ -236,6 +240,10 @@ def install(  # pylint: disable=too-many-locals,too-many-statements
                 return api.Problem(
                     422, "A hotspot or drag-drop answer has no override."
                 )
+            if not store.current_question(
+                ctx.c, ctx.by_id[qid], body.question_revision
+            ):
+                return api.Problem(409, words.QUESTION_CHANGED)
             now = views.question(ctx.by_id[qid], ctx.state)["override"]
             if body.seen != now:
                 return api.Problem(
@@ -427,7 +435,9 @@ def install(  # pylint: disable=too-many-locals,too-many-statements
             s = play.saved(ctx)
             if s is None:
                 return api.Problem(404, words.NO_SESSION)
-            if s["id"] != sid or body.seen != play.version(s):
+            if s["id"] != sid or not fkdb.matches_fingerprint(
+                ctx.c, body.seen, play.version(s)
+            ):
                 return api.Problem(
                     409,
                     "This has changed since it was loaded. Reload it.",
@@ -479,7 +489,7 @@ def install(  # pylint: disable=too-many-locals,too-many-statements
         q = waiting(b, qid)
         if not rules.needs_review(q, st):
             raise api.Problem(422, "This question no longer waits for review.")
-        return _review_item(code, q)
+        return _review_item(code, q, store.transcription_rev(db, q))
 
     @router.post("/exams/{code}/review/{qid}")
     def review(request: Request, code: str, qid: str, body: Review) -> dict[str, Any]:
@@ -492,8 +502,8 @@ def install(  # pylint: disable=too-many-locals,too-many-statements
             if not rules.needs_review(q, ctx.state):
                 return api.Problem(422, "This question no longer waits for review.")
             inter = q["enrichment"]["interactive"]
-            rev = store.transcription_rev(inter)
-            if body.seen != rev:
+            rev = store.transcription_rev(store.Conn(ctx.c), q)
+            if not fkdb.matches_fingerprint(ctx.c, body.seen, rev):
                 return api.Problem(
                     409, "This has changed since it was loaded. Reload it.", current=rev
                 )

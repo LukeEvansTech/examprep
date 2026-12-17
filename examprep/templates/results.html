@@ -11,7 +11,7 @@
     <tbody>
     {% for x in r.rows %}
       <tr>
-        <td><a href="/x/{{ exam }}/q/{{ x.id | urlencode }}"><span class="num">{{ w.qnum(x.number) }}</span></a></td>
+        <td>{% if x.id in live %}<a href="/x/{{ exam }}/q/{{ x.id | urlencode }}">{% endif %}<span class="num">{{ w.qnum(x.number) }}</span>{% if x.id in live %}</a>{% endif %}</td>
         <td data-label="Result">{{ fkp.badge(w.right_word(x.ok), w.tone(x.ok)) }}</td>
         <td data-label="You chose">{% if x.given %}{{ x.given }}{% else %}<span class="muted">{{ w.UNANSWERED }}</span>{% endif %}</td>
         <td data-label="Notes">{% if x.disputed %}{{ fkp.badge(w.DISPUTED, "warn") }}{% endif %}</td>
