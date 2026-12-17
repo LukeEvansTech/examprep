@@ -315,8 +315,8 @@ def put_result(c: sqlite3.Connection, user_id: int, r: dict[str, Any]) -> None:
 
 def put_review(c: sqlite3.Connection, user_id: int, row: dict[str, Any]) -> None:
     """Record a transcription review (``db.sync``'s ``put.review``): a row is replaced only by one
-    with a later ``at`` or confirming an import at the same instant. ``row`` has ``questionId``, ``status``, ``at`` and ``items``, the
-    corrected answers or ``None`` when none were changed."""
+    with a later timestamp or confirming an import at the same instant. The items are
+    corrected answers or None when none were changed."""
     items = row["items"]
     c.execute(
         "INSERT INTO reviews (question_id, user_id, status, items, at) VALUES (?, ?, ?, ?, ?)"

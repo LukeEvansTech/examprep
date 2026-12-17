@@ -403,7 +403,8 @@ def save_override(ctx: Ctx, qid: str, text: str) -> None:
     """Set the person's own answer, or clear it with an empty one."""
     s = (ctx.state["session"] or {}).get("data")
     if (
-        is_session(s)
+        s is not None
+        and is_session(s)
         and not s.get("finished")
         and s["checked"].get(qid)
         and qid in ctx.by_id
