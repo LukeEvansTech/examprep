@@ -25,9 +25,9 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
+import fieldkit.db as fkdb  # type: ignore[import-untyped,import-not-found]
 from fastapi import APIRouter, Depends, FastAPI, Request
 from fieldkit import api, guard  # type: ignore[import-untyped,import-not-found]
-from fieldkit.db import matches_fingerprint  # type: ignore[import-untyped,import-not-found]
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import play, play_web, review_web, rules, store, views, words
@@ -428,7 +428,7 @@ def install(  # pylint: disable=too-many-locals,too-many-statements
             s = play.saved(ctx)
             if s is None:
                 return api.Problem(404, words.NO_SESSION)
-            if s["id"] != sid or not matches_fingerprint(
+            if s["id"] != sid or not fkdb.matches_fingerprint(
                 ctx.c, body.seen, play.version(s)
             ):
                 return api.Problem(
@@ -496,7 +496,7 @@ def install(  # pylint: disable=too-many-locals,too-many-statements
                 return api.Problem(422, "This question no longer waits for review.")
             inter = q["enrichment"]["interactive"]
             rev = store.transcription_rev(inter)
-            if not matches_fingerprint(ctx.c, body.seen, rev):
+            if not fkdb.matches_fingerprint(ctx.c, body.seen, rev):
                 return api.Problem(
                     409, "This has changed since it was loaded. Reload it.", current=rev
                 )

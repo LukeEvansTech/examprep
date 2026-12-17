@@ -21,7 +21,10 @@ from urllib.parse import parse_qs
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import RedirectResponse, Response
 from fieldkit import guard, pages  # type: ignore[import-untyped,import-not-found]
-from fieldkit.db import DB, matches_fingerprint  # type: ignore[import-untyped,import-not-found]
+from fieldkit.db import (  # type: ignore[import-untyped,import-not-found]
+    DB,
+    matches_fingerprint,
+)
 from starlette.concurrency import run_in_threadpool
 
 from . import play, rules, store, views, words
