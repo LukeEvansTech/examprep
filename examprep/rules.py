@@ -189,32 +189,47 @@ def topic_stats(qs: list[Q], s: State) -> list[dict[str, Any]]:
     return locale_sorted(list(by.values()), lambda t: t["topic"])
 
 
+def _positions(before: list[str], after: list[str]) -> dict[int, int]:
+    """Map a choice or item to its new position only when its identity is clear."""
+    if before == after:
+        return {i: i for i in range(len(before))}
+    return {
+        i: after.index(value)
+        for i, value in enumerate(before)
+        if before.count(value) == after.count(value) == 1
+    }
+
+
+def remap_letters(old: Q, new: Q, given: str) -> str:
+    """Follow the selected text when a new bank assigns it a different letter."""
+    before, after = old.get("choices") or [], new.get("choices") or []
+    positions = _positions([c["html"] for c in before], [c["html"] for c in after])
+    return "".join(
+        sort_chars(
+            after[j]["letter"]
+            for i, j in positions.items()
+            if before[i]["letter"] in given
+        )
+    )
+
+
 def reordered_pick(old: Q, new: Q, given: str) -> str:
-    """Keep a live session's picks attached to the same choices on a pure reorder.
-    Historical answers stay exactly as graded. Only map an unambiguous permutation.
-    """
-    if is_interactive(old) and is_interactive(new):
-        # Options are stored by their text already. The item order is positional.
-        before = [i.get("label") for i in old["enrichment"]["interactive"]["items"]]
-        after = [i.get("label") for i in new["enrichment"]["interactive"]["items"]]
-        values = given.split(SEP)
-        if len(before) == len(after) == len(values) == len(set(before)) and set(
-            before
-        ) == set(after):
-            picks = dict(zip(before, values))
-            return SEP.join(picks[label] for label in after)
-    elif not is_interactive(old) and not is_interactive(new):
-        before_text = {c["letter"]: c["html"] for c in old.get("choices") or []}
-        after_letter = {c["html"]: c["letter"] for c in new.get("choices") or []}
-        if (
-            len(before_text) == len(after_letter) == len(new.get("choices") or [])
-            and set(before_text.values()) == set(after_letter)
-            and all(letter in before_text for letter in given)
-        ):
-            return "".join(
-                sort_chars(after_letter[before_text[letter]] for letter in given)
-            )
-    return given
+    """Carry only choices still offered in the live session. Graded rows are immutable."""
+    if is_interactive(old) != is_interactive(new):
+        return ""
+    if not is_interactive(old):
+        letters = remap_letters(old, new, given)
+        return letters if len(letters) <= new.get("pick", 1) else ""
+
+    before = old["enrichment"]["interactive"]["items"]
+    after = new["enrichment"]["interactive"]["items"]
+    positions = _positions([i["label"] for i in before], [i["label"] for i in after])
+    values = given.split(SEP)
+    picks = [""] * len(after)
+    for i, j in positions.items():
+        if i < len(values) and values[i] in after[j]["options"]:
+            picks[j] = values[i]
+    return SEP.join(picks) if any(picks) else ""
 
 
 def reconcile(s: dict[str, Any], bank: dict[str, Any]) -> dict[str, Any]:

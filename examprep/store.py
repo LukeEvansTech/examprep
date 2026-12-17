@@ -383,6 +383,27 @@ def put_image(
     )
 
 
+class ConflictingQuestion(ValueError):
+    """An upload repeats a question id or tries to change another exam's question."""
+
+
+def _move_overrides(c: sqlite3.Connection, old: rules.Q, new: rules.Q) -> None:
+    """Move an explicit correction only if every chosen answer is still identifiable."""
+    if old.get("choices") == new.get("choices"):
+        return
+    rows = c.execute(
+        "SELECT user_id, answer FROM overrides WHERE question_id = ? AND answer IS NOT NULL",
+        (new["id"],),
+    ).fetchall()
+    for user, answer in rows:
+        moved = rules.remap_letters(old, new, answer)
+        if len(moved) == len(answer) and moved != answer:
+            c.execute(
+                "UPDATE overrides SET answer = ? WHERE user_id = ? AND question_id = ?",
+                (moved, user, new["id"]),
+            )
+
+
 def _refresh_sessions(
     c: sqlite3.Connection, exam: str, changed: dict[str, tuple[rules.Q, rules.Q]]
 ) -> None:
@@ -411,7 +432,11 @@ def _refresh_sessions(
         for qid in affected:
             if s["given"].get(qid):
                 old, new = changed[qid]
-                s["given"][qid] = rules.reordered_pick(old, new, s["given"][qid])
+                moved = rules.reordered_pick(old, new, s["given"][qid])
+                if moved:
+                    s["given"][qid] = moved
+                else:
+                    del s["given"][qid]
         put_session(c, user, exam, s, at)
 
 
@@ -421,6 +446,9 @@ def import_bank(c: sqlite3.Connection, p: dict[str, Any], now: str) -> dict[str,
     A changed transcription writes a timestamped ``unreviewed`` row over the review made against
     the old one. The caller has checked the payload's shape."""
     code = p["exam"]["code"]
+    seen = {q["id"] for q in p["questions"]}
+    if len(seen) != len(p["questions"]):
+        raise ConflictingQuestion("Duplicate question id")
     c.execute(
         "INSERT INTO exams (code, meta, imported_at) VALUES (?, ?, ?)"
         " ON CONFLICT (code) DO UPDATE SET meta = excluded.meta,"
@@ -433,12 +461,15 @@ def import_bank(c: sqlite3.Connection, p: dict[str, Any], now: str) -> dict[str,
     changed = {}
     for q in p["questions"]:
         old = c.execute(
-            "SELECT data FROM questions WHERE id = ?", (q["id"],)
+            "SELECT data, exam FROM questions WHERE id = ?", (q["id"],)
         ).fetchone()
         if old is not None:
+            if old[1] != code:
+                raise ConflictingQuestion("Question belongs to another exam")
             previous = json.loads(old[0])
             if previous != q:
                 changed[q["id"]] = (previous, q)
+                _move_overrides(c, previous, q)
             was = (previous.get("enrichment") or {}).get("interactive")
             now_it = (q.get("enrichment") or {}).get("interactive")
             if dumps(was) != dumps(now_it):
@@ -456,7 +487,6 @@ def import_bank(c: sqlite3.Connection, p: dict[str, Any], now: str) -> dict[str,
             (q["id"], code, q["number"], dumps(q)),
         )
     _refresh_sessions(c, code, changed)
-    seen = {q["id"] for q in p["questions"]}
     gone = before - seen
     for qid in gone:
         c.execute("UPDATE questions SET archived = 1 WHERE id = ?", (qid,))

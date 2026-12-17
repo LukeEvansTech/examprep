@@ -122,8 +122,8 @@ def move(
     step: Callable[[play.Ctx, play.Session], play.Session | None],
 ) -> str:
     """One move in the open session, checked and saved in the caller's transaction. ``seen`` is
-    the ``play.version`` the move was made on (``None``: not checked, as a form drawn before it
-    existed). Returns what happened: ``none`` (no session), ``other`` (another session is
+    the ``play.version`` the move was made on. Legacy forms may omit it until a bank import
+    changes a question in this session. Returns ``none`` (no session), ``other`` (another session
     open), ``over`` (finished, or past its deadline and finished now), ``stale``, ``refused``
     (the step changes nothing) or ``done``."""
     s = play.saved(ctx)

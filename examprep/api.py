@@ -90,6 +90,8 @@ def mount(app: FastAPI, db: DB, key: str, clock: Callable[[], datetime]) -> None
 
         try:
             return await asyncio.to_thread(run)
+        except store.ConflictingQuestion:
+            return _error(400, "bad payload")
         except Exception:  # pylint: disable=broad-exception-caught
             log.exception("bank import failed and was rolled back")
             return _error(500, "import failed")
