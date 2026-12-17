@@ -395,3 +395,24 @@ def test_an_unrelated_malformed_question_does_not_prevent_a_bank_repair(w, expir
         w.now += timedelta(hours=2)
     ok(upload(w, BANK))
     assert w.session()["state"] == ("finished" if expired else "playing")
+
+
+def test_a_review_cannot_approve_reused_items_under_a_different_prompt(w):
+    path = f"/exams/{CODE}/review/enb-5"
+    old = ok(w.get(path))["seen"]
+    answer = {"action": "accept", "items": [0]}
+    ok(w.post(path, {**answer, "seen": old}))
+    bank = deepcopy(BANK)
+    bank["questions"][4]["stemHtml"] = "Consider a different scenario"
+    ok(upload(w, bank))
+    current = ok(w.get(path))["seen"]
+    assert current != old
+    assert w.post(path, {**answer, "seen": old}).status_code == 409
+    stale = w.client.post(
+        f"/x/{CODE}/review/enb-5",
+        data={"action": "accept", "item-0": "0", "rev": old},
+        headers={"origin": HOME},
+    )
+    assert stale.status_code == 409
+    assert w.stored()["reviews"][0]["status"] == "unreviewed"
+    assert ok(w.post(path, {**answer, "seen": current}))["items"] == []

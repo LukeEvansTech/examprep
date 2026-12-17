@@ -115,7 +115,7 @@ def mount(app: FastAPI, env: play_web.Env) -> None:
             )
         if not rules.needs_review(q, st):
             return RedirectResponse(f"/x/{code}/review", status_code=303)
-        rev = store.transcription_rev(q["enrichment"]["interactive"])
+        rev = store.transcription_rev(db, q)
         return env.page(
             request,
             "review_item.html",
@@ -141,7 +141,7 @@ def mount(app: FastAPI, env: play_web.Env) -> None:
             ):  # reviewed meanwhile, in another tab
                 return f"/x/{code}/review"
             inter = q["enrichment"]["interactive"]
-            rev = store.transcription_rev(inter)
+            rev = store.transcription_rev(store.Conn(ctx.c), q)
             # an answer, not a raise: the page shows what is current now
             if not fkdb.matches_fingerprint(ctx.c, f.get("rev"), rev):
                 return "review_item.html", {

@@ -315,14 +315,15 @@ def put_result(c: sqlite3.Connection, user_id: int, r: dict[str, Any]) -> None:
 
 def put_review(c: sqlite3.Connection, user_id: int, row: dict[str, Any]) -> None:
     """Record a transcription review (``db.sync``'s ``put.review``): a row is replaced only by one
-    with a later ``at``. ``row`` has ``questionId``, ``status``, ``at`` and ``items``, the
+    with a later ``at`` or confirming an import at the same instant. ``row`` has ``questionId``, ``status``, ``at`` and ``items``, the
     corrected answers or ``None`` when none were changed."""
     items = row["items"]
     c.execute(
         "INSERT INTO reviews (question_id, user_id, status, items, at) VALUES (?, ?, ?, ?, ?)"
         " ON CONFLICT (question_id) DO UPDATE SET user_id = excluded.user_id,"
         " status = excluded.status, items = excluded.items, at = excluded.at"
-        " WHERE excluded.at > reviews.at",
+        " WHERE excluded.at > reviews.at OR "
+        "(excluded.at = reviews.at AND reviews.status = 'unreviewed')",
         (
             row["questionId"],
             user_id,
@@ -333,11 +334,15 @@ def put_review(c: sqlite3.Connection, user_id: int, row: dict[str, Any]) -> None
     )
 
 
-def transcription_rev(interactive: dict[str, Any] | None) -> str:
-    """A fingerprint of a transcription, so a review is tied to the version it was made on. Not
-    ``rev.ts``'s value: it is never stored, only rendered into a form and compared on its post.
-    """
-    return fingerprint(dumps(interactive), short=True)
+def _changed(db: Reader, qid: str) -> bool:
+    return db.one("SELECT 1 FROM kv WHERE key = ?", f"changed:{qid}") is not None
+
+
+def transcription_rev(db: Reader, q: rules.Q) -> str:
+    """Keep prior marks valid until an import changes the question or its transcription."""
+    if _changed(db, q["id"]):
+        return question_rev(q)
+    return fingerprint(dumps(q["enrichment"]["interactive"]), short=True)
 
 
 def question_rev(q: rules.Q) -> str:
@@ -349,10 +354,7 @@ def current_question(c: sqlite3.Connection, q: rules.Q, seen: str | None) -> boo
     """Legacy clients can edit only until this question is first changed by an import."""
     if seen is not None:
         return matches_fingerprint(c, seen, question_rev(q))
-    return (
-        c.execute("SELECT 1 FROM kv WHERE key = ?", (f"changed:{q['id']}",)).fetchone()
-        is None
-    )
+    return not _changed(Conn(c), q["id"])
 
 
 def archived_override(db: Reader, user_id: int, code: str, qid: str) -> rules.Q | None:
@@ -558,7 +560,13 @@ def import_bank(c: sqlite3.Connection, p: dict[str, Any], now: str) -> dict[str,
             _move_overrides(c, code, previous, q)
             was = (previous.get("enrichment") or {}).get("interactive")
             now_it = (q.get("enrichment") or {}).get("interactive")
-            if dumps(was) != dumps(now_it):
+            if dumps(was) != dumps(now_it) or (
+                now_it is not None
+                and (
+                    not rules.same_prompt(previous, q)
+                    or previous.get("suggestedImage") != q.get("suggestedImage")
+                )
+            ):
                 c.execute(
                     "INSERT INTO reviews (question_id, user_id, status, items, at)"
                     " VALUES (?, 1, 'unreviewed', NULL, ?)"

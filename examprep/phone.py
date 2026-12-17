@@ -488,7 +488,7 @@ def install(  # pylint: disable=too-many-locals,too-many-statements
         q = waiting(b, qid)
         if not rules.needs_review(q, st):
             raise api.Problem(422, "This question no longer waits for review.")
-        return _review_item(code, q)
+        return _review_item(code, q, store.transcription_rev(db, q))
 
     @router.post("/exams/{code}/review/{qid}")
     def review(request: Request, code: str, qid: str, body: Review) -> dict[str, Any]:
@@ -501,7 +501,7 @@ def install(  # pylint: disable=too-many-locals,too-many-statements
             if not rules.needs_review(q, ctx.state):
                 return api.Problem(422, "This question no longer waits for review.")
             inter = q["enrichment"]["interactive"]
-            rev = store.transcription_rev(inter)
+            rev = store.transcription_rev(store.Conn(ctx.c), q)
             if not fkdb.matches_fingerprint(ctx.c, body.seen, rev):
                 return api.Problem(
                     409, "This has changed since it was loaded. Reload it.", current=rev

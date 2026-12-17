@@ -493,7 +493,7 @@ def _differ(item: dict[str, Any]) -> bool:
     return bool(item.get("docsAnswer")) and item.get("docsAnswer") != item.get("answer")
 
 
-def _review_item(code: str, q: dict[str, Any]) -> dict[str, Any]:
+def _review_item(code: str, q: dict[str, Any], rev: str) -> dict[str, Any]:
     inter = q["enrichment"]["interactive"]
     picked = review_web.item_choices(q)
     e = q.get("enrichment") or {}
@@ -503,7 +503,7 @@ def _review_item(code: str, q: dict[str, Any]) -> dict[str, Any]:
         "number": q["number"],
         "short_label": words.qnum(q["number"]),
         "kind": q["kind"],
-        "seen": store.transcription_rev(inter),
+        "seen": rev,
         "instruction": words.REVIEW_HOW,
         "stem_html": sanitize(q["stemHtml"], code),
         "suggested_image_url": f"/img/{code}/{image}" if image else None,
