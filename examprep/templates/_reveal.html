@@ -27,10 +27,11 @@
   {{ fkp.button(w.SAVE_NOTE) }}
 </form></div>
 
-{% if not interactive %}
+{% if not interactive and (p is not defined or not p.historical) %}
 {{ fkp.page_head(w.REVEAL.answer) }}
 <div class="panel"><form class="pad" method="post" action="/x/{{ exam }}/q/{{ q.id | urlencode }}/override">
   <input type="hidden" name="back" value="{{ back }}">
+  {% if p is defined %}<input type="hidden" name="seen" value="{{ p.seen }}">{% endif %}
   {{ fkp.text("answer", w.REVEAL.answer_field, v.override, maxlength=6, placeholder=v.want, autocomplete="off") }}
   {{ fkp.button(w.SAVE_ANSWER) }}
   {% if v.override %}{{ fkp.button(w.CLEAR_ANSWER, name="answer", value="") }}{% endif %}

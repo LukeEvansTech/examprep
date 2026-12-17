@@ -414,6 +414,16 @@ def mount(  # pylint: disable=too-many-locals,too-many-statements
                 raise HTTPException(
                     400, "A hotspot or drag-drop answer has no override."
                 )
+            if f.get("back") == f"/x/{code}/play":
+                s = play.saved(ctx)
+                if (
+                    s is None
+                    or qid in s.get("reveals", {})
+                    or not matches_fingerprint(ctx.c, f.get("seen"), play.version(s))
+                ):
+                    raise HTTPException(
+                        409, "The question changed. Reload it before editing."
+                    )
             play.save_override(ctx, qid, f.get("answer", ""))
 
         return await question_action(code, qid, f, request, change)
@@ -471,6 +481,7 @@ def player_view(  # pylint: disable=too-many-locals
         "parts": parts,
         "checked": checked,
         "revealed": revealed,
+        "historical": bool(original),
         "marked_here": q["id"] in s["marked"],
         "ok": (
             (recorded["correct"] if recorded else rules.is_correct(q, state, given))

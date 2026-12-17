@@ -164,6 +164,16 @@ def test_an_unidentifiable_override_keeps_the_entire_previous_bank(w, change):
 def test_checked_study_choices_keep_the_original_reveal_across_imports(w):
     checked = ok(w.move(w.start(), "pick", qid="enb-1", letter="B"))
     initial = w.stored()["answers"]
+    path = f"/x/{CODE}/play"
+    override = f"/x/{CODE}/q/enb-1/override"
+    original = w.client.get(path).text
+    assert f'action="{override}"' in original
+    assert (
+        f'name="seen" value="{checked["seen"]}"'
+        in original.split(override)[1].split("</form>")[0]
+    )
+    assert checked["question"]["reveal"]["can_override"]
+    checked["question"]["reveal"]["can_override"] = False
     bank = deepcopy(BANK)
     q = bank["questions"][0]
     q["choices"][1]["html"] = "<b>10.0.0.1</b>"
@@ -174,6 +184,32 @@ def test_checked_study_choices_keep_the_original_reveal_across_imports(w):
     ok(upload(w, bank))
     assert w.session()["question"] == checked["question"]
     assert w.stored()["answers"] == initial
+    assert f'action="{override}"' not in w.client.get(path).text
+    for seen in ("", checked["seen"], w.session()["seen"]):
+        stale = w.client.post(
+            override,
+            data={"back": path, "seen": seen, "answer": "B"},
+            headers={"origin": HOME},
+        )
+        assert stale.status_code == 409
+    assert not w.stored()["overrides"]
+    live = ok(w.get(f"/exams/{CODE}/questions/enb-1"))
+    assert live["reveal"]["can_override"] and live["answer"] == "A"
+    assert f'action="{override}"' in w.client.get(f"/x/{CODE}/q/enb-1").text
+
+
+def test_live_study_reveal_can_still_edit_its_answer(w):
+    checked = ok(w.move(w.start(), "pick", qid="enb-1", letter="B"))
+    path = f"/x/{CODE}/play"
+    response = w.client.post(
+        f"/x/{CODE}/q/enb-1/override",
+        data={"back": path, "seen": checked["seen"], "answer": "C"},
+        headers={"origin": HOME},
+        follow_redirects=False,
+    )
+    assert response.status_code == 303 and response.headers["location"] == path
+    assert w.stored()["overrides"][0]["answer"] == "C"
+    assert w.session()["question"]["outcome"]["text"] == "Correct"
 
 
 def exam_with_answer(w):

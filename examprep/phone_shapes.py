@@ -173,7 +173,12 @@ def _exam(b: dict[str, Any], st: dict[str, Any], tz: str, now: datetime) -> dict
 
 
 def _reveal(
-    code: str, q: dict[str, Any], v: dict[str, Any], st: dict[str, Any]
+    code: str,
+    q: dict[str, Any],
+    v: dict[str, Any],
+    st: dict[str, Any],
+    *,
+    historical: bool = False,
 ) -> dict[str, Any]:
     """The panel the pages show once an answer is out: where it comes from, why, notes."""
     e = q.get("enrichment") or {}
@@ -207,7 +212,7 @@ def _reveal(
             for src in v["sources"]
         ],
         "note": v["note"],
-        "can_override": not rules.is_interactive(q),
+        "can_override": not historical and not rules.is_interactive(q),
         "flag": {"flagged": v["flagged"], "label": words.flag_label(v["flagged"])},
         "buttons": {
             "save_note": words.SAVE_NOTE,
@@ -337,7 +342,7 @@ def _playing(ctx: play.Ctx, s: play.Session) -> dict[str, Any]:
             "tone": words.tone(bool(p["ok"])),
             **_answer_line(v, bool(inter), words.SEE_ITEMS),
         }
-        question["reveal"] = _reveal(code, q, v, ctx.state)
+        question["reveal"] = _reveal(code, q, v, ctx.state, historical=p["historical"])
     out["question"] = question
     last = p["last"]
     out["actions"] = {
