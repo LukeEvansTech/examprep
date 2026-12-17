@@ -416,3 +416,26 @@ def test_a_review_cannot_approve_reused_items_under_a_different_prompt(w):
     assert stale.status_code == 409
     assert w.stored()["reviews"][0]["status"] == "unreviewed"
     assert ok(w.post(path, {**answer, "seen": current}))["items"] == []
+
+
+def test_same_millisecond_save_and_clear_obey_the_editors_previous_value(w):
+    phone = f"/exams/{CODE}/questions/enb-1"
+    browser = f"/x/{CODE}/q/enb-1"
+    rev = ok(w.get(phone))["question_revision"]
+    action = phone + "/override"
+    saved = ok(w.put(action, {"seen": None, "answer": "B", "question_revision": rev}))
+    assert saved["reveal"]["override"] == "B"
+    assert 'name="override_seen" value="B"' in w.client.get(browser).text
+    cleared = ok(w.put(action, {"seen": "B", "answer": "", "question_revision": rev}))
+    assert cleared["reveal"]["override"] is None
+    stale = {"seen": "B", "answer": "A", "question_revision": rev}
+    assert w.put(action, stale).status_code == 409
+    assert (
+        w.client.post(
+            browser + "/override",
+            data={"override_seen": "B", "answer": "A", "question_revision": rev},
+            headers={"origin": HOME},
+        ).status_code
+        == 409
+    )
+    assert w.stored()["overrides"][0]["answer"] is None

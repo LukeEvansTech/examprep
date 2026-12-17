@@ -275,7 +275,14 @@ def put_override(
     c: sqlite3.Connection, user_id: int, qid: str, answer: str | None, at: str
 ) -> None:
     """Set (or clear, with ``None``) the person's own answer."""
-    _last_write_wins(c, "overrides", user_id, qid, {"answer": answer, "at": at})
+    # The editor checked the prior value in this transaction. Two ordered writes
+    # can share a millisecond, including a save immediately followed by a clear.
+    c.execute(
+        "INSERT INTO overrides (user_id, question_id, answer, at) VALUES (?, ?, ?, ?)"
+        " ON CONFLICT (user_id, question_id) DO UPDATE SET answer = excluded.answer,"
+        " at = excluded.at WHERE excluded.at >= overrides.at",
+        (user_id, qid, answer, at),
+    )
 
 
 def put_note(c: sqlite3.Connection, user_id: int, qid: str, text: str, at: str) -> None:

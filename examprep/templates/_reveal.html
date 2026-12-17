@@ -36,6 +36,7 @@
 <div class="panel"><form class="pad" method="post" action="/x/{{ exam }}/q/{{ q.id | urlencode }}/override">
   <input type="hidden" name="back" value="{{ back }}">
   <input type="hidden" name="question_revision" value="{{ question_revision }}">
+  <input type="hidden" name="override_seen" value="{{ v.override or '' }}">
   {% if p is defined %}<input type="hidden" name="seen" value="{{ p.seen }}">{% endif %}
   {% if archived|default(false) %}<input type="hidden" name="archived" value="1">{% else %}
   {{ fkp.text("answer", w.REVEAL.answer_field, v.override, maxlength=6, placeholder=v.want, autocomplete="off") }}

@@ -416,6 +416,10 @@ def mount(  # pylint: disable=too-many-locals,too-many-statements
                 )
             if not store.current_question(ctx.c, q, f.get("question_revision")):
                 raise HTTPException(409, words.QUESTION_CHANGED)
+            if "override_seen" in f:
+                current = views.question(q, ctx.state)["override"] or ""
+                if current != f["override_seen"]:
+                    raise HTTPException(409, words.QUESTION_CHANGED)
             if f.get("back") == f"/x/{code}/play":
                 s = play.saved(ctx)
                 if (
