@@ -13,9 +13,13 @@ import json
 import sqlite3
 from datetime import datetime
 from typing import Any, Protocol
+from urllib.parse import quote
 
 from examprep import rules
-from fieldkit.db import fingerprint  # type: ignore[import-untyped,import-not-found]
+from fieldkit.db import (  # type: ignore[import-untyped,import-not-found]
+    fingerprint,
+    matches_fingerprint,
+)
 
 IN_EXAM = "question_id IN (SELECT id FROM questions WHERE exam = ?)"
 
@@ -336,6 +340,34 @@ def transcription_rev(interactive: dict[str, Any] | None) -> str:
     return fingerprint(dumps(interactive), short=True)
 
 
+def question_rev(q: rules.Q) -> str:
+    """The question and ordered choices shown to the override editor."""
+    return fingerprint(dumps(q), short=True)
+
+
+def current_question(c: sqlite3.Connection, q: rules.Q, seen: str | None) -> bool:
+    """Legacy clients can edit only until this question is first changed by an import."""
+    if seen is not None:
+        return matches_fingerprint(c, seen, question_rev(q))
+    return (
+        c.execute("SELECT 1 FROM kv WHERE key = ?", (f"changed:{q['id']}",)).fetchone()
+        is None
+    )
+
+
+def archived_override(db: Reader, user_id: int, code: str, qid: str) -> rules.Q | None:
+    """A person's own correction can be inspected and cleared after archival."""
+    row = db.one(
+        "SELECT q.data FROM questions q JOIN overrides o ON o.question_id = q.id"
+        " WHERE q.id = ? AND q.exam = ? AND q.archived = 1"
+        " AND o.user_id = ? AND o.answer IS NOT NULL",
+        qid,
+        code,
+        user_id,
+    )
+    return json.loads(row["data"]) if row else None
+
+
 def progress_mark(st: dict[str, Any]) -> str:
     """A fingerprint of the progress a reset would delete (the ids and times of the answers,
     cards, flags, results and open session), so a confirmation can tell the progress changed.
@@ -347,6 +379,9 @@ def progress_mark(st: dict[str, Any]) -> str:
         [r["id"] for r in st["results"]],
         (st["session"] or {}).get("at"),
     ]
+    session = (st["session"] or {}).get("data")
+    if isinstance(session, dict) and session.get("bankRevision"):
+        seen.append(session["bankRevision"])
     return fingerprint(dumps(seen), short=True)
 
 
@@ -391,20 +426,22 @@ class OverrideConflict(ValueError):
     """An import would silently attach a personal correction to another answer."""
 
 
-def open_exams(c: sqlite3.Connection, code: str) -> list[int]:
-    """Users whose timed exams may need grading before this bank changes."""
+def results_to_check(c: sqlite3.Connection, code: str) -> list[int]:
+    """Existing scores and timed exams may need preserving before this bank changes."""
     return [
         r[0]
         for r in c.execute(
             "SELECT user_id FROM sessions WHERE exam = ? AND json_valid(data)"
-            " AND json_extract(data, '$.mode') = 'exam'"
-            " AND COALESCE(json_extract(data, '$.finished'), 0) = 0",
+            " AND json_extract(data, '$.recordedResults') IS NULL"
+            " AND (json_extract(data, '$.mode') = 'exam' OR json_extract(data, '$.finished'))",
             (code,),
         )
     ]
 
 
-def _move_overrides(c: sqlite3.Connection, old: rules.Q, new: rules.Q) -> None:
+def _move_overrides(
+    c: sqlite3.Connection, code: str, old: rules.Q, new: rules.Q
+) -> None:
     """Move an explicit correction only if every chosen answer is still identifiable."""
     if rules.same_prompt(old, new) and old.get("choices") == new.get("choices"):
         return
@@ -416,13 +453,28 @@ def _move_overrides(c: sqlite3.Connection, old: rules.Q, new: rules.Q) -> None:
         moved = rules.remap_letters(old, new, answer)
         if not rules.same_prompt(old, new) or len(moved) != len(answer):
             raise OverrideConflict(
-                f"Review the answer override on question {old['number']} before importing."
+                f"Review the answer override on question {old['number']} at "
+                f"/x/{code}/q/{quote(old['id'], safe='')} before importing."
             )
         if moved != answer:
             c.execute(
                 "UPDATE overrides SET answer = ? WHERE user_id = ? AND question_id = ?",
                 (moved, user, new["id"]),
             )
+
+
+def keep_reveal(s: rules.Q, old: rules.Q, st: rules.State) -> None:
+    """Keep the original question and key with an already graded study answer."""
+    qid = old["id"]
+    s.setdefault("reveals", {}).setdefault(
+        qid,
+        {
+            "question": old,
+            "overrides": [o for o in st["overrides"] if o["questionId"] == qid],
+            "reviews": [r for r in st["reviews"] if r["questionId"] == qid],
+            "ourVotes": {qid: st["ourVotes"].get(qid, {})},
+        },
+    )
 
 
 def _refresh_sessions(
@@ -452,20 +504,9 @@ def _refresh_sessions(
         s["bankRevision"] = s.get("bankRevision", 0) + 1
         checked = {qid for qid in affected if s.get("checked", {}).get(qid)}
         if checked:
-            # Keep the original choices and answer key with an already-graded reveal.
             st = state(Conn(c), user, exam)
             for qid in checked:
-                s.setdefault("reveals", {}).setdefault(
-                    qid,
-                    {
-                        "question": changed[qid][0],
-                        "overrides": [
-                            o for o in st["overrides"] if o["questionId"] == qid
-                        ],
-                        "reviews": [r for r in st["reviews"] if r["questionId"] == qid],
-                        "ourVotes": {qid: st["ourVotes"].get(qid, {})},
-                    },
-                )
+                keep_reveal(s, changed[qid][0], st)
         for qid in affected - checked:
             if s["given"].get(qid):
                 old, new = changed[qid]
@@ -510,7 +551,11 @@ def import_bank(c: sqlite3.Connection, p: dict[str, Any], now: str) -> dict[str,
     for q in p["questions"]:
         if q["id"] in changed:
             previous = changed[q["id"]][0]
-            _move_overrides(c, previous, q)
+            c.execute(
+                "INSERT OR IGNORE INTO kv(key,value) VALUES (?, '1')",
+                (f"changed:{q['id']}",),
+            )
+            _move_overrides(c, code, previous, q)
             was = (previous.get("enrichment") or {}).get("interactive")
             now_it = (q.get("enrichment") or {}).get("interactive")
             if dumps(was) != dumps(now_it):

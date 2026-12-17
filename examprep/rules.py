@@ -191,8 +191,6 @@ def topic_stats(qs: list[Q], s: State) -> list[dict[str, Any]]:
 
 def _positions(before: list[str], after: list[str]) -> dict[int, int]:
     """Map a choice or item to its new position only when its identity is clear."""
-    if before == after:
-        return {i: i for i in range(len(before))}
     return {
         i: after.index(value)
         for i, value in enumerate(before)

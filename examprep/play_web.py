@@ -267,7 +267,7 @@ def mount(  # pylint: disable=too-many-locals,too-many-statements
                 return f"/x/{code}"
             s = play.expire(ctx, s) or s
             if s.get("finished"):
-                return "results.html", {"r": play.results(ctx, s)}
+                return "results.html", {"r": play.results(ctx, s), "live": ctx.by_id}
             return "play.html", player_view(ctx, s)
 
         return await transact(request, code, work)
@@ -414,6 +414,8 @@ def mount(  # pylint: disable=too-many-locals,too-many-statements
                 raise HTTPException(
                     400, "A hotspot or drag-drop answer has no override."
                 )
+            if not store.current_question(ctx.c, q, f.get("question_revision")):
+                raise HTTPException(409, words.QUESTION_CHANGED)
             if f.get("back") == f"/x/{code}/play":
                 s = play.saved(ctx)
                 if (
@@ -426,6 +428,16 @@ def mount(  # pylint: disable=too-many-locals,too-many-statements
                     )
             play.save_override(ctx, qid, f.get("answer", ""))
 
+        if f.get("archived") == "1":
+
+            def clear(ctx: play.Ctx) -> str:
+                q = store.archived_override(store.Conn(ctx.c), ctx.user_id, code, qid)
+                if q is None or f.get("answer") or not f.get("question_revision"):
+                    raise HTTPException(409, words.QUESTION_CHANGED)
+                change(ctx, q)
+                return f"/x/{code}/browse"
+
+            return await transact(request, code, clear)
         return await question_action(code, qid, f, request, change)
 
 
@@ -502,6 +514,7 @@ def player_view(  # pylint: disable=too-many-locals
         "explanation": enrichment.get("explanation"),
         "review": enrichment.get("review"),
         "back": f"/x/{ctx.code}/play",
+        "question_revision": store.question_rev(q),
         "interactive": inter,
     }
 

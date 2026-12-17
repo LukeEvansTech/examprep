@@ -88,7 +88,7 @@ def mount(app: FastAPI, db: DB, key: str, clock: Callable[[], datetime]) -> None
             with db.tx() as c:
                 c.execute("BEGIN IMMEDIATE")
                 now = clock()
-                play.expire_before_import(c, code, now)
+                play.preserve_results(c, p, now)
                 return store.import_bank(c, p, play.stamp(now))
 
         try:

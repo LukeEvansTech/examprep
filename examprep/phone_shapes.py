@@ -440,6 +440,7 @@ def _question(code: str, b: dict[str, Any], st: dict[str, Any], qid: str) -> dic
     inter = q["enrichment"]["interactive"] if rules.is_interactive(q) else None
     want = (v["want"] or "").split(rules.SEP) if inter else []
     return {
+        "question_revision": store.question_rev(q),
         "id": q["id"],
         "number": q["number"],
         "short_label": words.qnum(q["number"]),

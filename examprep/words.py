@@ -135,7 +135,10 @@ MODES = [
     {
         "key": "study",
         "title": "Study",
-        "text": "Shows the answer and explanation as soon as you pick, or check a choose-several answer.",
+        "text": (
+            "Shows the answer and explanation as soon as you pick, "
+            "or check a choose-several answer."
+        ),
         "buttons": [
             {"start": "study", "label": "Shuffled"},
             {"start": "study-number", "label": "In order"},
@@ -305,3 +308,6 @@ def why_note(review: str | None) -> str:
 def shown(n: int, total: int) -> str:
     """How many questions the list shows."""
     return f"{n} of {total} shown"
+
+
+QUESTION_CHANGED = "The question changed. Reload it or update the app."

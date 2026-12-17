@@ -84,8 +84,15 @@ def saved(ctx: Ctx) -> Session | None:
     data = (ctx.state["session"] or {}).get("data")
     if data is None or not is_session(data):
         return None
+    if data.get("finished") and data.get("recordedResults"):
+        return data
+    ids = set(data["ids"])
     ok = {
-        "questions": [q for q in ctx.bank["questions"] if rules.playable(q, ctx.state)]
+        "questions": [
+            q
+            for q in ctx.bank["questions"]
+            if q["id"] in ids and rules.playable(q, ctx.state)
+        ]
     }
     return rules.reconcile(data, ok)
 
@@ -320,19 +327,38 @@ def expire(ctx: Ctx, s: Session) -> Session | None:
     return None if done is None else save(then, done)
 
 
-def expire_before_import(c: sqlite3.Connection, code: str, now: datetime) -> None:
-    """Grade overdue exams under the original answers in the bank's write transaction."""
-    users = store.open_exams(c, code)
+def preserve_results(
+    c: sqlite3.Connection, payload: dict[str, Any], now: datetime
+) -> None:
+    """Grade expired exams on the old bank and retain the original results on re-import."""
+    code = payload["exam"]["code"]
+    users = store.results_to_check(c, code)
     if not users:
         return
     rd = store.Conn(c)
     bank = store.bank(rd, code)
     if bank is None:
         return
+    changed = (
+        bank["questions"] != payload["questions"] or bank["exam"] != payload["exam"]
+    )
     for user in users:
         ctx = Ctx(c, user, code, bank, store.state(rd, user, code), now)
-        if s := saved(ctx):
-            expire(ctx, s)
+        session = ctx.state["session"]
+        s = session["data"]
+        if not is_session(s):
+            continue
+        if not s.get("finished"):
+            if remaining_ms(s, now) != 0:
+                continue
+            active = saved(ctx)
+            if active is None or not (s := expire(ctx, active)):
+                continue
+            ctx.reload()
+        if changed:
+            s["recordedResults"] = results(ctx, s)
+            s["bankRevision"] = s.get("bankRevision", 0) + 1
+            store.put_session(c, user, code, s, ctx.state["session"]["at"])
 
 
 def remaining_ms(s: Session, now: datetime) -> int | None:
@@ -375,6 +401,15 @@ def letters(text: str) -> str | None:
 
 def save_override(ctx: Ctx, qid: str, text: str) -> None:
     """Set the person's own answer, or clear it with an empty one."""
+    s = (ctx.state["session"] or {}).get("data")
+    if (
+        is_session(s)
+        and not s.get("finished")
+        and s["checked"].get(qid)
+        and qid in ctx.by_id
+    ):
+        store.keep_reveal(s, ctx.by_id[qid], ctx.state)
+        save(ctx, s)
     store.put_override(ctx.c, ctx.user_id, qid, letters(text), ctx.at())
 
 
@@ -393,6 +428,8 @@ def grades(ctx: Ctx, s: Session) -> dict[str, dict[str, Any]]:
 def results(ctx: Ctx, s: Session) -> dict[str, Any]:
     """The score of a finished session, as ``Results`` in ``Player.tsx`` works it out. The pass
     test uses the exact percentage; the rounded one is only shown."""
+    if s.get("recordedResults"):
+        return s["recordedResults"]
     qs = questions(ctx, s)
     rows = []
     recorded = grades(ctx, s)

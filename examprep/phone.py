@@ -10,7 +10,8 @@ What a write carries as ``seen``:
 - a move in the open session (pick, show, mark, go, finish, done): the session's
   ``play.version``, which the player's forms carry too; the session's id is in the path;
 - a start: the id of the unfinished session the phone showed and agrees to abandon, or null;
-- a note: the note text shown; an override: the override shown (null for none);
+- a note: the note text shown; an override: the override shown (null for none), alongside
+  the question_revision to protect the choice letters;
 - a review: the transcription's fingerprint (``store.transcription_rev``), as its form;
 - a reset: the progress mark (``store.progress_mark``), as its confirmation.
 
@@ -91,6 +92,7 @@ class Note(_Body):
 class Override(_Body):
     seen: str | None
     answer: str
+    question_revision: str | None = None
 
 
 class Review(_Body):
@@ -237,6 +239,10 @@ def install(  # pylint: disable=too-many-locals,too-many-statements
                 return api.Problem(
                     422, "A hotspot or drag-drop answer has no override."
                 )
+            if not store.current_question(
+                ctx.c, ctx.by_id[qid], body.question_revision
+            ):
+                return api.Problem(409, words.QUESTION_CHANGED)
             now = views.question(ctx.by_id[qid], ctx.state)["override"]
             if body.seen != now:
                 return api.Problem(

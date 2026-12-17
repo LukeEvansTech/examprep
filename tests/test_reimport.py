@@ -209,7 +209,9 @@ def test_live_study_reveal_can_still_edit_its_answer(w):
     )
     assert response.status_code == 303 and response.headers["location"] == path
     assert w.stored()["overrides"][0]["answer"] == "C"
-    assert w.session()["question"]["outcome"]["text"] == "Correct"
+    shown = w.session()["question"]
+    assert shown["outcome"]["text"] == "Correct"
+    assert shown["choices"][1]["right"] and not shown["choices"][2]["right"]
 
 
 def exam_with_answer(w):
@@ -275,3 +277,121 @@ def test_a_failed_import_rolls_back_the_position_change_with_the_question(w):
         store.import_bank(c, bank, play.stamp(w.now))
         raise RuntimeError("rollback")
     assert w.session() == old
+
+
+def test_web_and_phone_override_editors_reject_old_choice_letters(w):
+    path = f"/x/{CODE}/q/enb-1"
+    phone = f"/exams/{CODE}/questions/enb-1"
+    old = ok(w.get(phone))["question_revision"]
+    assert f'name="question_revision" value="{old}"' in w.client.get(path).text
+    bank = deepcopy(BANK)
+    bank["questions"][0]["choices"] = choices("10.0.0.1", "8.8.8.8")
+    ok(upload(w, bank))
+    for token in ({}, {"question_revision": old}):
+        r = w.put(phone + "/override", {"seen": None, "answer": "B", **token})
+        assert r.status_code == 409 and "Reload" in r.json()["error"]
+        browser = w.client.post(
+            path + "/override",
+            data={"back": path, "answer": "B", **token},
+            headers={"origin": HOME},
+        )
+        assert browser.status_code == 409
+    assert not w.stored()["overrides"]
+    current = ok(w.get(phone))["question_revision"]
+    assert current != old
+    done = ok(
+        w.put(
+            phone + "/override",
+            {"seen": None, "answer": "A", "question_revision": current},
+        )
+    )
+    assert done["reveal"]["override"] == "A"
+
+
+def test_an_archived_correction_can_be_reviewed_and_cleared_before_retry(w):
+    with w.db.tx() as c:
+        store.put_override(c, 1, "enb-1", "B", play.stamp(w.now))
+    path = f"/x/{CODE}/q/enb-1"
+    old = ok(w.get(f"/exams/{CODE}/questions/enb-1"))["question_revision"]
+    bank = deepcopy(BANK)
+    q = bank["questions"].pop(0)
+    ok(upload(w, bank))
+    q["stemHtml"] = "Choose a public address"
+    bank["questions"].insert(0, q)
+    conflict = upload(w, bank)
+    assert conflict.status_code == 409 and path in conflict.json()["error"]
+    page = w.client.get(path)
+    assert page.status_code == 200 and "archived" in page.text
+    assert f'name="question_revision" value="{old}"' in page.text
+    assert 'name="archived" value="1"' in page.text
+    clear = {
+        "archived": "1",
+        "question_revision": old,
+        "answer": "",
+        "back": f"/x/{CODE}/browse",
+    }
+    w.now += timedelta(seconds=1)
+    response = w.client.post(
+        path + "/override", data=clear, headers={"origin": HOME}, follow_redirects=False
+    )
+    assert response.status_code == 303
+    assert w.client.get(path).status_code == 404
+    ok(upload(w, bank))
+    assert (
+        w.client.post(
+            path + "/override", data=clear, headers={"origin": HOME}
+        ).status_code
+        == 409
+    )
+    assert ok(w.get(f"/exams/{CODE}/questions/enb-1"))["reveal"]["override"] is None
+
+
+def test_expired_score_keeps_the_original_total_after_an_answer_is_archived(w):
+    exam_with_answer(w)
+    w.now += timedelta(hours=2)
+    bank = deepcopy(BANK)
+    bank["questions"].pop(0)
+    ok(upload(w, bank))
+    score = w.session()["results"]
+    assert score["right"] == 1 and score["total"] == 4
+    assert w.stored()["results"][0]["total"] == 4
+    assert f"/x/{CODE}/q/enb-1" not in w.client.get(f"/x/{CODE}/play").text
+    ok(upload(w, BANK))
+    assert w.session()["results"] == score
+
+
+def test_import_after_a_live_pick_invalidates_a_reset_from_the_same_instant(w):
+    s = ok(w.move(w.start(), "go", to=1))
+    ok(w.move(s, "pick", qid="enb-2", letter="A"))
+    mark = ok(w.get(f"/exams/{CODE}"))["reset"]["seen"]
+    bank = deepcopy(BANK)
+    bank["questions"][1]["choices"] = choices("IP", "TCP", "UDP", "ARP")
+    ok(upload(w, bank))
+    result = w.post(f"/exams/{CODE}/reset", {"seen": mark})
+    assert result.status_code == 409
+    assert w.session()["question"]["given"] == "B"
+
+
+def test_ambiguous_repeated_labels_cannot_carry_a_selection_to_another_item(w):
+    bank = deepcopy(BANK)
+    items = bank["questions"][3]["enrichment"]["interactive"]["items"]
+    items[0]["label"] = items[1]["label"] = "Select"
+    items[1]["options"].append("OSPF")
+    ok(upload(w, bank))
+    s = ok(w.move(w.start(), "go", to=3))
+    ok(w.move(s, "pick", qid="enb-4", item=[0, 0]))
+    items.reverse()
+    ok(upload(w, bank))
+    assert w.session()["question"]["given"] is None
+
+
+@pytest.mark.parametrize("expired", [False, True])
+def test_an_unrelated_malformed_question_does_not_prevent_a_bank_repair(w, expired):
+    exam_with_answer(w)
+    bank = deepcopy(BANK)
+    bank["questions"].append({"id": "incomplete", "number": 100})
+    ok(upload(w, bank))
+    if expired:
+        w.now += timedelta(hours=2)
+    ok(upload(w, BANK))
+    assert w.session()["state"] == ("finished" if expired else "playing")
