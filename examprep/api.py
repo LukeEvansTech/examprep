@@ -86,10 +86,15 @@ def mount(app: FastAPI, db: DB, key: str, clock: Callable[[], datetime]) -> None
 
         def run() -> dict[str, int]:
             with db.tx() as c:
-                return store.import_bank(c, p, play.stamp(clock()))
+                c.execute("BEGIN IMMEDIATE")
+                now = clock()
+                play.expire_before_import(c, code, now)
+                return store.import_bank(c, p, play.stamp(now))
 
         try:
             return await asyncio.to_thread(run)
+        except store.OverrideConflict as exc:
+            return _error(409, str(exc))
         except store.ConflictingQuestion:
             return _error(400, "bad payload")
         except Exception:  # pylint: disable=broad-exception-caught

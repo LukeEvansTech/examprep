@@ -387,9 +387,26 @@ class ConflictingQuestion(ValueError):
     """An upload repeats a question id or tries to change another exam's question."""
 
 
+class OverrideConflict(ValueError):
+    """An import would silently attach a personal correction to another answer."""
+
+
+def open_exams(c: sqlite3.Connection, code: str) -> list[int]:
+    """Users whose timed exams may need grading before this bank changes."""
+    return [
+        r[0]
+        for r in c.execute(
+            "SELECT user_id FROM sessions WHERE exam = ? AND json_valid(data)"
+            " AND json_extract(data, '$.mode') = 'exam'"
+            " AND COALESCE(json_extract(data, '$.finished'), 0) = 0",
+            (code,),
+        )
+    ]
+
+
 def _move_overrides(c: sqlite3.Connection, old: rules.Q, new: rules.Q) -> None:
     """Move an explicit correction only if every chosen answer is still identifiable."""
-    if old.get("choices") == new.get("choices"):
+    if rules.same_prompt(old, new) and old.get("choices") == new.get("choices"):
         return
     rows = c.execute(
         "SELECT user_id, answer FROM overrides WHERE question_id = ? AND answer IS NOT NULL",
@@ -397,7 +414,11 @@ def _move_overrides(c: sqlite3.Connection, old: rules.Q, new: rules.Q) -> None:
     ).fetchall()
     for user, answer in rows:
         moved = rules.remap_letters(old, new, answer)
-        if len(moved) == len(answer) and moved != answer:
+        if not rules.same_prompt(old, new) or len(moved) != len(answer):
+            raise OverrideConflict(
+                f"Review the answer override on question {old['number']} before importing."
+            )
+        if moved != answer:
             c.execute(
                 "UPDATE overrides SET answer = ? WHERE user_id = ? AND question_id = ?",
                 (moved, user, new["id"]),
@@ -429,7 +450,23 @@ def _refresh_sessions(
         if not affected:
             continue
         s["bankRevision"] = s.get("bankRevision", 0) + 1
-        for qid in affected:
+        checked = {qid for qid in affected if s.get("checked", {}).get(qid)}
+        if checked:
+            # Keep the original choices and answer key with an already-graded reveal.
+            st = state(Conn(c), user, exam)
+            for qid in checked:
+                s.setdefault("reveals", {}).setdefault(
+                    qid,
+                    {
+                        "question": changed[qid][0],
+                        "overrides": [
+                            o for o in st["overrides"] if o["questionId"] == qid
+                        ],
+                        "reviews": [r for r in st["reviews"] if r["questionId"] == qid],
+                        "ourVotes": {qid: st["ourVotes"].get(qid, {})},
+                    },
+                )
+        for qid in affected - checked:
             if s["given"].get(qid):
                 old, new = changed[qid]
                 moved = rules.reordered_pick(old, new, s["given"][qid])
@@ -469,7 +506,11 @@ def import_bank(c: sqlite3.Connection, p: dict[str, Any], now: str) -> dict[str,
             previous = json.loads(old[0])
             if previous != q:
                 changed[q["id"]] = (previous, q)
-                _move_overrides(c, previous, q)
+    _refresh_sessions(c, code, changed)
+    for q in p["questions"]:
+        if q["id"] in changed:
+            previous = changed[q["id"]][0]
+            _move_overrides(c, previous, q)
             was = (previous.get("enrichment") or {}).get("interactive")
             now_it = (q.get("enrichment") or {}).get("interactive")
             if dumps(was) != dumps(now_it):
@@ -486,7 +527,6 @@ def import_bank(c: sqlite3.Connection, p: dict[str, Any], now: str) -> dict[str,
             " archived = 0",
             (q["id"], code, q["number"], dumps(q)),
         )
-    _refresh_sessions(c, code, changed)
     gone = before - seen
     for qid in gone:
         c.execute("UPDATE questions SET archived = 1 WHERE id = ?", (qid,))

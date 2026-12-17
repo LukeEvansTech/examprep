@@ -454,7 +454,12 @@ def player_view(  # pylint: disable=too-many-locals
     given = s["given"].get(q["id"], "")
     checked = bool(s["checked"].get(q["id"]))
     revealed = not exam and checked
-    v = views.question(q, ctx.state)
+    original = s.get("reveals", {}).get(q["id"]) if revealed else None
+    if original:
+        q = view["q"] = original["question"]
+    state = ctx.state | original if original else ctx.state
+    v = views.question(q, state)
+    recorded = play.grades(ctx, s).get(q["id"]) if revealed else None
     inter = q["enrichment"]["interactive"] if rules.is_interactive(q) else None
     want = (v["want"] or "").split(rules.SEP) if inter else (v["want"] or "")
     parts = (given.split(rules.SEP) if given else []) if inter else []
@@ -467,7 +472,11 @@ def player_view(  # pylint: disable=too-many-locals
         "checked": checked,
         "revealed": revealed,
         "marked_here": q["id"] in s["marked"],
-        "ok": rules.is_correct(q, ctx.state, given) if revealed and given else None,
+        "ok": (
+            (recorded["correct"] if recorded else rules.is_correct(q, state, given))
+            if revealed and given
+            else None
+        ),
         "want": want,
         "interactive": inter,
         "multi": q["pick"] > 1,

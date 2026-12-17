@@ -320,6 +320,21 @@ def expire(ctx: Ctx, s: Session) -> Session | None:
     return None if done is None else save(then, done)
 
 
+def expire_before_import(c: sqlite3.Connection, code: str, now: datetime) -> None:
+    """Grade overdue exams under the original answers in the bank's write transaction."""
+    users = store.open_exams(c, code)
+    if not users:
+        return
+    rd = store.Conn(c)
+    bank = store.bank(rd, code)
+    if bank is None:
+        return
+    for user in users:
+        ctx = Ctx(c, user, code, bank, store.state(rd, user, code), now)
+        if s := saved(ctx):
+            expire(ctx, s)
+
+
 def remaining_ms(s: Session, now: datetime) -> int | None:
     """Milliseconds left in an exam by the server's clock, or ``None`` with no deadline."""
     deadline = parse_date_ms(s.get("deadline") or "")
@@ -366,18 +381,33 @@ def save_override(ctx: Ctx, qid: str, text: str) -> None:
 # --- the results page ---
 
 
+def grades(ctx: Ctx, s: Session) -> dict[str, dict[str, Any]]:
+    """The original grades, independent of later imports or answer corrections."""
+    return {
+        a["questionId"]: a
+        for a in ctx.state["answers"]
+        if a["id"] == f"{s['id']}:{a['questionId']}"
+    }
+
+
 def results(ctx: Ctx, s: Session) -> dict[str, Any]:
     """The score of a finished session, as ``Results`` in ``Player.tsx`` works it out. The pass
     test uses the exact percentage; the rounded one is only shown."""
     qs = questions(ctx, s)
     rows = []
+    recorded = grades(ctx, s)
     for q in qs:
-        g = s["given"].get(q["id"], "")
+        grade_row = recorded.get(q["id"])
+        g = grade_row["given"] if grade_row else s["given"].get(q["id"], "")
         rows.append(
             {
                 "id": q["id"],
                 "number": q["number"],
-                "ok": bool(g) and rules.is_correct(q, ctx.state, g),
+                "ok": (
+                    grade_row["correct"]
+                    if grade_row
+                    else bool(g) and rules.is_correct(q, ctx.state, g)
+                ),
                 "given": g.replace(SEP, " / "),
                 "disputed": q["resolved"]["disputed"],
             }

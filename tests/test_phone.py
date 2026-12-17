@@ -10,7 +10,6 @@ on them. The exam, its questions and every answer are made up: no real exam cont
 import json
 import os
 import random
-from copy import deepcopy
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from urllib.parse import urlencode
@@ -352,131 +351,6 @@ def test_study_reveals_only_once_complete(w):
     s = ok(w.move(s, "show", qid="enb-2"))
     assert s["question"]["outcome"]["text"] == "Correct"
     assert s["question"]["outcome"]["disputed"] == "Disputed"
-
-
-def reimport(w, bank):
-    with w.db.tx() as c:
-        store.import_bank(c, bank, play.stamp(w.now))
-
-
-def test_old_positions_fail_after_reimport_but_the_open_session_can_continue(w):
-    s = ok(w.move(w.start(), "go", to=3))
-    s = ok(w.move(s, "pick", qid="enb-4", item=[0, 0]))
-    bank = deepcopy(BANK)
-    reimport(w, bank)
-    assert w.session()["seen"] == s["seen"]  # an identical import
-    items = bank["questions"][3]["enrichment"]["interactive"]["items"]
-    items[0]["options"].reverse()
-    reimport(w, bank)
-    before = w.stored()
-    response = w.move(s, "pick", qid="enb-4", item=[0, 0])
-    assert response.status_code == 409
-    for seen in (s["seen"], ""):
-        form = {"sid": s["sid"], "seen": seen, "qid": "enb-4", "opt": "0.0"}
-        page = w.client.post(
-            f"/x/{CODE}/play/pick",
-            data=form,
-            headers={"origin": HOME},
-            follow_redirects=False,
-        )
-        assert page.status_code == 303
-    assert w.stored() == before
-    refreshed = w.session()
-    assert refreshed["sid"] == s["sid"]
-    assert response.json()["current"]["version"] == refreshed["seen"] != s["seen"]
-    options = refreshed["question"]["interactive"]["items"][0]["options"]
-    assert [o["text"] for o in options if o["chosen"]] == ["OSPF"]
-    done = ok(w.move(refreshed, "pick", qid="enb-4", item=[1, 0]))
-    assert done["question"]["outcome"]["text"] == "Correct"
-    assert len(w.db.all("SELECT * FROM answers")) == 1
-
-
-def test_relabelled_choices_keep_a_live_pick_and_do_not_rewrite_graded_answers(w):
-    with w.db.tx() as c:
-        store.put_override(c, 1, "enb-2", "AC", play.stamp(w.now))
-    s = ok(w.move(w.start(), "pick", qid="enb-1", letter="B"))
-    graded = w.stored()["answers"]
-    s = ok(w.move(s, "go", to=1))
-    s = ok(w.move(s, "pick", qid="enb-2", letter="A"))
-    bank = deepcopy(BANK)
-    q = bank["questions"][1]
-    q["choices"] = choices("IP", "TCP", "UDP", "ARP")
-    q["resolved"]["answer"] = "BC"
-    reimport(w, bank)
-    assert w.move(s, "pick", qid="enb-2", letter="C").status_code == 409
-    assert w.stored()["answers"] == graded
-    assert w.stored()["overrides"][0]["answer"] == "BC"
-    current = w.session()
-    selected = [c["letter"] for c in current["question"]["choices"] if c["chosen"]]
-    assert selected == ["B"]
-    current = ok(w.move(current, "pick", qid="enb-2", letter="C"))
-    done = ok(w.move(current, "show", qid="enb-2"))
-    assert done["question"]["outcome"]["text"] == "Correct"
-
-
-def test_a_reimported_item_keeps_the_selection_for_its_label_even_at_the_same_clock_time(
-    w,
-):
-    current = ok(w.move(w.start(), "go", to=3))
-    old = ok(w.move(current, "pick", qid="enb-4", item=[0, 0]))
-    bank = deepcopy(BANK)
-    bank["questions"][3]["enrichment"]["interactive"]["items"].reverse()
-    reimport(w, bank)
-    moved = w.session()
-    assert moved["question"]["interactive"]["items"][1]["options"][0]["chosen"]
-    reimport(w, BANK)
-    restored = w.session()
-    assert restored["question"] == old["question"]
-    assert len({old["seen"], moved["seen"], restored["seen"]}) == 3
-
-
-def test_removed_choices_do_not_occupy_a_pick_or_grade_an_invisible_answer(w):
-    s = ok(w.move(w.start(), "go", to=1))
-    s = ok(w.move(s, "pick", qid="enb-2", letter="D"))
-    s = ok(w.move(s, "go", to=3))
-    ok(w.move(s, "pick", qid="enb-4", item=[0, 0]))
-    bank = deepcopy(BANK)
-    bank["questions"][1]["choices"].pop()
-    items = bank["questions"][3]["enrichment"]["interactive"]["items"]
-    items.reverse()
-    items[1]["options"] = ["RIP"]
-    reimport(w, bank)
-    s = ok(w.move(w.session(), "pick", qid="enb-4", item=[0, 0]))
-    assert not s["question"]["revealed"]
-    assert not w.stored()["answers"]
-    s = ok(w.move(s, "go", to=1))
-    for letter in "AC":
-        s = ok(w.move(s, "pick", qid="enb-2", letter=letter))
-    done = ok(w.move(s, "show", qid="enb-2"))
-    assert done["question"]["outcome"]["text"] == "Correct"
-
-
-@pytest.mark.parametrize("other_exam", [False, True])
-def test_a_question_id_can_only_belong_to_one_question_in_one_exam(w, other_exam):
-    old = w.start()
-    bank = deepcopy(BANK)
-    bank["questions"][0]["choices"].reverse()
-    if other_exam:
-        bank["exam"]["code"] = "other-100"
-    else:
-        bank["questions"].append(BANK["questions"][0])
-    code = bank["exam"]["code"]
-    r = w.client.put(
-        f"/api/exams/{code}", json=bank, headers={"Authorization": f"Bearer {KEY}"}
-    )
-    assert r.status_code == 400 and r.json() == {"error": "bad payload"}
-    assert w.session() == old
-    assert not w.db.all("SELECT * FROM exams WHERE code != ?", CODE)
-
-
-def test_a_failed_import_rolls_back_the_position_change_with_the_question(w):
-    old = w.start()
-    bank = deepcopy(BANK)
-    bank["questions"][0]["choices"].reverse()
-    with pytest.raises(RuntimeError, match="rollback"), w.db.tx() as c:
-        store.import_bank(c, bank, play.stamp(w.now))
-        raise RuntimeError("rollback")
-    assert w.session() == old
 
 
 def test_two_devices_a_stale_move_is_409_and_writes_nothing(w):

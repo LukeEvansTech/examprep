@@ -200,34 +200,58 @@ def _positions(before: list[str], after: list[str]) -> dict[int, int]:
     }
 
 
+def same_prompt(old: Q, new: Q) -> bool:
+    """A reused id alone does not identify the task the person answered."""
+    if any(old.get(k) != new.get(k) for k in ("stemHtml", "images", "kind", "pick")):
+        return False
+    if is_interactive(old) != is_interactive(new):
+        return False
+    if not is_interactive(old):
+        return True
+    return old["enrichment"]["interactive"].get("context") == new["enrichment"][
+        "interactive"
+    ].get("context")
+
+
 def remap_letters(old: Q, new: Q, given: str) -> str:
     """Follow the selected text when a new bank assigns it a different letter."""
     before, after = old.get("choices") or [], new.get("choices") or []
-    positions = _positions([c["html"] for c in before], [c["html"] for c in after])
+    positions = _positions(
+        [c.get("html") for c in before], [c.get("html") for c in after]
+    )
     return "".join(
         sort_chars(
             after[j]["letter"]
             for i, j in positions.items()
-            if before[i]["letter"] in given
+            if before[i].get("html")
+            and before[i].get("letter")
+            and before[i]["letter"] in given
+            and after[j].get("letter")
         )
     )
 
 
 def reordered_pick(old: Q, new: Q, given: str) -> str:
     """Carry only choices still offered in the live session. Graded rows are immutable."""
-    if is_interactive(old) != is_interactive(new):
+    if not same_prompt(old, new):
         return ""
     if not is_interactive(old):
         letters = remap_letters(old, new, given)
         return letters if len(letters) <= new.get("pick", 1) else ""
 
-    before = old["enrichment"]["interactive"]["items"]
-    after = new["enrichment"]["interactive"]["items"]
-    positions = _positions([i["label"] for i in before], [i["label"] for i in after])
+    before = old["enrichment"]["interactive"].get("items") or []
+    after = new["enrichment"]["interactive"].get("items") or []
+    positions = _positions(
+        [i.get("label") for i in before], [i.get("label") for i in after]
+    )
     values = given.split(SEP)
     picks = [""] * len(after)
     for i, j in positions.items():
-        if i < len(values) and values[i] in after[j]["options"]:
+        if (
+            before[i].get("label")
+            and i < len(values)
+            and values[i] in (after[j].get("options") or [])
+        ):
             picks[j] = values[i]
     return SEP.join(picks) if any(picks) else ""
 
