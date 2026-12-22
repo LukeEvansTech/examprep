@@ -88,9 +88,9 @@ NO_BANK = "This exam has no questions yet. Upload its bank with the importer."
 NO_HISTORY = (
     "No exams taken yet. A timed exam, once taken, is listed here with its score."
 )
-NO_QUESTION_MATCH = "No question matches."
 NOTHING_TO_REVIEW = "Nothing to review."
 SEARCH_PROMPT = "Search text, or #number"
+EXAM_SEARCH_PROMPT = "Exam code or title"
 FILTER_LABEL = "Filter"
 # The question list's filters, ``views.FILTERS`` in order.
 FILTER_LABELS = {
@@ -157,6 +157,12 @@ MODES = [
         "buttons": [{"start": "weak", "label": "Start"}],
     },
 ]
+
+
+def no_match(query: str, noun: str = "question") -> str:
+    """The empty list a search or filter left, naming the search."""
+    query = query.strip()
+    return f"No {noun} matches “{query}”." if query else f"No {noun} matches."
 
 
 def imported(count: int, total: int) -> str:
