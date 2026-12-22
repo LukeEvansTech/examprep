@@ -18,7 +18,7 @@
 {{ fkp.page_head(head, level=1) }}
 
 <div class="panel"><div class="pad">
-  <div class="stem bank">{{ q.stemHtml | bank_html(exam) }}</div>
+  <div class="stem bank" data-sort="off">{{ q.stemHtml | bank_html(exam) }}</div>
   {% if p.interactive %}
     {% if p.interactive.context %}<pre class="context">{{ p.interactive.context }}</pre>{% endif %}
     <form method="post" action="/x/{{ exam }}/play/pick"><input type="hidden" name="sid" value="{{ p.sid }}"><input type="hidden" name="seen" value="{{ p.seen }}">
@@ -45,7 +45,7 @@
         {% set chosen = c.letter in p.given %}
         {% set right = p.revealed and c.letter in p.want %}
         <button class="choice {{ 'chosen' if chosen }} {{ 'right' if right }} {{ 'wrong' if p.revealed and chosen and not right }}" type="submit" name="pick" value="{{ c.letter }}" aria-pressed="{{ 'true' if chosen else 'false' }}" {% if p.revealed %}disabled{% endif %}>
-          <span class="letter">{{ c.letter }}</span><span class="text bank">{{ c.html | bank_html(exam) }}</span>{% if right %} {{ fkp.badge(w.ANSWER_BADGE, "ok") }}{% endif %}</button>
+          <span class="letter">{{ c.letter }}</span><span class="text bank" data-sort="off">{{ c.html | bank_html(exam) }}</span>{% if right %} {{ fkp.badge(w.ANSWER_BADGE, "ok") }}{% endif %}</button>
       {% endfor %}
       </div>
     </form>

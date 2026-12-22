@@ -15,7 +15,7 @@
 {% set why %}{{ w.REVEAL.why }} <span class="muted">{{ w.why_note(review) }}</span>{% endset %}
 {{ fkp.page_head(why) }}
 <div class="panel"><div class="pad explanation">
-  <div class="bank">{{ explanation | markdown }}</div>
+  <div class="bank" data-sort="off">{{ explanation | markdown }}</div>
   {% if v.sources %}<ul class="links">{% for src in v.sources %}<li>{% if src.url.startswith(('http://', 'https://')) %}<a href="{{ src.url }}" target="_blank" rel="noopener noreferrer">{{ src.title }}</a>{% else %}{{ src.title }}{% endif %}</li>{% endfor %}</ul>{% endif %}
 </div></div>
 {% endif %}
