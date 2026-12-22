@@ -6,12 +6,13 @@
 {% if not exams %}
 <div class="panel">{{ fkp.empty(text=w.NO_EXAMS ~ " " ~ w.NO_EXAMS_LINE) }}</div>
 {% else %}
-<div class="panel">
+{{ fkp.finder("exams", placeholder=w.EXAM_SEARCH_PROMPT) }}
+<div class="panel" id="exams">
   <table>
     <thead><tr><th>Exam</th><th>Title</th><th class="r">Questions imported</th></tr></thead>
     <tbody>
     {% for e in exams %}
-      <tr>
+      <tr data-q="{{ e.code }} {{ e.title }}">
         <td><a href="/x/{{ e.code }}"><b>{{ e.code | upper }}</b></a></td>
         <td data-label="Title">{{ e.title }}</td>
         <td class="r" data-label="Imported">{{ w.imported(e.count, e.totalOnSite) }}</td>

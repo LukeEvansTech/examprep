@@ -8,11 +8,13 @@ from __future__ import annotations
 
 import re
 from datetime import UTC, datetime
+from html import unescape
 from typing import Any
 from zoneinfo import ZoneInfo
 
 from examprep import play, rules
 from examprep.jsx import WS, js_round, js_trim, locale_key, parse_date_ms
+from fieldkit import find  # type: ignore[import-untyped,import-not-found]
 
 BASIS = {
     "community": "Community vote",
@@ -134,6 +136,27 @@ def _plain(html: str) -> str:
     return js_trim(re.sub(f"[{WS}]+", " ", html))
 
 
+def _strings(part: Any) -> list[str]:
+    """Every string in a transcription, whatever its gaps: the importer checks no shape."""
+    if isinstance(part, str):
+        return [part]
+    inner = part.values() if isinstance(part, dict) else part
+    return (
+        [s for p in inner for s in _strings(p)]
+        if isinstance(part, (dict, list))
+        else []
+    )
+
+
+def _words(x: dict[str, Any]) -> list[str]:
+    """What a search reads of a question: its stem, and its choices or each part's options."""
+    parts = [x["stemHtml"], *(c["html"] for c in x["choices"])]
+    text = [unescape(re.sub(r"<[^>]+>", " ", part)) for part in parts]
+    if rules.is_interactive(x):
+        text += _strings(x["enrichment"]["interactive"])
+    return text
+
+
 def _utf16_head(s: str, n: int) -> str:
     """``s.slice(0, n)`` by UTF-16 code unit; a cut surrogate pair is dropped."""
     return s.encode("utf-16-le")[: 2 * n].decode("utf-16-le", "ignore")
@@ -142,12 +165,12 @@ def _utf16_head(s: str, n: int) -> str:
 def browse(
     bank: dict[str, Any], state: dict[str, Any], filt: str, query: str
 ) -> list[dict[str, Any]]:
-    """The question list for a filter and a search (words, or ``#number``)."""
+    """The question list for a filter and a search (words of the question, its choices or the note
+    on it, or ``#number``)."""
     last = rules.last_answers(state)
-    noted = {n["questionId"] for n in state["notes"] if js_trim(n["text"])}
-    words = [w for w in re.split(f"[{WS}]+", query.lower()) if w]
+    noted = {n["questionId"]: n["text"] for n in state["notes"] if js_trim(n["text"])}
     q = js_trim(query)
-    number = int(q.lstrip("#")) if re.fullmatch(r"#?[0-9]+", q) else None
+    number = int(q.lstrip("#")) if re.fullmatch(r"#?[0-9]{1,99}", q) else None
     rows = []
     for x in bank["questions"]:
         a = last.get(x["id"])
@@ -160,12 +183,9 @@ def browse(
             "disputed": x["resolved"]["disputed"],
             "notes": x["id"] in noted,
         }.get(filt, True)
-        text = _plain(
-            x["stemHtml"] + " " + " ".join(c["html"] for c in x["choices"])
-        ).lower()
         if ok and (
             (number is not None and x["number"] == number)
-            or all(w in text for w in words)
+            or find.matches(query, *_words(x), noted.get(x["id"]))
         ):
             rows.append(
                 {

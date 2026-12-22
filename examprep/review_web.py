@@ -100,8 +100,11 @@ def mount(app: FastAPI, env: play_web.Env) -> None:
     @app.get("/x/{code}/review", response_class=HTMLResponse, dependencies=ok)
     def review_list(request: Request, code: str):
         b, st = queue(code)
-        rows = [r for r in views.browse(b, st, "all", "") if r["needsReview"]]
-        return env.page(request, "review_list.html", "exam", exam=code, rows=rows)
+        q = request.query_params.get("q", "")
+        rows = [r for r in views.browse(b, st, "all", q) if r["needsReview"]]
+        return env.page(
+            request, "review_list.html", "exam", exam=code, rows=rows, q=q.strip()
+        )
 
     @app.get("/x/{code}/review/{qid}", response_class=HTMLResponse, dependencies=ok)
     def review_one(request: Request, code: str, qid: str):

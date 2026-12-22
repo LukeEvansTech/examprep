@@ -13,6 +13,7 @@
   "total": 1,
   "title": "Review transcriptions",
   "lead": "A hotspot or drag-drop question counts in practice only once its transcribed answers are confirmed.",
+  "search_prompt": "Search text, or #number",
   "count_text": "1 question",
   "empty": null
 }

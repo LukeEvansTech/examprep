@@ -24,6 +24,7 @@
     "review": "Review transcriptions",
     "settings": "Settings"
   },
+  "search_prompt": "Exam code or title",
   "count_text": "1 exam",
   "empty": null
 }

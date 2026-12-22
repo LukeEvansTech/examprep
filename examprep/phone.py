@@ -29,7 +29,7 @@ from typing import Any
 
 import fieldkit.db as fkdb  # type: ignore[import-untyped,import-not-found]
 from fastapi import APIRouter, Depends, FastAPI, Request
-from fieldkit import api, guard  # type: ignore[import-untyped,import-not-found]
+from fieldkit import api, find, guard  # type: ignore[import-untyped,import-not-found]
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import play, play_web, review_web, rules, store, views, words
@@ -127,18 +127,22 @@ def install(  # pylint: disable=too-many-locals,too-many-statements
     @router.get("/exams")
     def exams(request: Request) -> dict[str, Any]:
         now = env.clock()
+        query = request.query_params.get("q", "")
         rows = []
         for e in store.exams(db):
-            b, st = read(e["code"])
-            rows.append(_listed(e, b, st, now))
+            if find.matches(query, e["code"], e["title"]):
+                b, st = read(e["code"])
+                rows.append(_listed(e, b, st, now))
+        empty = {"title": words.NO_EXAMS, "text": words.NO_EXAMS_LINE}
+        if query.strip():
+            empty = {"title": words.no_match(query, "exam"), "text": ""}
         return {
             **_page(rows, request),
             "title": words.TITLES["exams"],
             "titles": words.TITLES,
+            "search_prompt": words.EXAM_SEARCH_PROMPT,
             "count_text": words.counted(len(rows), "exam", "exams"),
-            "empty": (
-                None if rows else {"title": words.NO_EXAMS, "text": words.NO_EXAMS_LINE}
-            ),
+            "empty": None if rows else empty,
         }
 
     @router.get("/exams/{code}")
@@ -152,7 +156,8 @@ def install(  # pylint: disable=too-many-locals,too-many-statements
         filt = request.query_params.get("filter", "all")
         if filt not in views.FILTERS:
             raise api.Problem(400, f"filter must be one of {', '.join(views.FILTERS)}")
-        rows = views.browse(b, st, filt, request.query_params.get("q", ""))
+        query = request.query_params.get("q", "")
+        rows = views.browse(b, st, filt, query)
         out = _page(
             [
                 {
@@ -188,7 +193,7 @@ def install(  # pylint: disable=too-many-locals,too-many-statements
             "empty": (
                 words.NO_BANK
                 if not b["questions"]
-                else None if rows else words.NO_QUESTION_MATCH
+                else None if rows else words.no_match(query)
             ),
         }
 
@@ -456,7 +461,8 @@ def install(  # pylint: disable=too-many-locals,too-many-statements
     @router.get("/exams/{code}/review")
     def review_queue(request: Request, code: str) -> dict[str, Any]:
         b, st = read(code)
-        rows = [r for r in views.browse(b, st, "all", "") if r["needsReview"]]
+        query = request.query_params.get("q", "")
+        rows = [r for r in views.browse(b, st, "all", query) if r["needsReview"]]
         out = _page(
             [
                 {
@@ -473,8 +479,13 @@ def install(  # pylint: disable=too-many-locals,too-many-statements
             **out,
             "title": words.TITLES["review"],
             "lead": words.REVIEW_LEAD,
+            "search_prompt": words.SEARCH_PROMPT,
             "count_text": words.counted(len(rows), "question", "questions"),
-            "empty": None if rows else words.NOTHING_TO_REVIEW,
+            "empty": (
+                None
+                if rows
+                else words.no_match(query) if query.strip() else words.NOTHING_TO_REVIEW
+            ),
         }
 
     def waiting(b: dict[str, Any], qid: str) -> dict[str, Any]:

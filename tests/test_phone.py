@@ -735,7 +735,8 @@ def test_lists_send_their_titles_counts_and_empty_states(w):
     ]
     none = ok(w.get(f"/exams/{CODE}/questions", q="nothing like this"))
     assert (
-        none["empty"] == "No question matches." and none["count_text"] == "0 questions"
+        none["empty"] == "No question matches “nothing like this”."
+        and none["count_text"] == "0 questions"
     )
     queue = ok(w.get(f"/exams/{CODE}/review"))
     assert queue["title"] == "Review transcriptions" and queue["lead"].startswith(

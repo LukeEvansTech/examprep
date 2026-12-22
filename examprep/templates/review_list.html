@@ -4,11 +4,17 @@
 {% block main %}
 {{ fkp.page_head(w.TITLES.review, level=1, sub=w.REVIEW_LEAD,
   crumbs=[(w.ALL_EXAMS, "/"), (exam | upper, "/x/" ~ exam), (w.TITLES.review, "")]) }}
-<div class="panel">
+{% if rows or q %}
+<form class="panel filters" method="get" action="/x/{{ exam }}/review" data-live="results">
+  {{ fkp.text("q", "Search", q, type="search", grow=true, placeholder=w.SEARCH_PROMPT, label_hidden=true, aria_label=w.SEARCH_PROMPT) }}
+  {{ fkp.buttons("/x/" ~ exam ~ "/review") }}
+</form>
+{% endif %}
+<div class="panel" id="results">
 {% if not rows %}
-  {{ fkp.empty(text=w.NOTHING_TO_REVIEW) }}
+  {{ fkp.empty(text=w.no_match(q) if q else w.NOTHING_TO_REVIEW) }}
 {% else %}
-  <ul class="list">
+  <ul class="plain">
   {% for r in rows %}
     <li><a href="/x/{{ exam }}/review/{{ r.id | urlencode }}"><span class="num">{{ w.qnum(r.number) }}</span> {{ r.text }}</a></li>
   {% endfor %}
