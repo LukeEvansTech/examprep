@@ -8,7 +8,7 @@
 {% if stale %}{{ fkp.status_line([("bad", "This transcription changed since the page you used was drawn, so nothing was saved. The current version is below.")]) }}{% endif %}
 <div class="panel"><form class="pad" method="post" action="/x/{{ exam }}/review/{{ q.id | urlencode }}">
   <input type="hidden" name="rev" value="{{ rev }}">
-  <div class="stem bank">{{ q.stemHtml | bank_html(exam) }}</div>
+  <div class="stem bank" data-sort="off">{{ q.stemHtml | bank_html(exam) }}</div>
   {% if q.suggestedImage %}<p><a href="/img/{{ exam }}/{{ q.suggestedImage | urlencode }}" target="_blank" rel="noopener noreferrer">{{ w.ANSWER_IMAGE }}</a></p>{% endif %}
   {% if inter.context %}<pre class="context">{{ inter.context }}</pre>{% endif %}
   <p class="muted">{{ w.REVIEW_HOW }}</p>
@@ -23,7 +23,7 @@
   {% set legend %}{{ item.label }}{% if item.docsAnswer and item.docsAnswer != item.answer %} &middot; {{ w.DOCS_DIFFER }}{% endif %}{% endset %}
   {{ fkp.radios("item-" ~ at, legend, ns.choices, ns.current, cls="radios boxed") }}
   {% endfor %}
-  {% if q.enrichment.explanation %}<div class="explanation bank">{{ q.enrichment.explanation | markdown }}</div>{% endif %}
+  {% if q.enrichment.explanation %}<div class="explanation bank" data-sort="off">{{ q.enrichment.explanation | markdown }}</div>{% endif %}
   {{ fkp.button(w.CONFIRM_REVIEW, "primary", name="action", value="accept") }}
   {{ fkp.button(w.REJECT_REVIEW, name="action", value="reject", novalidate=true) }}
 </form></div>

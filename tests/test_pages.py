@@ -539,11 +539,12 @@ def test_bank_tables_and_code_sit_inside_the_bank_wrapper(tmp_path):
             .text
         )
     wrapped = re.search(
-        r'<div class="stem bank">(.*?)</div>\s*\n', page, re.DOTALL
+        r'<div class="stem bank" data-sort="off">(.*?)</div>\s*\n', page, re.DOTALL
     ).group(1)
     assert (
         "<table><thead><tr><th>H</th></tr></thead><tr><td>c</td></tr></table>"
         in wrapped
     )
     assert f"<pre>{long}</pre>" in wrapped
-    assert page.count('class="text bank"') == 4 and 'class="bank">' in page
+    assert page.count('class="text bank" data-sort="off"') == 4
+    assert 'class="bank" data-sort="off">' in page

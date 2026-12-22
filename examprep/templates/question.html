@@ -9,7 +9,7 @@
 {{ fkp.status_line([("warn" if v.disputed else "ok", line)]) }}
 
 <div class="panel"><div class="pad">
-  <div class="stem bank">{{ q.stemHtml | bank_html(exam) }}</div>
+  <div class="stem bank" data-sort="off">{{ q.stemHtml | bank_html(exam) }}</div>
   {% if interactive %}
     {% if interactive.context %}<pre class="context">{{ interactive.context }}</pre>{% endif %}
     {% if v.needsReview %}<p class="muted">{{ w.NOT_REVIEWED }}</p>{% endif %}
@@ -23,7 +23,7 @@
     {% if q.pick > 1 %}<p class="muted">{{ w.choose(q.pick) }}</p>{% endif %}
     <ul class="choices">
     {% for c in q.choices %}
-      <li class="{{ 'right' if v.want and c.letter in v.want }}"><span class="letter">{{ c.letter }}</span><span class="text bank">{{ c.html | bank_html(exam) }}</span>{% if v.want and c.letter in v.want %} {{ fkp.badge(w.ANSWER_BADGE, "ok") }}{% endif %}</li>
+      <li class="{{ 'right' if v.want and c.letter in v.want }}"><span class="letter">{{ c.letter }}</span><span class="text bank" data-sort="off">{{ c.html | bank_html(exam) }}</span>{% if v.want and c.letter in v.want %} {{ fkp.badge(w.ANSWER_BADGE, "ok") }}{% endif %}</li>
     {% endfor %}
     </ul>
   {% endif %}
