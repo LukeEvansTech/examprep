@@ -228,5 +228,12 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
     phone.install(app, env, s.common.timezone)
     # No runs: status has no run and the runs list is empty. Mounted after the app's own
     # handlers, so the phone's routes get its error shape.
-    phone_api.mount(app, name="examprep", version=version, db=db, ledger=False)
+    phone_api.mount(
+        app,
+        name="examprep",
+        version=version,
+        db=db,
+        ledger=False,
+        common=s.common,
+    )
     return app

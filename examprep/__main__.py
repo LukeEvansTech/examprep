@@ -5,6 +5,8 @@ from __future__ import annotations
 import os
 import sys
 
+from fieldkit import logs  # type: ignore[import-untyped,import-not-found]
+
 from .config import Settings
 from .web import create_app
 
@@ -16,10 +18,12 @@ def main(argv: list[str]) -> int:
         return 2
     import uvicorn  # pylint: disable=import-outside-toplevel
 
+    logs.setup()
     uvicorn.run(
         create_app(Settings.load()),
         host=os.environ.get("HOST", "127.0.0.1"),
         port=int(os.environ.get("PORT", "8080")),
+        log_config=None,
     )
     return 0
 

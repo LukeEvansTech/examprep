@@ -56,7 +56,8 @@ per route, from an invented exam.
 
 A phone registers for notifications with `PUT /api/v1/devices/<token>` and withdraws with
 `DELETE` (the shared `fieldkit` routes, kept in the `fk_devices` table), and reads
-`/api/v1/notifications`, which is empty: the app sends no notification yet.
+`/api/v1/notifications`. The app's only notification tells of a crash or hang the phone app reported to
+`POST /api/v1/diagnostics`.
 
 ## Development
 
