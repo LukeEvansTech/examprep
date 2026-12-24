@@ -174,9 +174,10 @@ def start(  # pylint: disable=too-many-arguments,too-many-positional-arguments
     return save(ctx, s)
 
 
-def grade(ctx: Ctx, s: Session, ids: list[str], at: datetime) -> None:
+def grade(ctx: Ctx, s: Session, ids: list[str], at: datetime) -> bool:
     """Grade the given answers: one ``answers`` row per question per session (so a repeat adds
-    nothing) and one move of the question's card."""
+    nothing) and one move of the question's card. True when any was not there before."""
+    added = False
     for qid in ids:
         q = ctx.by_id.get(qid)
         if q is None:
@@ -198,11 +199,16 @@ def grade(ctx: Ctx, s: Session, ids: list[str], at: datetime) -> None:
         )
         if not fresh:
             continue  # this session already graded the question: do not move the card twice
+        added = True
+        card = next((r for r in ctx.state["srs"] if r["questionId"] == qid), None)
+        if card and card["at"] >= stamp(at):
+            continue  # an answer sent late: the card has moved since
         row = srs.next_srs(qid, s["exam"], ctx.state["srs"], correct, at)
         store.put_srs(ctx.c, ctx.user_id, row, srs.card_json(row["card"]))
         ctx.state["srs"] = [r for r in ctx.state["srs"] if r["questionId"] != qid] + [
             row
         ]
+    return added
 
 
 def complete(q: dict[str, Any], g: str) -> bool:
@@ -441,14 +447,15 @@ def grades(ctx: Ctx, s: Session) -> dict[str, dict[str, Any]]:
     }
 
 
-def _result_revision(q: rules.Q) -> str:
+def layout_rev(q: rules.Q) -> str:
+    """A fingerprint of what a person answers: the question and its choices, no votes."""
     return fingerprint(store.dumps(rules.answer_layout(q)), short=True)
 
 
 def can_open(ctx: Ctx, row: dict[str, Any]) -> bool:
     """Only link to an answer layout that still matches the graded row."""
     current = ctx.by_id.get(row["id"])
-    return current is not None and row["revision"] == _result_revision(current)
+    return current is not None and row["revision"] == layout_rev(current)
 
 
 def results(ctx: Ctx, s: Session) -> dict[str, Any]:
@@ -466,7 +473,7 @@ def results(ctx: Ctx, s: Session) -> dict[str, Any]:
             {
                 "id": q["id"],
                 "number": q["number"],
-                "revision": _result_revision(q),
+                "revision": layout_rev(q),
                 "ok": (
                     grade_row["correct"]
                     if grade_row

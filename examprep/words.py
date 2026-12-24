@@ -26,6 +26,7 @@ RESET_NOTE = (
     " answers stay."
 )
 DONE, FINISH_YES = "Done", "Finish the exam"
+POSITION, SCORE = "{number} / {total}", "{right} / {total} ({pct}%)"
 SEE_ITEMS = "see the marked items"  # the answer line of a revealed item question
 SEE_ITEMS_BELOW = "see the items below"  # the same on the question page
 ANSWER_BADGE, FLAGGED = "Answer", "Flagged"
@@ -251,7 +252,7 @@ def imported(count: int, total: int) -> str:
     return f"{count} of {total} questions imported"
 
 
-def resume(mode: str, answered: int, total: int) -> str:
+def resume(mode: str, answered: int | str, total: int | str) -> str:
     """The exam page's line about the open session."""
     name = mode.lower()
     article = "An" if name[:1] in "aeiou" else "A"
@@ -320,7 +321,7 @@ def outcome(ok: bool | None) -> str:
 
 def position(index: int, total: int) -> str:
     """Where the session is, ``index`` counted from 0."""
-    return f"{index + 1} / {total}"
+    return POSITION.format(number=index + 1, total=total)
 
 
 def time_left(clock: str) -> str:
@@ -360,7 +361,7 @@ def finish_prompt(left: int) -> str | None:
 
 def score(right: int, total: int, pct: int) -> str:
     """A finished session's score."""
-    return f"{right} / {total} ({pct}%)"
+    return SCORE.format(right=right, total=total, pct=pct)
 
 
 def finished(mode: str) -> str:
@@ -398,3 +399,20 @@ def shown(n: int, total: int) -> str:
 
 
 QUESTION_CHANGED = "The question changed. Reload it or update the app."
+
+
+# The player's words for a session the phone plays by itself. It fills in the braces.
+OFFLINE = {
+    "position": POSITION,
+    "score": SCORE,
+    "previous": PREVIOUS,
+    "next": NEXT,
+    "finish": FINISH,
+    "show_answer": show_label(False),
+    "check_answer": show_label(True),
+    "done": DONE,
+    "unanswered": UNANSWERED,
+    "right": {"text": outcome(True), "result": right_word(True), "tone": tone(True)},
+    "wrong": {"text": outcome(False), "result": right_word(False), "tone": tone(False)},
+    "none": {"text": outcome(None), "result": right_word(False), "tone": tone(False)},
+}

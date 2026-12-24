@@ -38,6 +38,7 @@
     }
   ],
   "navigator_close": "Close",
+  "study": null,
   "question": {
     "id": "enb-2",
     "number": 2,

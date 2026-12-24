@@ -8,6 +8,7 @@ from typing import Any
 
 from fastapi import Request
 from fieldkit import api  # type: ignore[import-untyped,import-not-found]
+from fieldkit.db import fingerprint  # type: ignore[import-untyped,import-not-found]
 
 from . import play, play_web, review_web, rules, store, views, words
 from .jsx import parse_date_ms
@@ -62,6 +63,62 @@ def _listed(e: dict[str, Any], b: dict[str, Any], st: dict[str, Any], now) -> di
         "in_progress": _resume(st),
         "to_review": to_review,
         "to_review_text": words.to_review(to_review),
+    }
+
+
+def _kept(b: dict[str, Any], st: dict[str, Any], now: datetime) -> dict[str, str]:
+    """What the phone compares with the copies it has. The bank's own content counts, since its
+    ``importedAt`` is the file's word; so do the cards due, which change by the clock alone.
+    """
+    own = [
+        [(r["questionId"], r["at"]) for r in st[k]]
+        for k in ("overrides", "reviews", "notes")
+    ]
+    said = [words.OFFLINE, words.REVEAL]
+    questions = fingerprint(
+        store.dumps([b["exam"], b["questions"], own, said]), short=True
+    )
+    marks = [questions, store.progress_mark(st), sorted(rules.due_ids(st, now))]
+    return {
+        "questions": questions,
+        "picks": fingerprint(store.dumps(marks), short=True),
+    }
+
+
+def _study(ctx: play.Ctx, s: play.Session) -> dict[str, Any] | None:
+    """Where a study session stands, for the phone to carry on without a connection. ``picks`` is as
+    ``offline.Late`` has it. ``None`` when a question shown has since changed in the bank: the
+    phone has only the new one."""
+
+    def picks(q: dict[str, Any]) -> list[int]:
+        given = s["given"].get(q["id"], "")
+        if not given:
+            return []
+        if not rules.is_interactive(q):
+            return [i for i, c in enumerate(q["choices"]) if c["letter"] in given]
+        items = q["enrichment"]["interactive"]["items"]
+        return [
+            it["options"].index(part) if part in it["options"] else -1
+            for it, part in zip(items, given.split(rules.SEP))
+        ]
+
+    qs = play.questions(ctx, s)
+    for i in s.get("reveals", {}):
+        old, new = s["reveals"][i]["question"], ctx.by_id.get(i)
+        if new is None or play.layout_rev(old) != play.layout_rev(new):
+            return None
+    return {
+        "mode": s["mode"],
+        "ids": [q["id"] for q in qs],
+        "answers": [
+            {
+                "id": q["id"],
+                "picks": picks(q),
+                "checked": bool(s["checked"].get(q["id"])),
+            }
+            for q in qs
+            if s["given"].get(q["id"]) or s["checked"].get(q["id"])
+        ],
     }
 
 
@@ -169,6 +226,7 @@ def _exam(b: dict[str, Any], st: dict[str, Any], tz: str, now: datetime) -> dict
             "seen": store.progress_mark(st),
             "prompt": words.reset_prompt(review_web.reset_count(st)),
         },
+        "offline": _kept(b, st, now),
     }
 
 
@@ -274,6 +332,7 @@ def _playing(ctx: play.Ctx, s: play.Session) -> dict[str, Any]:
             else []
         ),
         "navigator_close": words.CLOSE if exam else None,
+        "study": None if exam else _study(ctx, s),
         "question": None,
         "empty": words.NO_MATCH if p["q"] is None else None,
     }
