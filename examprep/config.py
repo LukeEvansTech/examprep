@@ -19,6 +19,7 @@ class Settings:
     sign_out_url: str = (
         ""  # where whatever signs people in signs them out; empty shows no link
     )
+    reminder: str = ""  # cron times of the due-for-review alert; empty sends none
 
     @property
     def db_path(self) -> Path:
@@ -55,4 +56,5 @@ class Settings:
             upload_key=config.env_str("EXAMPREP_UPLOAD_KEY"),
             allowed_hosts=config.env_str("EXAMPREP_ALLOWED_HOSTS"),
             sign_out_url=config.env_str("EXAMPREP_SIGN_OUT_URL"),
+            reminder=config.env_str("EXAMPREP_REMINDER"),
         )

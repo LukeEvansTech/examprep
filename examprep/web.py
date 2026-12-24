@@ -70,7 +70,10 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
     tpl.env.filters["bank_html"] = lambda html, exam: Markup(sanitize(html, exam))
     tpl.env.filters["markdown"] = lambda text: Markup(md(text))
     tpl.env.filters["topic"] = views.short_topic
-    tabs = [("exams", words.TITLES["exams"], "/")]
+    tabs = [
+        ("exams", words.TITLES["exams"], "/"),
+        ("notifications", words.NOTIFICATIONS, "/notifications"),
+    ]
     pages.register(tpl.env, "examprep", tabs, tz=s.common.timezone)
     version = s.common.version
     tpl.env.globals["sign_out_url"] = s.sign_out_url
@@ -79,9 +82,11 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
     def page(request: Request, name: str, nav: str, status: int = 200, **ctx: Any):
         base = {"nav": nav, "version": version, "exam": None, "status": status}
         if code := ctx.get("exam"):
-            base["tabs"] = tabs + [
+            base["tabs"] = [
+                tabs[0],
                 ("exam", code.upper(), f"/x/{code}"),
                 ("browse", words.TITLES["questions"], f"/x/{code}/browse"),
+                *tabs[1:],
             ]
         return tpl.TemplateResponse(request, name, base | ctx, status_code=status)
 
@@ -121,7 +126,7 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
             figures = {}
         return {"info": info, **figures}
 
-    # no last-success gauge: nothing here runs on a schedule
+    # no last-success gauge: the reminder is the only schedule, and it keeps no run ledger
     metrics.mount(app, "examprep", version, None, _gauges, db=db)
     # the earlier app's path, so its probes keep passing
     app.get("/api/health")(lambda: metrics.health(version))
@@ -199,6 +204,18 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
             before=qs[at - 1] if at else None,
             after=qs[at + 1] if at + 1 < len(qs) else None,
         )
+
+    pages.notifications_page(
+        app,
+        tpl,
+        db=db,
+        title=words.NOTIFICATIONS,
+        context=lambda _request: {
+            "nav": "notifications",
+            "version": version,
+            "exam": None,
+        },
+    )
 
     @app.get("/img/{code}/{name}")
     def image(request: Request, code: str, name: str):
