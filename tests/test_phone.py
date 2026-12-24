@@ -830,3 +830,95 @@ def test_the_new_words_are_the_pages_own(w):
 def test_result_names_the_pass_mark():
     assert words.pass_at(True, 70) == "Passed · pass mark 70%"
     assert words.pass_at(False, 70) == "Failed · pass mark 70%"
+
+
+def refused(r, status, said):
+    assert r.status_code == status, r.text
+    assert said in r.json()["error"]
+    return r.json()
+
+
+def test_leaving_a_session_needs_it_finished_and_as_shown(w):
+    done = f"/exams/{CODE}/sessions/s-1/done"
+    refused(w.post(done, {"seen": "x"}), 404, words.NO_SESSION)
+    refused(
+        w.post(f"/exams/{CODE}/sessions/s-1/finish", {"seen": "x"}),
+        404,
+        words.NO_SESSION,
+    )
+    s = w.start()
+    before = w.stored()
+    refused(w.move(s, "done"), 422, "has not finished")
+    stale = refused(w.move({**s, "seen": "old"}, "done"), 409, "changed")
+    assert stale["current"] == {"sid": s["sid"], "version": s["seen"]}
+    refused(w.move({**s, "sid": "another"}, "done"), 409, "changed")
+    assert w.stored() == before
+
+
+def test_a_shown_answer_is_not_picked_or_shown_again(w):
+    s = w.start()
+    s = ok(w.move(s, "show", qid="enb-1"))
+    before = w.stored()
+    refused(w.move(s, "pick", qid="enb-1", letter="B"), 422, "already shown")
+    refused(w.move(s, "show", qid="enb-1"), 422, "already shown")
+    assert w.stored() == before
+
+
+def test_question_writes_refuse_an_unknown_question_and_a_long_note(w):
+    before = w.stored()
+    at = f"/exams/{CODE}/questions"
+    note = {"seen": "", "text": "x"}
+    refused(w.put(f"{at}/nope/flag", {"flagged": True}), 404, "No question")
+    refused(w.put(f"{at}/nope/note", note), 404, "No question")
+    refused(w.put(f"{at}/enb-1/note", {**note, "text": "x" * 20001}), 422, "20000")
+    assert w.stored() == before
+    ok(w.put(f"{at}/enb-1/note", {**note, "text": "x" * 20000}))
+
+
+def test_review_rejects_keeps_out_and_refuses_what_does_not_wait(w):
+    at = f"/exams/{CODE}/review"
+    seen = ok(w.get(f"{at}/enb-5"))["seen"]
+    refused(w.get(f"{at}/enb-4"), 422, "no longer waits")
+    refused(w.get(f"{at}/enb-1"), 404, "No transcribed question")
+    refused(
+        w.post(f"{at}/enb-5", {"seen": seen, "action": "skip"}), 422, "accept or reject"
+    )
+    assert w.stored()["reviews"] == []
+    left = ok(w.post(f"{at}/enb-5", {"seen": seen, "action": "reject"}))
+    assert [r["id"] for r in left["items"]] == ["enb-5"]
+    assert [(r["status"], r["items"]) for r in w.stored()["reviews"]] == [
+        ("unreviewed", None)
+    ]
+
+
+def test_a_session_whose_questions_are_all_gone_can_only_be_left(w):
+    w.start()
+    with w.db.tx() as c:
+        c.execute("UPDATE questions SET archived = 1")
+    s = w.session()
+    assert (s["question"], s["empty"]) == (None, words.NO_MATCH)
+    assert s["actions"] == {"done": words.DONE}
+    assert ok(w.move(s, "done"))["in_progress"] is None
+
+
+def test_the_forms_refuse_an_unknown_start_and_an_override_from_an_old_player(w):
+    page = f"/x/{CODE}"
+    assert w.client.post(f"{page}/start", data={"start": "all"}).status_code == 400
+    r = w.client.post(
+        f"{page}/play/finish", data={"sid": "s-1"}, follow_redirects=False
+    )
+    assert r.headers["location"] == page  # no session: back to the exam
+    s = ok(w.move(w.start(), "show", qid="enb-1"))
+    before = w.stored()
+    form = {
+        "back": f"{page}/play",
+        "answer": "C",
+        "question_revision": s["question"]["question_revision"],
+        "seen": "old",
+    }
+    r = w.client.post(f"{page}/q/enb-1/override", data=form)
+    assert r.status_code == 409 and w.stored() == before
+    form["seen"] = s["seen"]
+    r = w.client.post(f"{page}/q/enb-1/override", data=form, follow_redirects=False)
+    assert r.status_code == 303
+    assert [o["answer"] for o in w.stored()["overrides"]] == ["C"]
