@@ -40,8 +40,9 @@ class Late(BaseModel):
 
 def questions_kept(ctx: play.Ctx) -> dict[str, Any]:
     """Every playable question, revealed with nothing chosen, and the words of the player."""
-    # no answers: a question here is not of any session, and each would search them all
-    plain = replace(ctx, state={**ctx.state, "answers": []})
+    # no answers: a question here is not of any session, and each would search them all.
+    # No flags: the player shows none once revealed, and each one set would send every question again.
+    plain = replace(ctx, state={**ctx.state, "answers": [], "flags": []})
     out = []
     for q in ctx.bank["questions"]:
         if not rules.playable(q, ctx.state):
@@ -148,7 +149,8 @@ def record(ctx: play.Ctx, sid: str, qid: str, body: Late) -> dict[str, bool]:
                 **s,  # type: ignore[dict-item]
                 "given": {**s["given"], qid: given},  # type: ignore[index]
                 "checked": {**s["checked"], qid: True},  # type: ignore[index]
-                "index": s["ids"].index(qid),  # type: ignore[index]
+                # only onward: the session may have moved past this one on the web since
+                "index": max(s["index"], s["ids"].index(qid)),  # type: ignore[index]
             },
         )
     return {"counted": counted}

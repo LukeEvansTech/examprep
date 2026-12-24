@@ -5,7 +5,6 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from typing import Any
-from zoneinfo import ZoneInfo
 
 from fastapi import Request
 from fieldkit import api  # type: ignore[import-untyped,import-not-found]
@@ -67,27 +66,29 @@ def _listed(e: dict[str, Any], b: dict[str, Any], st: dict[str, Any], now) -> di
     }
 
 
-def _kept(
-    b: dict[str, Any], st: dict[str, Any], tz: str, now: datetime
-) -> dict[str, str]:
-    """What the phone compares with the copies it has. A card falls due by the clock, so the
-    picks are also new each day."""
+def _kept(b: dict[str, Any], st: dict[str, Any], now: datetime) -> dict[str, str]:
+    """What the phone compares with the copies it has. The bank's own content counts, since its
+    ``importedAt`` is the file's word; so do the cards due, which change by the clock alone.
+    """
     own = [
         [(r["questionId"], r["at"]) for r in st[k]]
         for k in ("overrides", "reviews", "notes")
     ]
-    today = now.astimezone(ZoneInfo(tz)).date().isoformat()
-    questions = fingerprint(store.dumps([b["importedAt"], own]), short=True)
-    marks = [questions, store.progress_mark(st), today]
+    said = [words.OFFLINE, words.REVEAL]
+    questions = fingerprint(
+        store.dumps([b["exam"], b["questions"], own, said]), short=True
+    )
+    marks = [questions, store.progress_mark(st), sorted(rules.due_ids(st, now))]
     return {
         "questions": questions,
         "picks": fingerprint(store.dumps(marks), short=True),
     }
 
 
-def _study(ctx: play.Ctx, s: play.Session) -> dict[str, Any]:
+def _study(ctx: play.Ctx, s: play.Session) -> dict[str, Any] | None:
     """Where a study session stands, for the phone to carry on without a connection. ``picks`` is as
-    ``offline.Late`` has it."""
+    ``offline.Late`` has it. ``None`` when a question shown has since changed in the bank: the
+    phone has only the new one."""
 
     def picks(q: dict[str, Any]) -> list[int]:
         given = s["given"].get(q["id"], "")
@@ -101,7 +102,11 @@ def _study(ctx: play.Ctx, s: play.Session) -> dict[str, Any]:
             for it, part in zip(items, given.split(rules.SEP))
         ]
 
-    qs = [ctx.by_id[i] for i in s["ids"] if i in ctx.by_id]
+    qs = play.questions(ctx, s)
+    for i in s.get("reveals", {}):
+        old, new = s["reveals"][i]["question"], ctx.by_id.get(i)
+        if new is None or play.layout_rev(old) != play.layout_rev(new):
+            return None
     return {
         "mode": s["mode"],
         "ids": [q["id"] for q in qs],
@@ -221,7 +226,7 @@ def _exam(b: dict[str, Any], st: dict[str, Any], tz: str, now: datetime) -> dict
             "seen": store.progress_mark(st),
             "prompt": words.reset_prompt(review_web.reset_count(st)),
         },
-        "offline": _kept(b, st, tz, now),
+        "offline": _kept(b, st, now),
     }
 
 

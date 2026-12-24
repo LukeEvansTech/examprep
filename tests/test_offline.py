@@ -218,7 +218,37 @@ def test_the_exam_says_when_what_the_phone_keeps_is_old(w):
     second = now()
     assert second["questions"] == first["questions"]
     assert second["picks"] != first["picks"]
-    w.now += timedelta(days=1)
+    assert now() == second  # the same until something changes
+    w.now += timedelta(days=30)  # the card falls due
     assert now()["picks"] != second["picks"]
     ok(w.put(f"{AT}/questions/enb-1/note", {"seen": "", "text": "Mine"}))
     assert now()["questions"] != first["questions"]
+    third = now()
+    ok(w.put(f"{AT}/questions/enb-1/flag", {"flagged": True}))
+    assert (
+        now()["questions"] == third["questions"]
+    )  # the player shows no flag once revealed
+    bank = copy.deepcopy(BANK)
+    bank["questions"][0]["votes"] = [{"answer": "C", "votes": 9, "percent": 100}]
+    with w.db.tx() as c:
+        store.import_bank(c, bank, "2026-01-02T08:30:00.000Z")
+    assert (
+        now()["questions"] != third["questions"]
+    )  # the file's own import date is the same
+
+
+def test_a_late_answer_never_moves_the_open_session_back(w):
+    s = w.start("study-number")
+    s = ok(w.move(s, "go", to=3))
+    ok(send(w, "enb-1", [1], sid=s["sid"], age=60))
+    assert w.session()["position"] == "4 / 4"
+
+
+def test_a_session_with_a_question_since_changed_is_not_carried_on_offline(w):
+    s = w.start("study-number")
+    ok(w.move(s, "pick", qid="enb-1", letter="B"))
+    bank = copy.deepcopy(BANK)
+    bank["questions"][0]["choices"].reverse()
+    with w.db.tx() as c:
+        store.import_bank(c, bank, "2026-01-02T08:30:00.000Z")
+    assert w.session()["study"] is None
