@@ -69,6 +69,7 @@ TITLES = {
     "review": "Review transcriptions",
     "settings": "Settings",
 }
+NOTIFICATIONS = "Notifications"  # the web page of sent alerts; the phone words its own
 ALL_EXAMS = "All exams"  # the first breadcrumb and the error page's button
 # The exam page's sections.
 HEADINGS = {
@@ -102,6 +103,7 @@ FILTER_LABELS = {
     "disputed": "Disputed",
     "notes": "Notes",
 }
+DUE_ALERT = "Due for review"  # the reminder's title, before the count
 CLOSE = "Close"  # the phone's navigator sheet
 REVIEW_LEAD = (
     "A hotspot or drag-drop question counts in practice only once its transcribed answers"
