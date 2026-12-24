@@ -12,6 +12,7 @@ import hmac
 import json
 import logging
 import re
+import sqlite3
 from collections.abc import Callable
 from datetime import datetime
 from typing import Any
@@ -69,7 +70,7 @@ def _question_ok(q: Any) -> bool:
     )
 
 
-def _payload_ok(code: str, p: Any) -> bool:
+def payload_ok(code: str, p: Any) -> bool:
     exam = p.get("exam") if isinstance(p, dict) else None
     return (
         EXAM_CODE.fullmatch(code) is not None
@@ -79,6 +80,30 @@ def _payload_ok(code: str, p: Any) -> bool:
         and isinstance(p.get("importedAt"), str)
         and all(_question_ok(q) for q in p["questions"])
     )
+
+
+def save_bank(
+    db: DB,
+    p: dict[str, Any],
+    clock: Callable[[], datetime],
+    check: Callable[[sqlite3.Connection], None] | None = None,
+) -> dict[str, int]:
+    """Import a bank whose shape ``payload_ok`` accepted, in one transaction. ``check`` runs
+    before the commit; what it raises rolls the import back."""
+    with db.tx() as c:
+        c.execute("BEGIN IMMEDIATE")
+        now = clock()
+        play.preserve_results(c, p, now)
+        done = store.import_bank(c, p, play.stamp(now))
+        if check:
+            check(c)
+        return done
+
+
+def save_image(db: DB, code: str, name: str, mime: str, data: bytes) -> None:
+    """Store one image whose name and type the caller checked."""
+    with db.tx() as c:
+        store.put_image(c, code, name, mime, data)
 
 
 def mount(app: FastAPI, db: DB, key: str, clock: Callable[[], datetime]) -> None:
@@ -92,18 +117,11 @@ def mount(app: FastAPI, db: DB, key: str, clock: Callable[[], datetime]) -> None
             p = json.loads(await request.body())
         except ValueError:
             p = None  # the TypeScript answers 500 here; a bad body is the sender's fault
-        if not _payload_ok(code, p):
+        if not payload_ok(code, p):
             return _error(400, "bad payload")
 
-        def run() -> dict[str, int]:
-            with db.tx() as c:
-                c.execute("BEGIN IMMEDIATE")
-                now = clock()
-                play.preserve_results(c, p, now)
-                return store.import_bank(c, p, play.stamp(now))
-
         try:
-            return await asyncio.to_thread(run)
+            return await asyncio.to_thread(save_bank, db, p, clock)
         except store.OverrideConflict as exc:
             return _error(409, str(exc))
         except store.ConflictingQuestion:
@@ -123,9 +141,5 @@ def mount(app: FastAPI, db: DB, key: str, clock: Callable[[], datetime]) -> None
         if mime is None:
             return _error(415, "not a PNG, JPEG, GIF or WebP image")
 
-        def run() -> None:
-            with db.tx() as c:
-                store.put_image(c, code, name, mime, data)
-
-        await asyncio.to_thread(run)
+        await asyncio.to_thread(save_image, db, code, name, mime, data)
         return {"ok": True}

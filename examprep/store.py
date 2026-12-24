@@ -422,6 +422,41 @@ def reset_progress(c: sqlite3.Connection, user_id: int, exam: str, at: str) -> i
     return n + 1
 
 
+def removal_mark(c: sqlite3.Connection, b: dict[str, Any], st: dict[str, Any]) -> str:
+    """A fingerprint of what removing an exam deletes: its bank and images, the progress a reset
+    would delete, and the notes, own answers and reviews, which a reset keeps."""
+    exam = b["exam"]["code"]
+    kept = [[(r["questionId"], r["at"]) for r in st[k]] for k in ("notes", "overrides")]
+    for sql in (
+        f"SELECT question_id, at FROM reviews WHERE {IN_EXAM} ORDER BY 1",
+        "SELECT name, length(bytes) FROM images WHERE exam = ? ORDER BY 1",
+    ):
+        kept.append([tuple(r) for r in c.execute(sql, (exam,))])
+    return fingerprint(dumps([question_rev(b), progress_mark(st), kept]), short=True)
+
+
+def remove_exam(c: sqlite3.Connection, exam: str) -> None:
+    """Delete an exam, its images and everyone's progress, notes and own answers in it."""
+    c.execute(
+        "DELETE FROM kv WHERE key IN (SELECT 'pass:' || user_id || ':' || id FROM results"
+        " WHERE exam = ?) OR key IN (SELECT 'changed:' || id FROM questions WHERE exam = ?)",
+        (exam, exam),
+    )
+    for table in ("overrides", "notes", "flags", "reviews"):
+        c.execute(f"DELETE FROM {table} WHERE {IN_EXAM}", (exam,))
+    for table in (
+        "answers",
+        "srs",
+        "results",
+        "sessions",
+        "resets",
+        "images",
+        "questions",
+    ):
+        c.execute(f"DELETE FROM {table} WHERE exam = ?", (exam,))
+    c.execute("DELETE FROM exams WHERE code = ?", (exam,))
+
+
 def put_image(
     c: sqlite3.Connection, exam: str, name: str, mime: str, data: bytes
 ) -> None:

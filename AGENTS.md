@@ -1,7 +1,8 @@
 # AGENTS.md
 
-Examprep is studied in, not run on a schedule, and it sends no alert or mail.
-By fieldkit's `APP.md` ("An app that does less, or more") that means no run ledger, no Runs or Notifications tab, and `serve` as the only command.
+Examprep is studied in: it collects nothing, so it has no run, and it sends no mail.
+Its only scheduled work is the due-for-review alert (`remind.py`).
+By fieldkit's `APP.md` ("An app that does less, or more") that means no run ledger and no Runs tab. The commands are `serve`, `remind` (check for due questions now) and `push-test`.
 
 ## Where things are
 
@@ -10,9 +11,11 @@ By fieldkit's `APP.md` ("An app that does less, or more") that means no run ledg
 - `db.py`: the schema. `store.py`: every query.
 - `web.py`: the read pages. `play.py` and `play_web.py`: playing a session. `review_web.py`: the review queue and reset.
 - `api.py`: the importer's two upload routes, behind the Bearer key.
+- `banks_web.py`: the web page that uploads a bank and its images and removes an exam. Its import is `api.save_bank`, the importer's own.
 - `phone.py`: the phone app's JSON under `/api/v1`, through the same functions as the forms.
   `words.py`: every word the pages and the phone show; neither words anything itself.
 - Which hostnames and origins the routes accept is `fieldkit.guard`: `HostGuard` middleware in `web.py` (every route but `/health`, `/api/health` and `/metrics`) and `guard.same_origin` on the routes that write.
+- `remind.py`: the due-for-review alert, on the schedule in `EXAMPREP_REMINDER`. It counts the questions a spaced repetition session would serve as due at that moment. The exam page's Due tile also counts a transcription waiting for review, which no session serves.
 - `rules.py`, `resolve.py`, `srs.py`: grading, picking, the answer rule and spaced repetition.
 - `sw.js`: the script that removes the service worker the earlier app installed.
 - `tests/*-oracle.json` record what the earlier TypeScript app did; the tests replay them.
@@ -33,7 +36,7 @@ By fieldkit's `APP.md` ("An app that does less, or more") that means no run ledg
 
 ## Different from the other apps, on purpose
 
-Beyond what `APP.md` allows an app with no runs and no alerts:
+Beyond what `APP.md` allows an app with no runs:
 
 - `static/examprep.css` holds only the exam player's own pieces (choice buttons, the question navigator, the vote bar, bank text); none of it repeats the shared sheet. Each belongs in fieldkit once it has a macro for it.
 - The previous and next links on a question page are written in `question.html`: the shared `pager` macro counts pages, not neighbours.

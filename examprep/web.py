@@ -33,7 +33,18 @@ from fieldkit.db import DB  # type: ignore[import-untyped,import-not-found]
 from markupsafe import Markup
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import api, phone, play, play_web, review_web, rules, store, views, words
+from . import (
+    api,
+    banks_web,
+    phone,
+    play,
+    play_web,
+    review_web,
+    rules,
+    store,
+    views,
+    words,
+)
 from .config import Settings
 from .db import open_db
 from .md import md
@@ -70,7 +81,10 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
     tpl.env.filters["bank_html"] = lambda html, exam: Markup(sanitize(html, exam))
     tpl.env.filters["markdown"] = lambda text: Markup(md(text))
     tpl.env.filters["topic"] = views.short_topic
-    tabs = [("exams", words.TITLES["exams"], "/")]
+    tabs = [
+        ("exams", words.TITLES["exams"], "/"),
+        ("notifications", words.NOTIFICATIONS, "/notifications"),
+    ]
     pages.register(tpl.env, "examprep", tabs, tz=s.common.timezone)
     version = s.common.version
     tpl.env.globals["sign_out_url"] = s.sign_out_url
@@ -79,9 +93,11 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
     def page(request: Request, name: str, nav: str, status: int = 200, **ctx: Any):
         base = {"nav": nav, "version": version, "exam": None, "status": status}
         if code := ctx.get("exam"):
-            base["tabs"] = tabs + [
+            base["tabs"] = [
+                tabs[0],
                 ("exam", code.upper(), f"/x/{code}"),
                 ("browse", words.TITLES["questions"], f"/x/{code}/browse"),
+                *tabs[1:],
             ]
         return tpl.TemplateResponse(request, name, base | ctx, status_code=status)
 
@@ -121,7 +137,7 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
             figures = {}
         return {"info": info, **figures}
 
-    # no last-success gauge: nothing here runs on a schedule
+    # no last-success gauge: the reminder is the only schedule, and it keeps no run ledger
     metrics.mount(app, "examprep", version, None, _gauges, db=db)
     # the earlier app's path, so its probes keep passing
     app.get("/api/health")(lambda: metrics.health(version))
@@ -200,6 +216,18 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
             after=qs[at + 1] if at + 1 < len(qs) else None,
         )
 
+    pages.notifications_page(
+        app,
+        tpl,
+        db=db,
+        title=words.NOTIFICATIONS,
+        context=lambda _request: {
+            "nav": "notifications",
+            "version": version,
+            "exam": None,
+        },
+    )
+
     @app.get("/img/{code}/{name}")
     def image(request: Request, code: str, name: str):
         img = store.image(db, code, name)
@@ -224,6 +252,7 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
     env = play_web.Env(db, now, rng, new, page)
     play_web.mount(app, env)
     review_web.mount(app, env)
+    banks_web.mount(app, env, s.common.timezone)
     api.mount(app, db, s.upload_key, now)
     phone.install(app, env, s.common.timezone)
     # No runs: status has no run and the runs list is empty. Mounted after the app's own

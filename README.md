@@ -6,6 +6,7 @@ certification question banks on a Mac or an iPhone.
 - **Exam mode**: timed, with mark-for-review and a question grid. It is scored only at the end, with pass/fail and a review screen.
 - **Study mode**: the answer and an explanation appear as soon as you pick; a choose-several answer waits until you check it.
 - **Spaced repetition** (FSRS) and **weak spots** (questions you last got wrong or flagged).
+- **A reminder** when questions are due for review, on a schedule you set, to the phone app or any [Apprise](https://github.com/caronc/apprise) channel.
 - **Question browser** with search and filters, a per-topic dashboard and exam history.
 - **Disputed answers**: each question shows where its answer came from (the bank's own answer, community votes, or the cited docs). You can override any answer, and the overrides are counted as "our votes".
 - **Hotspot questions** are interactive, with a review queue for transcriptions.
@@ -13,7 +14,7 @@ certification question banks on a Mac or an iPhone.
 - **Sign-in** is left to whatever sits in front of it (a gateway or reverse proxy). The app itself has none and keeps one person's progress.
 
 The repository holds code only. Question banks are uploaded to a running instance through
-its API and stored in its database; none are committed here.
+its web page or API and stored in its database; none are committed here.
 
 ## Quickstart (local)
 
@@ -32,14 +33,24 @@ EXAMPREP_UPLOAD_KEY=dev-key python -m examprep serve   # http://localhost:8080
 | `EXAMPREP_PUBLIC_URL`    | Public origin, e.g. `https://examprep.example.com`. The pages answer only under its host or localhost.         |
 | `EXAMPREP_ALLOWED_HOSTS` | More hostnames the pages answer to, comma separated.                                                           |
 | `EXAMPREP_SIGN_OUT_URL`  | Where the sign-in in front of the app signs people out, e.g. `/oauth2/logout`. Set, it adds a "Sign out" link. |
-| `EXAMPREP_TZ`            | Time zone for dates on the pages (default `Europe/London`).                                                    |
+| `EXAMPREP_TZ`            | Time zone for dates on the pages and for the reminder (default `Europe/London`).                               |
+| `EXAMPREP_REMINDER`      | When to check for questions due for review, as a cron expression, e.g. `0 8 * * *`. Unset sends no reminder.   |
+| `APPRISE_URLS`           | Apprise channels for alerts. Optional: the phone app needs only the `APNS_*` settings.                         |
+| `APNS_*`                 | `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_PRIVATE_KEY` (or `_B64`) and `APNS_TOPIC`: alerts to the phone app.       |
 
 A request under any other hostname gets a plain-text 400 (`Invalid host`), so set `EXAMPREP_PUBLIC_URL` or
 `EXAMPREP_ALLOWED_HOSTS` wherever the app is not reached as localhost. A hostname with non-ASCII letters is written in its `xn--` form, or the app refuses to start. `/health`, `/api/health` and `/metrics` answer under any hostname.
 
-`GET /health` says the process is up. `GET /metrics` (Prometheus text, open under any hostname like `/health`) gives `examprep_info{version}`, `examprep_questions_loaded`, `examprep_sessions_in_progress` and `examprep_last_activity_timestamp_seconds` (newest answer or result, 0 if none); there is no last-success gauge because the app runs no scheduler.
+`GET /health` says the process is up. `GET /metrics` (Prometheus text, open under any hostname like `/health`) gives `examprep_info{version}`, `examprep_questions_loaded`, `examprep_sessions_in_progress` and `examprep_last_activity_timestamp_seconds` (newest answer or result, 0 if none); there is no last-success gauge because the app keeps no record of runs.
 
 ## Uploading a bank
+
+On the web, "Question banks" (`/banks`) uploads a bank file and its images, lists the exams and
+removes one. These pages take no key, so they rely on the sign-in in front of the app like every
+other page. A file is refused, and nothing changes, if the app could not show the exam or
+one of its questions from it.
+
+A script uses the importer's routes instead:
 
 `PUT /api/exams/<code>` with `Authorization: Bearer $EXAMPREP_UPLOAD_KEY` and a JSON bank
 (`examprep/api.py` checks its shape). Re-uploads merge by question ID, so progress survives and
@@ -56,8 +67,10 @@ per route, from an invented exam.
 
 A phone registers for notifications with `PUT /api/v1/devices/<token>` and withdraws with
 `DELETE` (the shared `fieldkit` routes, kept in the `fk_devices` table), and reads
-`/api/v1/notifications`. The app's only notification tells of a crash or hang the phone app reported to
-`POST /api/v1/diagnostics`.
+`/api/v1/notifications`. Two things send one: the reminder of questions due for review
+(`EXAMPREP_REMINDER`), and a crash or hang the phone app reported to `POST /api/v1/diagnostics`.
+`python -m examprep remind` checks for due questions now, and `python -m examprep push-test` sends
+every registered phone a test alert.
 
 ## Development
 
