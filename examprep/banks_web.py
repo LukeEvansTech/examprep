@@ -21,7 +21,7 @@ from fieldkit import guard, pages  # type: ignore[import-untyped,import-not-foun
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import FormData, UploadFile
 
-from . import api, play_web, rules, store, views, words
+from . import api, offline, play, play_web, rules, store, views, words
 from .phone_shapes import _exam, _question, _review_item
 
 MAX_UPLOAD = 64 * 1024 * 1024  # one post, every file in it
@@ -53,7 +53,7 @@ def _picked(form: FormData, name: str) -> list[UploadFile]:
 
 def check_pages(c: sqlite3.Connection, code: str, env: play_web.Env, tz: str) -> None:
     """Build what the phone and the question list show from the bank just written, with the values
-    only a template or a start reads, and raise ``Unusable`` at the first part that fails.
+    only a template, a start or an answer reads, and raise ``Unusable`` at the first part that fails.
     """
     rd = store.Conn(c)
     bank = store.bank(rd, code)
@@ -69,8 +69,16 @@ def check_pages(c: sqlite3.Connection, code: str, env: play_web.Env, tz: str) ->
             sum(v["percent"] for v in q["votes"])
             "".join([*(q.get("images") or []), q.get("suggestedImage") or ""])
             _question(code, bank, st, q["id"])
+            if rules.is_interactive(q):  # an answer is kept as its options joined
+                for item in q["enrichment"]["interactive"]["items"]:
+                    play.SEP.join(item["options"])
             if rules.needs_review(q, st):
                 _review_item(code, q, "")
+            elif rules.playable(q, st):
+                one = {**bank, "questions": [q]}
+                offline.questions_kept(
+                    play.Ctx(c, play_web.USER_ID, code, one, st, env.clock())
+                )
     except (LookupError, TypeError, AttributeError, ValueError, OverflowError) as exc:
         raise Unusable(words.bank_unusable(where, str(exc))) from exc
 

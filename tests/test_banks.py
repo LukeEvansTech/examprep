@@ -182,6 +182,42 @@ def test_a_bank_the_pages_could_not_show_is_rolled_back(w, spoil, where):
     assert w.rows() == before
 
 
+def hotspot(options, items):
+    """A question answered per item, ready to play."""
+    return question(
+        2,
+        kind="hotspot",
+        choices=[],
+        enrichment={
+            "review": "reviewed",
+            "sources": [],
+            "interactive": {
+                "items": [
+                    {"label": "Protocol", "options": ["OSPF", "RIP"]},
+                    {"label": "Area", "options": options},
+                ]
+            },
+        },
+        resolved={"answer": None, "items": items, "basis": "docs", "disputed": False},
+    )
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        hotspot(["0", "1"], ["OSPF"]),  # an item with no answer
+        hotspot([0, 1], ["OSPF", "0"]),
+    ],
+)
+def test_a_question_that_could_not_be_played_is_rolled_back(w, bad):
+    assert w.upload(bank(question(1), hotspot(["0", "1"], ["OSPF", "0"]))).is_success
+    before = w.rows()
+    r = w.upload(bank(question(1), bad))
+    assert r.status_code == 400
+    assert "The pages cannot show question 2" in r.text
+    assert w.rows() == before
+
+
 def test_an_own_answer_that_would_move_is_a_409_and_changes_nothing(w):
     w.upload(bank(question(1)))
     page = w.client.get("/x/bnk-1/q/bnk-1").text
