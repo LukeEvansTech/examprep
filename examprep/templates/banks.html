@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% import "fieldkit_page.html" as fkp %}
+{% block title %}{{ w.MANAGE_BANKS }}{% endblock %}
+{% block main %}
+{{ fkp.page_head(w.MANAGE_BANKS, level=1, crumbs=[(w.ALL_EXAMS, "/"), (w.MANAGE_BANKS, "")]) }}
+<div role="status">
+{% if said %}{{ fkp.status_line([("ok", said)]) }}{% endif %}
+{% if error %}{{ fkp.status_line([("bad", error)]) }}{% endif %}
+{% if missing %}{{ fkp.status_line([("warn", missing)]) }}{% endif %}
+</div>
+
+<div class="panel"><form class="pad" method="post" action="/banks" enctype="multipart/form-data">
+  {{ fkp.file("bank", w.BANK_FILE, accept=".json,application/json", required=true, note=w.BANK_NOTE) }}
+  {{ fkp.button(w.UPLOAD_BANK, "primary") }}
+</form></div>
+
+{% if exams %}
+{{ fkp.page_head(w.IMAGES) }}
+<div class="panel"><form class="pad" method="post" action="/banks/images" enctype="multipart/form-data">
+  {{ fkp.select("exam", w.EXAM, choices) }}
+  <div class="field">
+    <label for="fk-images">{{ w.IMAGE_FILES }}</label>
+    <input class="input" id="fk-images" type="file" name="images" accept="image/png,image/jpeg,image/gif,image/webp" aria-describedby="fk-images-help" multiple required>
+    <p class="help" id="fk-images-help">{{ w.IMAGE_NOTE }}</p>
+  </div>
+  {{ fkp.button(w.UPLOAD_IMAGES) }}
+</form></div>
+
+{{ fkp.page_head(w.TITLES.exams) }}
+<div class="panel">
+  <table>
+    <thead><tr><th>Exam</th><th>Title</th><th class="r">Questions</th><th class="r">{{ w.IMAGES }}</th><th>Imported</th><th></th></tr></thead>
+    <tbody>
+    {% for e in exams %}
+      <tr>
+        <td><a href="/x/{{ e.code }}"><b>{{ e.code | upper }}</b></a></td>
+        <td data-label="Title">{{ e.title }}</td>
+        <td class="r" data-label="Questions"><span class="num">{{ e.count }}</span></td>
+        <td class="r" data-label="{{ w.IMAGES }}"><span class="num">{{ e.images }}</span></td>
+        <td data-label="Imported">{{ fkp.day(e.importedAt[:10]) }}</td>
+        <td><form method="post" action="/banks/{{ e.code }}/remove">{{ fkp.button(w.REMOVE_EXAM, aria_label=w.REMOVE_EXAM ~ " " ~ e.code | upper) }}</form></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

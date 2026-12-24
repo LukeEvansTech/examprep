@@ -82,10 +82,10 @@ BROWSE_ALL = "Browse and search all questions"
 TOPIC_SEEN = "Seen"  # the topic table's column
 NO_EXAMS = "No exams uploaded yet."
 NO_EXAMS_LINE = (
-    "The importer sends each exam's questions to this app; once one arrives it appears"
+    "Upload a question bank, or let the importer send one; once one arrives it appears"
     " here."
 )
-NO_BANK = "This exam has no questions yet. Upload its bank with the importer."
+NO_BANK = "This exam has no questions yet. Upload its bank."
 NO_HISTORY = (
     "No exams taken yet. A timed exam, once taken, is listed here with its score."
 )
@@ -159,6 +159,85 @@ MODES = [
         "buttons": [{"start": "weak", "label": "Start"}],
     },
 ]
+
+
+MANAGE_BANKS = "Question banks"
+BANK_FILE, UPLOAD_BANK = "Bank file (JSON)", "Upload bank"
+BANK_NOTE = (
+    "A new exam is added. For one already here, questions are matched by ID: your progress"
+    " stays, and questions missing from the file are archived."
+)
+EXAM, IMAGES = "Exam", "Images"
+IMAGE_FILES, UPLOAD_IMAGES = "Image files", "Upload images"
+IMAGE_NOTE = (
+    "PNG, JPEG, GIF or WebP, named as the bank names them. Several at once is fine."
+)
+REMOVE_EXAM = "Remove"
+NO_FILE = "Choose a file first."
+UPLOAD_TOO_LARGE = "That upload is too large. Send fewer or smaller files."
+UPLOAD_NO_LENGTH = "The upload did not say how large it is."
+BANK_NOT_JSON = "That file is not JSON. Nothing was changed."
+BANK_WRONG_SHAPE = (
+    "That file is not a question bank: it needs an exam with a code, an import time, and"
+    " questions that each have an ID, a number, choices and a resolved answer. Nothing was"
+    " changed."
+)
+BANK_CONFLICT = (
+    "Two questions share an ID, or one belongs to another exam. Nothing was changed."
+)
+BANK_DETAILS = "the exam's details"
+
+
+def counted_question(n: int) -> str:
+    """A question named inside a sentence."""
+    return f"question {n}"
+
+
+def bank_unusable(where: str, why: str) -> str:
+    """A bank a page could not be built from."""
+    return f"The pages cannot show {where} ({why}). Nothing was changed."
+
+
+def bank_saved(code: str, done: dict[str, int]) -> str:
+    """What an upload did, ``done`` as ``store.import_bank`` counts it."""
+    line = f"{code.upper()} saved: {counted(done['updated'], 'question', 'questions')}"
+    extra = [f"{done[k]} {word}" for k, word in _BANK_COUNTS if done[k]]
+    return f"{line} ({', '.join(extra)})." if extra else f"{line}."
+
+
+_BANK_COUNTS = (("added", "new"), ("archived", "archived"))
+
+
+def _names(names: list[str]) -> str:
+    more = f" and {len(names) - 5} more" if len(names) > 5 else ""
+    return ", ".join(names[:5]) + more
+
+
+def images_saved(code: str, n: int) -> str:
+    """What an image upload did."""
+    return f"{counted(n, 'image', 'images')} saved for {code.upper()}."
+
+
+def images_refused(names: list[str]) -> str:
+    """Files that were not stored."""
+    return f"Not stored, as not an image or not a plain name: {_names(names)}."
+
+
+def images_missing(names: list[str]) -> str | None:
+    """Images the bank names that are not here."""
+    if not names:
+        return None
+    return f"{counted(len(names), 'image is', 'images are')} still to upload: {_names(names)}."
+
+
+def remove_prompt(code: str, questions: int, answers: int, again: bool = False) -> str:
+    """The confirmation before an exam is removed; ``again`` when it changed since it was asked."""
+    head = "This exam changed since you were asked. " if again else ""
+    return head + (
+        f"Remove {code.upper()}? That deletes its {counted(questions, 'question', 'questions')}"
+        f" and images, your {counted(answers, 'answer', 'answers')}, schedule, history and flags,"
+        " and your notes, own answers and confirmed transcriptions in it. It cannot be undone."
+    )
 
 
 def no_match(query: str, noun: str = "question") -> str:

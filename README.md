@@ -14,7 +14,7 @@ certification question banks on a Mac or an iPhone.
 - **Sign-in** is left to whatever sits in front of it (a gateway or reverse proxy). The app itself has none and keeps one person's progress.
 
 The repository holds code only. Question banks are uploaded to a running instance through
-its API and stored in its database; none are committed here.
+its web page or API and stored in its database; none are committed here.
 
 ## Quickstart (local)
 
@@ -44,6 +44,13 @@ A request under any other hostname gets a plain-text 400 (`Invalid host`), so se
 `GET /health` says the process is up. `GET /metrics` (Prometheus text, open under any hostname like `/health`) gives `examprep_info{version}`, `examprep_questions_loaded`, `examprep_sessions_in_progress` and `examprep_last_activity_timestamp_seconds` (newest answer or result, 0 if none); there is no last-success gauge because the app keeps no record of runs.
 
 ## Uploading a bank
+
+On the web, "Question banks" (`/banks`) uploads a bank file and its images, lists the exams and
+removes one. These pages take no key, so they rely on the sign-in in front of the app like every
+other page. A file is refused, and nothing changes, if the app could not show the exam or
+one of its questions from it.
+
+A script uses the importer's routes instead:
 
 `PUT /api/exams/<code>` with `Authorization: Bearer $EXAMPREP_UPLOAD_KEY` and a JSON bank
 (`examprep/api.py` checks its shape). Re-uploads merge by question ID, so progress survives and
