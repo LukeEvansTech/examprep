@@ -33,7 +33,18 @@ from fieldkit.db import DB  # type: ignore[import-untyped,import-not-found]
 from markupsafe import Markup
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import api, phone, play, play_web, review_web, rules, store, views, words
+from . import (
+    api,
+    banks_web,
+    phone,
+    play,
+    play_web,
+    review_web,
+    rules,
+    store,
+    views,
+    words,
+)
 from .config import Settings
 from .db import open_db
 from .md import md
@@ -241,6 +252,7 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
     env = play_web.Env(db, now, rng, new, page)
     play_web.mount(app, env)
     review_web.mount(app, env)
+    banks_web.mount(app, env, s.common.timezone)
     api.mount(app, db, s.upload_key, now)
     phone.install(app, env, s.common.timezone)
     # No runs: status has no run and the runs list is empty. Mounted after the app's own
