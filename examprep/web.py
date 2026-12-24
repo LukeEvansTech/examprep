@@ -36,6 +36,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from . import (
     api,
     banks_web,
+    offline,
     phone,
     play,
     play_web,
@@ -255,6 +256,7 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
     banks_web.mount(app, env, s.common.timezone)
     api.mount(app, db, s.upload_key, now)
     phone.install(app, env, s.common.timezone)
+    offline.install(app, env)
     # No runs: status has no run and the runs list is empty. Mounted after the app's own
     # handlers, so the phone's routes get its error shape.
     phone_api.mount(

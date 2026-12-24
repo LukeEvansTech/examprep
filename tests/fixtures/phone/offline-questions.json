@@ -1,0 +1,455 @@
+{
+  "questions": [
+    {
+      "id": "enb-1",
+      "number": 1,
+      "short_label": "Q1",
+      "topic": "Addressing",
+      "stem_html": "<p>Which address is a <b>private</b> IPv4 address?</p>",
+      "choose": null,
+      "pick": 1,
+      "given": null,
+      "checked": true,
+      "revealed": true,
+      "marked": false,
+      "choices": [
+        {
+          "letter": "A",
+          "html": "8.8.8.8",
+          "chosen": false,
+          "right": false,
+          "result": null,
+          "tone": null
+        },
+        {
+          "letter": "B",
+          "html": "10.0.0.1",
+          "chosen": false,
+          "right": true,
+          "result": "Right",
+          "tone": "ok"
+        },
+        {
+          "letter": "C",
+          "html": "1.1.1.1",
+          "chosen": false,
+          "right": false,
+          "result": null,
+          "tone": null
+        },
+        {
+          "letter": "D",
+          "html": "203.0.113.9",
+          "chosen": false,
+          "right": false,
+          "result": null,
+          "tone": null
+        }
+      ],
+      "interactive": null,
+      "outcome": {
+        "ok": null,
+        "text": "Not answered (counts as a miss)",
+        "tone": "bad",
+        "answer": "B",
+        "basis": "Community vote",
+        "disputed": null
+      },
+      "reveal": {
+        "labels": {
+          "suggested": "ExamTopics said",
+          "suggested_image": "answer image",
+          "docs": "Docs say",
+          "no_votes": "no votes",
+          "say": "What people say",
+          "no_ours": "none yet",
+          "override": "Your override",
+          "why": "Why",
+          "notes": "My notes",
+          "answer": "My answer",
+          "answer_field": "I think it’s"
+        },
+        "suggested": "B",
+        "suggested_image_url": null,
+        "docs_answer": "B",
+        "community_label": "Community (10 votes)",
+        "community": [
+          {
+            "answer": "B",
+            "percent": 90
+          },
+          {
+            "answer": "C",
+            "percent": 10
+          }
+        ],
+        "community_summary": "Most pick B: 10.0.0.0/8 is private. One picks C <unexplained>.",
+        "ours_label": "Our votes (0)",
+        "ours": [],
+        "override": null,
+        "explanation_html": "<p><strong>10.0.0.0/8</strong> is a private range.</p>",
+        "explanation_note": "AI-written from the docs",
+        "sources": [
+          {
+            "title": "Example docs",
+            "url": "https://docs.example.org/networking"
+          },
+          {
+            "title": "Course notes, chapter 2",
+            "url": null
+          }
+        ],
+        "note": "",
+        "can_override": true,
+        "flag": {
+          "flagged": false,
+          "label": "Flag for weak-spot practice"
+        },
+        "buttons": {
+          "save_note": "Save note",
+          "save_answer": "Save",
+          "clear_answer": "Clear"
+        },
+        "needs_review": null
+      },
+      "question_revision": "75c033d3a87ee925",
+      "layout": "8690b6f0ffa88bd8"
+    },
+    {
+      "id": "enb-2",
+      "number": 2,
+      "short_label": "Q2",
+      "topic": "Addressing",
+      "stem_html": "<p>Which two are transport protocols?</p>",
+      "choose": "Choose 2.",
+      "pick": 2,
+      "given": null,
+      "checked": true,
+      "revealed": true,
+      "marked": false,
+      "choices": [
+        {
+          "letter": "A",
+          "html": "TCP",
+          "chosen": false,
+          "right": true,
+          "result": "Right",
+          "tone": "ok"
+        },
+        {
+          "letter": "B",
+          "html": "IP",
+          "chosen": false,
+          "right": false,
+          "result": null,
+          "tone": null
+        },
+        {
+          "letter": "C",
+          "html": "UDP",
+          "chosen": false,
+          "right": true,
+          "result": "Right",
+          "tone": "ok"
+        },
+        {
+          "letter": "D",
+          "html": "ARP",
+          "chosen": false,
+          "right": false,
+          "result": null,
+          "tone": null
+        }
+      ],
+      "interactive": null,
+      "outcome": {
+        "ok": null,
+        "text": "Not answered (counts as a miss)",
+        "tone": "bad",
+        "answer": "AC",
+        "basis": "ExamTopics, confirmed by docs",
+        "disputed": "Disputed"
+      },
+      "reveal": {
+        "labels": {
+          "suggested": "ExamTopics said",
+          "suggested_image": "answer image",
+          "docs": "Docs say",
+          "no_votes": "no votes",
+          "say": "What people say",
+          "no_ours": "none yet",
+          "override": "Your override",
+          "why": "Why",
+          "notes": "My notes",
+          "answer": "My answer",
+          "answer_field": "I think it’s"
+        },
+        "suggested": "AC",
+        "suggested_image_url": null,
+        "docs_answer": null,
+        "community_label": "Community (0 votes)",
+        "community": [],
+        "community_summary": null,
+        "ours_label": "Our votes (0)",
+        "ours": [],
+        "override": null,
+        "explanation_html": null,
+        "explanation_note": null,
+        "sources": [],
+        "note": "",
+        "can_override": true,
+        "flag": {
+          "flagged": false,
+          "label": "Flag for weak-spot practice"
+        },
+        "buttons": {
+          "save_note": "Save note",
+          "save_answer": "Save",
+          "clear_answer": "Clear"
+        },
+        "needs_review": null
+      },
+      "question_revision": "35cdbe9086ee0ad8",
+      "layout": "c2d4cb02fc3e4995"
+    },
+    {
+      "id": "enb-3",
+      "number": 3,
+      "short_label": "Q3",
+      "topic": "Routing",
+      "stem_html": "<p>What does a default route match?</p>",
+      "choose": null,
+      "pick": 1,
+      "given": null,
+      "checked": true,
+      "revealed": true,
+      "marked": false,
+      "choices": [
+        {
+          "letter": "A",
+          "html": "Any destination",
+          "chosen": false,
+          "right": true,
+          "result": "Right",
+          "tone": "ok"
+        },
+        {
+          "letter": "B",
+          "html": "Only local hosts",
+          "chosen": false,
+          "right": false,
+          "result": null,
+          "tone": null
+        },
+        {
+          "letter": "C",
+          "html": "Only multicast",
+          "chosen": false,
+          "right": false,
+          "result": null,
+          "tone": null
+        }
+      ],
+      "interactive": null,
+      "outcome": {
+        "ok": null,
+        "text": "Not answered (counts as a miss)",
+        "tone": "bad",
+        "answer": "A",
+        "basis": "ExamTopics only (unverified)",
+        "disputed": null
+      },
+      "reveal": {
+        "labels": {
+          "suggested": "ExamTopics said",
+          "suggested_image": "answer image",
+          "docs": "Docs say",
+          "no_votes": "no votes",
+          "say": "What people say",
+          "no_ours": "none yet",
+          "override": "Your override",
+          "why": "Why",
+          "notes": "My notes",
+          "answer": "My answer",
+          "answer_field": "I think it’s"
+        },
+        "suggested": "A",
+        "suggested_image_url": null,
+        "docs_answer": null,
+        "community_label": "Community (0 votes)",
+        "community": [],
+        "community_summary": null,
+        "ours_label": "Our votes (0)",
+        "ours": [],
+        "override": null,
+        "explanation_html": null,
+        "explanation_note": null,
+        "sources": [],
+        "note": "",
+        "can_override": true,
+        "flag": {
+          "flagged": false,
+          "label": "Flag for weak-spot practice"
+        },
+        "buttons": {
+          "save_note": "Save note",
+          "save_answer": "Save",
+          "clear_answer": "Clear"
+        },
+        "needs_review": null
+      },
+      "question_revision": "89eaaf13b8fe2b22",
+      "layout": "f2e5402863f4c030"
+    },
+    {
+      "id": "enb-4",
+      "number": 4,
+      "short_label": "Q4",
+      "topic": "Routing",
+      "stem_html": "<p>Choose the protocol and area for router R1.</p>",
+      "choose": null,
+      "pick": 1,
+      "given": null,
+      "checked": true,
+      "revealed": true,
+      "marked": false,
+      "choices": [],
+      "interactive": {
+        "context": "Router R1, example lab",
+        "items": [
+          {
+            "label": "Protocol",
+            "options": [
+              {
+                "index": 0,
+                "text": "OSPF",
+                "chosen": false,
+                "right": true,
+                "result": "Right",
+                "tone": "ok"
+              },
+              {
+                "index": 1,
+                "text": "RIP",
+                "chosen": false,
+                "right": false,
+                "result": null,
+                "tone": null
+              }
+            ],
+            "right": false,
+            "result": "Wrong",
+            "tone": "bad"
+          },
+          {
+            "label": "Area",
+            "options": [
+              {
+                "index": 0,
+                "text": "0",
+                "chosen": false,
+                "right": true,
+                "result": "Right",
+                "tone": "ok"
+              },
+              {
+                "index": 1,
+                "text": "1",
+                "chosen": false,
+                "right": false,
+                "result": null,
+                "tone": null
+              }
+            ],
+            "right": false,
+            "result": "Wrong",
+            "tone": "bad"
+          }
+        ]
+      },
+      "outcome": {
+        "ok": null,
+        "text": "Not answered (counts as a miss)",
+        "tone": "bad",
+        "answer": "see the marked items",
+        "basis": "Docs (overrules ExamTopics)",
+        "disputed": null
+      },
+      "reveal": {
+        "labels": {
+          "suggested": "ExamTopics said",
+          "suggested_image": "answer image",
+          "docs": "Docs say",
+          "no_votes": "no votes",
+          "say": "What people say",
+          "no_ours": "none yet",
+          "override": "Your override",
+          "why": "Why",
+          "notes": "My notes",
+          "answer": "My answer",
+          "answer_field": "I think it’s"
+        },
+        "suggested": null,
+        "suggested_image_url": null,
+        "docs_answer": null,
+        "community_label": "Community (0 votes)",
+        "community": [],
+        "community_summary": null,
+        "ours_label": "Our votes (0)",
+        "ours": [],
+        "override": null,
+        "explanation_html": "<p>R1 runs a link-state protocol in the backbone.</p>",
+        "explanation_note": "AI-written from the docs",
+        "sources": [
+          {
+            "title": "Example docs",
+            "url": "https://docs.example.org/networking"
+          },
+          {
+            "title": "Course notes, chapter 2",
+            "url": null
+          }
+        ],
+        "note": "",
+        "can_override": false,
+        "flag": {
+          "flagged": false,
+          "label": "Flag for weak-spot practice"
+        },
+        "buttons": {
+          "save_note": "Save note",
+          "save_answer": "Save",
+          "clear_answer": "Clear"
+        },
+        "needs_review": null
+      },
+      "layout": "92f8734ed7094dfb"
+    }
+  ],
+  "words": {
+    "position": "{number} / {total}",
+    "score": "{right} / {total} ({pct}%)",
+    "previous": "Previous",
+    "next": "Next",
+    "finish": "Finish",
+    "show_answer": "Show answer",
+    "check_answer": "Check answer",
+    "done": "Done",
+    "unanswered": "unanswered",
+    "right": {
+      "text": "Correct",
+      "result": "Right",
+      "tone": "ok"
+    },
+    "wrong": {
+      "text": "Incorrect",
+      "result": "Wrong",
+      "tone": "bad"
+    },
+    "none": {
+      "text": "Not answered (counts as a miss)",
+      "result": "Wrong",
+      "tone": "bad"
+    }
+  }
+}

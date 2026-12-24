@@ -176,5 +176,9 @@
     "note": "Clears your answers, schedule, flags, history and any open session. Your notes and own answers stay.",
     "seen": "e19d0ff7b5ea5afd",
     "prompt": "Reset all progress in this exam? That deletes 3 answers, cards and results, the flags and any open session. Your notes and own answers stay."
+  },
+  "offline": {
+    "questions": "62b54ac17cefd500",
+    "picks": "b9a73cdc63dcc38d"
   }
 }

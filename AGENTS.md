@@ -14,6 +14,7 @@ By fieldkit's `APP.md` ("An app that does less, or more") that means no run ledg
 - `banks_web.py`: the web page that uploads a bank and its images and removes an exam. Its import is `api.save_bank`, the importer's own.
 - `phone.py`: the phone app's JSON under `/api/v1`, through the same functions as the forms.
   `words.py`: every word the pages and the phone show; neither words anything itself.
+- `offline.py`: what the phone keeps to study without a connection, and the late answers it sends. The phone grades nothing and holds no picking rule: a late answer is graded here, once, under its session's ID. A timed exam is never played offline.
 - Which hostnames and origins the routes accept is `fieldkit.guard`: `HostGuard` middleware in `web.py` (every route but `/health`, `/api/health` and `/metrics`) and `guard.same_origin` on the routes that write.
 - `remind.py`: the due-for-review alert, on the schedule in `EXAMPREP_REMINDER`. It counts the questions a spaced repetition session would serve as due at that moment. The exam page's Due tile also counts a transcription waiting for review, which no session serves.
 - `rules.py`, `resolve.py`, `srs.py`: grading, picking, the answer rule and spaced repetition.

@@ -13,9 +13,19 @@
   "time_left": null,
   "navigator": [],
   "navigator_close": null,
+  "study": {
+    "mode": "study",
+    "ids": ["enb-1", "enb-2", "enb-3", "enb-4"],
+    "answers": [
+      {
+        "id": "enb-1",
+        "picks": [1],
+        "checked": true
+      }
+    ]
+  },
   "question": {
     "id": "enb-1",
-    "question_revision": "75c033d3a87ee925",
     "number": 1,
     "short_label": "Q1",
     "topic": "Addressing",
@@ -125,7 +135,8 @@
         "clear_answer": "Clear"
       },
       "needs_review": null
-    }
+    },
+    "question_revision": "75c033d3a87ee925"
   },
   "empty": null,
   "actions": {

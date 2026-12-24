@@ -5,9 +5,11 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from fastapi import Request
 from fieldkit import api  # type: ignore[import-untyped,import-not-found]
+from fieldkit.db import fingerprint  # type: ignore[import-untyped,import-not-found]
 
 from . import play, play_web, review_web, rules, store, views, words
 from .jsx import parse_date_ms
@@ -62,6 +64,56 @@ def _listed(e: dict[str, Any], b: dict[str, Any], st: dict[str, Any], now) -> di
         "in_progress": _resume(st),
         "to_review": to_review,
         "to_review_text": words.to_review(to_review),
+    }
+
+
+def _kept(
+    b: dict[str, Any], st: dict[str, Any], tz: str, now: datetime
+) -> dict[str, str]:
+    """What the phone compares with the copies it has. A card falls due by the clock, so the
+    picks are also new each day."""
+    own = [
+        [(r["questionId"], r["at"]) for r in st[k]]
+        for k in ("overrides", "reviews", "notes")
+    ]
+    today = now.astimezone(ZoneInfo(tz)).date().isoformat()
+    questions = fingerprint(store.dumps([b["importedAt"], own]), short=True)
+    marks = [questions, store.progress_mark(st), today]
+    return {
+        "questions": questions,
+        "picks": fingerprint(store.dumps(marks), short=True),
+    }
+
+
+def _study(ctx: play.Ctx, s: play.Session) -> dict[str, Any]:
+    """Where a study session stands, for the phone to carry on without a connection. ``picks`` is as
+    ``offline.Late`` has it."""
+
+    def picks(q: dict[str, Any]) -> list[int]:
+        given = s["given"].get(q["id"], "")
+        if not given:
+            return []
+        if not rules.is_interactive(q):
+            return [i for i, c in enumerate(q["choices"]) if c["letter"] in given]
+        items = q["enrichment"]["interactive"]["items"]
+        return [
+            it["options"].index(part) if part in it["options"] else -1
+            for it, part in zip(items, given.split(rules.SEP))
+        ]
+
+    qs = [ctx.by_id[i] for i in s["ids"] if i in ctx.by_id]
+    return {
+        "mode": s["mode"],
+        "ids": [q["id"] for q in qs],
+        "answers": [
+            {
+                "id": q["id"],
+                "picks": picks(q),
+                "checked": bool(s["checked"].get(q["id"])),
+            }
+            for q in qs
+            if s["given"].get(q["id"]) or s["checked"].get(q["id"])
+        ],
     }
 
 
@@ -169,6 +221,7 @@ def _exam(b: dict[str, Any], st: dict[str, Any], tz: str, now: datetime) -> dict
             "seen": store.progress_mark(st),
             "prompt": words.reset_prompt(review_web.reset_count(st)),
         },
+        "offline": _kept(b, st, tz, now),
     }
 
 
@@ -274,6 +327,7 @@ def _playing(ctx: play.Ctx, s: play.Session) -> dict[str, Any]:
             else []
         ),
         "navigator_close": words.CLOSE if exam else None,
+        "study": None if exam else _study(ctx, s),
         "question": None,
         "empty": words.NO_MATCH if p["q"] is None else None,
     }

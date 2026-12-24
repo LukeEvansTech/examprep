@@ -10,7 +10,7 @@ certification question banks on a Mac or an iPhone.
 - **Question browser** with search and filters, a per-topic dashboard and exam history.
 - **Disputed answers**: each question shows where its answer came from (the bank's own answer, community votes, or the cited docs). You can override any answer, and the overrides are counted as "our votes".
 - **Hotspot questions** are interactive, with a review queue for transcriptions.
-- **Online only**: the pages are rendered by the server, and a session resumes on any device.
+- **Rendered by the server**: a session resumes on any device. The pages need a connection; the phone app can study without one.
 - **Sign-in** is left to whatever sits in front of it (a gateway or reverse proxy). The app itself has none and keeps one person's progress.
 
 The repository holds code only. Question banks are uploaded to a running instance through
@@ -64,6 +64,10 @@ a question, the open session (`/api/v1/exams/<code>/session`) and its moves, the
 and a reset (`examprep/phone.py`). It has no sign-in of its own and must sit behind the gateway
 sign-in, never on the importer's open route. `tests/fixtures/phone/` holds one example answer
 per route, from an invented exam.
+
+To study without a connection, the phone keeps `GET /api/v1/exams/<code>/offline/questions` and
+`offline/picks`, and sends each answer later with `PUT /api/v1/exams/<code>/answers/<session>/<question>`.
+The server grades it then, and sending it twice counts once (`examprep/offline.py`).
 
 A phone registers for notifications with `PUT /api/v1/devices/<token>` and withdraws with
 `DELETE` (the shared `fieldkit` routes, kept in the `fk_devices` table), and reads

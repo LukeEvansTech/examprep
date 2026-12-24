@@ -1,0 +1,92 @@
+{
+  "starts": [
+    {
+      "start": "study",
+      "mode": "study",
+      "name": "Study",
+      "heading": "Study finished",
+      "resume": "A study session is in progress ({answered}/{total} answered).",
+      "shuffle": true,
+      "topics": [
+        {
+          "topic": "",
+          "ids": ["enb-4", "enb-2", "enb-1", "enb-3"]
+        },
+        {
+          "topic": "Topic 1, Addressing",
+          "ids": ["enb-2", "enb-1"]
+        },
+        {
+          "topic": "Topic 2, Routing",
+          "ids": ["enb-4", "enb-3"]
+        }
+      ]
+    },
+    {
+      "start": "study-number",
+      "mode": "study",
+      "name": "Study",
+      "heading": "Study finished",
+      "resume": "A study session is in progress ({answered}/{total} answered).",
+      "shuffle": false,
+      "topics": [
+        {
+          "topic": "",
+          "ids": ["enb-1", "enb-2", "enb-3", "enb-4"]
+        },
+        {
+          "topic": "Topic 1, Addressing",
+          "ids": ["enb-1", "enb-2"]
+        },
+        {
+          "topic": "Topic 2, Routing",
+          "ids": ["enb-3", "enb-4"]
+        }
+      ]
+    },
+    {
+      "start": "srs",
+      "mode": "srs",
+      "name": "Spaced repetition",
+      "heading": "Spaced repetition finished",
+      "resume": "A spaced repetition session is in progress ({answered}/{total} answered).",
+      "shuffle": false,
+      "topics": [
+        {
+          "topic": "",
+          "ids": ["enb-1", "enb-2", "enb-3", "enb-4"]
+        },
+        {
+          "topic": "Topic 1, Addressing",
+          "ids": ["enb-1", "enb-2"]
+        },
+        {
+          "topic": "Topic 2, Routing",
+          "ids": ["enb-3", "enb-4"]
+        }
+      ]
+    },
+    {
+      "start": "weak",
+      "mode": "weak",
+      "name": "Weak spots",
+      "heading": "Weak spots finished",
+      "resume": "A weak spots session is in progress ({answered}/{total} answered).",
+      "shuffle": true,
+      "topics": [
+        {
+          "topic": "",
+          "ids": []
+        },
+        {
+          "topic": "Topic 1, Addressing",
+          "ids": []
+        },
+        {
+          "topic": "Topic 2, Routing",
+          "ids": []
+        }
+      ]
+    }
+  ]
+}
