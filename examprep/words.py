@@ -105,6 +105,12 @@ FILTER_LABELS = {
     "notes": "Notes",
 }
 DUE_ALERT = "Due for review"  # the reminder's title, before the count
+OFFLINE_STUDY = {
+    "ready": "Ready for offline study",
+    "saving": "Saving for offline study",
+    "incomplete": "Some questions or diagrams may be missing offline. Timed exams need a connection.",
+    "retry": "Retry download",
+}
 NAVIGATOR = "Go to question"
 CLOSE = "Close"  # the phone's navigator sheet
 REVIEW_LEAD = (

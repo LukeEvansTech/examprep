@@ -180,5 +180,11 @@
   "offline": {
     "questions": "3d51f5cd1f065d78",
     "picks": "9aabfac684d91b0c"
+  },
+  "offline_study": {
+    "ready": "Ready for offline study",
+    "saving": "Saving for offline study",
+    "incomplete": "Some questions or diagrams may be missing offline. Timed exams need a connection.",
+    "retry": "Retry download"
   }
 }
