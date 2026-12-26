@@ -133,7 +133,11 @@ class Checkouts:
             (tools / name).write_text(text, encoding="utf-8")
             (tools / name).chmod(0o755)
         self.env = {
-            **{name: value for name, value in os.environ.items() if not name.startswith("GIT_")},
+            **{
+                name: value
+                for name, value in os.environ.items()
+                if not name.startswith("GIT_")
+            },
             "PATH": f"{tools}{os.pathsep}{os.environ['PATH']}",
             "CLUSTER": str(tmp_path / "cluster"),
             "GH_ASKED": str(self.asked),
@@ -145,7 +149,9 @@ class Checkouts:
             self.env[f"GIT_{role}_NAME"] = "Someone"
             self.env[f"GIT_{role}_EMAIL"] = "someone@example.test"
         for name in ("app", "cluster"):
-            self.git(".", "init", "--quiet", "--bare", "--initial-branch=main", f"{name}.git")
+            self.git(
+                ".", "init", "--quiet", "--bare", "--initial-branch=main", f"{name}.git"
+            )
             self.git(".", "clone", "--quiet", f"{name}.git", name)
             self.git(name, "symbolic-ref", "HEAD", "refs/heads/main")
         self.main = self.commit("app", "first", push=True)
@@ -245,7 +251,9 @@ def test_a_tag_named_like_a_remote_branch_is_not_read_for_it(tmp_path):
 
 def test_a_tag_named_like_the_release_branch_is_not_read_for_it(tmp_path):
     repos = Checkouts(tmp_path)
-    repos.git("cluster", "push", "--quiet", "origin", f"main:refs/heads/{RELEASE_BRANCH}")
+    repos.git(
+        "cluster", "push", "--quiet", "origin", f"main:refs/heads/{RELEASE_BRANCH}"
+    )
     repos.git("cluster", "tag", f"origin/{RELEASE_BRANCH}", repos.off_main("cluster"))
     done = repos.release(built=repos.main)
     assert done.returncode == 0, done.stderr
