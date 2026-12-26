@@ -83,7 +83,7 @@
 </div>
 
 {% if p.is_exam %}
-<nav class="qnav" aria-label="Questions">
+<nav class="qnav" aria-label="{{ w.NAVIGATOR }}">
   <form method="post" action="/x/{{ exam }}/play/go"><input type="hidden" name="sid" value="{{ p.sid }}"><input type="hidden" name="seen" value="{{ p.seen }}">
     {% for g in p.grid %}<button class="qnum {{ 'here' if g.here }} {{ 'done' if g.done }} {{ 'marked' if g.marked }}" type="submit" name="to" value="{{ g.to }}" aria-label="{{ w.square(g.n, g.done, g.marked) }}" {% if g.here %}aria-current="true"{% endif %}>{{ g.n }}</button>{% endfor %}
   </form>

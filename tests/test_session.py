@@ -792,6 +792,7 @@ def test_a_timed_exam_page_carries_the_clock_the_script_and_the_refresh(tmp_path
     assert (
         'data-left-ms="1170000"' in page and f'data-play-url="/x/{CODE}/play"' in page
     )
+    assert 'class="bar-top timed"' in page and 'aria-label="Go to question"' in page
     assert "19:30 left" in page
     assert re.search(
         r'<script src="/static/countdown\.js\?v=[^"]*" defer></script>', page
@@ -806,6 +807,7 @@ def test_a_timed_exam_page_carries_the_clock_the_script_and_the_refresh(tmp_path
 def test_an_untimed_session_has_no_clock_script_or_refresh(tmp_path):
     w = study_world(tmp_path)
     page = w.client.get(f"/x/{CODE}/play").text
+    assert 'class="bar-top timed"' not in page
     assert "data-left-ms" not in page and "countdown.js" not in page
     assert "refresh" not in page and "<noscript" not in page
 
