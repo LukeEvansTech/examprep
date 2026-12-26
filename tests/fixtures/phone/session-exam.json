@@ -37,6 +37,7 @@
       "label": "Question 3"
     }
   ],
+  "navigator_label": "Go to question",
   "navigator_close": "Close",
   "study": null,
   "question": {

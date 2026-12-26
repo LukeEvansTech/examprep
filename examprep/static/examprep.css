@@ -186,6 +186,34 @@ button.choice .text {
   flex-wrap: wrap;
 }
 
+/* Leave room above fragment targets and focused answers for the wrapping exam bar. */
+.bar-top.timed ~ * :is(.hs-item, button, input, a) {
+  scroll-margin-top: 7rem;
+}
+
+.bar-top.timed {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-block: var(--space-xs);
+  background: var(--color-paper);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+
+@media (height < 24rem) {
+  .bar-top.timed ~ * :is(.hs-item, button, input, a) {
+    scroll-margin-top: 0;
+  }
+
+  .bar-top.timed {
+    position: static;
+  }
+}
+
+.bar-top .timer {
+  margin-inline-start: auto;
+}
+
 .bar-bottom {
   display: flex;
   gap: var(--space-xs);

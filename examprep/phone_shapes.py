@@ -331,6 +331,7 @@ def _playing(ctx: play.Ctx, s: play.Session) -> dict[str, Any]:
             if exam
             else []
         ),
+        "navigator_label": words.NAVIGATOR if exam else None,
         "navigator_close": words.CLOSE if exam else None,
         "study": None if exam else _study(ctx, s),
         "question": None,
