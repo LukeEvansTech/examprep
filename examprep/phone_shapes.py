@@ -227,6 +227,7 @@ def _exam(b: dict[str, Any], st: dict[str, Any], tz: str, now: datetime) -> dict
             "prompt": words.reset_prompt(review_web.reset_count(st)),
         },
         "offline": _kept(b, st, now),
+        "offline_study": words.OFFLINE_STUDY,
     }
 
 
