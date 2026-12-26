@@ -52,3 +52,28 @@ def test_sanitize(src, want):
 def test_image_name_is_the_last_path_segment_and_exam_is_escaped():
     out = sanitize('<img src="../../etc/shot.png">', 'e"x')
     assert out.count("/img/e&quot;x/shot.png") == 2
+
+
+def test_answer_images_keep_only_escaped_descriptions():
+    src = '<img src="shot.png" alt="A &amp; B &lt; C &quot; onerror=&quot;unsafe" onload="bad">'
+    expected = IMG.replace(
+        " loading=", ' alt="A &amp; B &lt; C &quot; onerror=&quot;unsafe" loading='
+    )
+    assert sanitize(src, "ex", choice=True) == expected
+    assert sanitize(src, "ex") == expected
+
+
+def test_an_image_only_choice_needs_words_even_if_the_description_is_empty():
+    for alt in ("", ' alt=""', ' alt="   "'):
+        out = sanitize(f'<p><img src="shot.png"{alt}></p>', "ex", choice=True)
+        assert 'alt="Image without a description"' in out
+    border = '<img src="shot.png" alt="">'
+    assert sanitize("Words" + border, "ex", choice=True) == "Words" + IMG.replace(
+        " loading=", ' alt="" loading='
+    )
+    assert sanitize('<img src="bad.svg" alt="not shown">', "ex", choice=True) == ""
+
+
+def test_invisible_formatting_does_not_describe_an_image():
+    html = '&#8203;<img src="shot.png" alt="&#x2060;&#xad;">'
+    assert 'alt="Image without a description"' in sanitize(html, "ex", choice=True)

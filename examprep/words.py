@@ -7,6 +7,7 @@ words anything itself. Mode names are ``play.MODE_NAME``; where an answer comes 
 
 from __future__ import annotations
 
+UNDESCRIBED_IMAGE = "Image without a description"
 NO_MATCH = "No questions match."
 NO_SESSION = "No session is in progress."
 DISPUTED = "Disputed"
