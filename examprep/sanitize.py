@@ -12,6 +12,8 @@ import re
 from html import escape
 from html.parser import HTMLParser
 
+from . import words
+
 TAGS = set(
     "p br b strong i em u code pre ul ol li span div sub sup table thead tbody tr td th"
     " img a blockquote h4 h5".split()
@@ -25,6 +27,7 @@ class _Clean(HTMLParser):
     def __init__(self, exam: str) -> None:
         super().__init__(convert_charrefs=True)
         self.exam = exam
+        self.has_words = False
         self.out: list[str] = []
         self.open: list[str] = []  # allowed tags still open
         self.drop: list[str] = []  # dropped tags still open: nothing inside is kept
@@ -42,7 +45,13 @@ class _Clean(HTMLParser):
             if not IMAGE.match(name):
                 return
             url = escape(f"/img/{self.exam}/{name}")
-            img = f'<img src="{url}" loading="lazy">'
+            alt = ""
+            if "alt" in have:
+                description = have["alt"].strip()
+                alt = f' alt="{escape(description)}"'
+                if description:
+                    self.has_words = True
+            img = f'<img src="{url}"{alt} loading="lazy">'
             if self.open and self.open[-1] == "a":
                 self.out.append(img)
             else:
@@ -73,14 +82,21 @@ class _Clean(HTMLParser):
 
     def handle_data(self, data: str) -> None:
         if not self.drop:
+            if data.strip():
+                self.has_words = True
             self.out.append(escape(data))
 
 
-def sanitize(html: str, exam: str) -> str:
+def sanitize(html: str, exam: str, *, choice: bool = False) -> str:
     """The safe form of a question or choice's HTML for exam ``exam``."""
     p = _Clean(exam)
     p.feed(html)
     p.close()
     while p.open:
         p.out.append(f"</{p.open.pop()}>")
-    return "".join(p.out)
+    output = "".join(p.out)
+    # A decorative image beside text stays silent. Alone it cannot leave an answer with just a letter.
+    if choice and not p.has_words:
+        fallback = f' alt="{escape(words.UNDESCRIBED_IMAGE)}" loading="lazy">'
+        return re.sub(r'(?: alt="")? loading="lazy">', lambda _: fallback, output, count=1)
+    return output

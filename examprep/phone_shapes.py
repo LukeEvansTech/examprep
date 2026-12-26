@@ -387,7 +387,7 @@ def _playing(ctx: play.Ctx, s: play.Session) -> dict[str, Any]:
         question["choices"] = [
             {
                 "letter": c["letter"],
-                "html": sanitize(c["html"], code),
+                "html": sanitize(c["html"], code, choice=True),
                 "chosen": c["letter"] in p["given"],
                 "right": (c["letter"] in p["want"]) if revealed else None,
                 **_marked(
@@ -518,7 +518,7 @@ def _question(code: str, b: dict[str, Any], st: dict[str, Any], qid: str) -> dic
             else [
                 {
                     "letter": c["letter"],
-                    "html": sanitize(c["html"], code),
+                    "html": sanitize(c["html"], code, choice=True),
                     "right": bool(v["want"]) and c["letter"] in v["want"],
                 }
                 for c in q["choices"]
