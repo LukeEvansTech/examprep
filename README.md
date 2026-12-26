@@ -76,6 +76,11 @@ A phone registers for notifications with `PUT /api/v1/devices/<token>` and withd
 `python -m examprep remind` checks for due questions now, and `python -m examprep push-test` sends
 every registered phone a test alert.
 
+A phone that has not opened the app for 90 days is dropped at the next send and registers again
+when it is opened. `APNS_KEEP_DAYS` changes the number of days; `0` keeps every phone.
+`python -m examprep push-forget a1b2c3d4` removes the one phone whose token starts with those
+characters, which `push-test` shows.
+
 ## Development
 
 ```sh

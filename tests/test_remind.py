@@ -12,7 +12,7 @@ from examprep.config import Settings
 from examprep.db import open_db
 from examprep.web import create_app
 from fastapi.testclient import TestClient
-from fieldkit import notify, scheduler
+from fieldkit import notify, push, scheduler
 
 NOW = datetime(2026, 1, 5, 8, 0, tzinfo=UTC)
 
@@ -189,6 +189,32 @@ def test_the_command_checks_now(world, capsys):
     assert cli.main(["push-test"]) == 0
     assert "No alert sent" in capsys.readouterr().out
     assert cli.main(["nothing"]) == 2
+
+
+def test_the_command_removes_one_phone(world, capsys):
+    _, db, _, _ = world
+    first, twin, other = "ab" * 32, "ab" * 4 + "ef" * 28, "cd" * 32
+    for token in (first, twin, other):
+        push.register(db, token, "production")
+
+    def left():
+        return {r["token"] for r in db.all("SELECT token FROM fk_devices")}
+
+    for device, why in (
+        ("abababab", "2 phones start with that"),
+        ("ffff", "no phone starts with that"),
+        ("", "no device given"),
+    ):
+        assert cli.main(["push-forget", device]) == 1
+        assert why in capsys.readouterr().out
+        assert left() == {first, twin, other}
+    assert cli.main(["push-forget"]) == 2
+    assert cli.main(["push-test", "cdcdcdcd"]) == 2
+    assert "push-forget DEVICE" in capsys.readouterr().err
+    assert left() == {first, twin, other}
+    assert cli.main(["push-forget", "cdcdcdcd"]) == 0
+    assert capsys.readouterr().out == "removed\n"
+    assert left() == {first, twin}
 
 
 def test_the_notifications_page_lists_a_kept_alert(world):

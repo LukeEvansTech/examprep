@@ -2,7 +2,8 @@
 
 ``python -m examprep serve``: the pages with uvicorn (HOST and PORT from the environment) and the
 reminder on its schedule. ``remind`` checks for due questions now; ``push-test`` sends every
-registered phone one fixed alert.
+registered phone one fixed alert; ``push-forget DEVICE`` removes one phone, by the characters
+``push-test`` shows.
 """
 
 from __future__ import annotations
@@ -17,11 +18,16 @@ from .config import Settings
 from .db import open_db
 from .web import create_app
 
+COMMANDS = {"serve": 0, "remind": 0, "push-test": 0, "push-forget": 1}  # words after it
+
 
 def main(argv: list[str]) -> int:
     """Run the named command."""
-    if len(argv) != 1 or argv[0] not in ("serve", "remind", "push-test"):
-        print("usage: python -m examprep serve|remind|push-test", file=sys.stderr)
+    if not argv or COMMANDS.get(argv[0]) != len(argv) - 1:
+        print(
+            "usage: python -m examprep serve|remind|push-test|push-forget DEVICE",
+            file=sys.stderr,
+        )
         return 2
     logs.setup()
     s = Settings.load()
@@ -33,6 +39,10 @@ def main(argv: list[str]) -> int:
     if argv[0] == "push-test":
         print(push.report(push.test(db, s.common)))
         return 0
+    if argv[0] == "push-forget":
+        said = push.forget_device(db, argv[1])
+        print(said)
+        return 0 if said == "removed" else 1
     import uvicorn  # pylint: disable=import-outside-toplevel
 
     app = create_app(s, db)
