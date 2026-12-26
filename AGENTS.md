@@ -2,7 +2,7 @@
 
 Examprep is studied in: it collects nothing, so it has no run, and it sends no mail.
 Its only scheduled work is the due-for-review alert (`remind.py`).
-By fieldkit's `APP.md` ("An app that does less, or more") that means no run ledger and no Runs tab. The commands are `serve`, `remind` (check for due questions now) and `push-test`.
+By fieldkit's `APP.md` ("An app that does less, or more") that means no run ledger and no Runs tab. The commands are `serve`, `remind` (check for due questions now), `push-test` and `push-forget`.
 
 ## Where things are
 
