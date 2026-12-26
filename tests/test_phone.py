@@ -775,6 +775,7 @@ def test_the_exam_page_sends_its_headings_tones_and_empty_states(w):
 
 def test_the_player_sends_its_labels_and_right_wrong_words(w):
     s = w.start("exam", count=3)
+    assert s["navigator_label"] == "Go to question"
     assert s["navigator_close"] == "Close"
     assert s["navigator"][0]["label"] == "Question 1"
     assert s["question"]["short_label"] == f"Q{s['question']['number']}"

@@ -186,6 +186,20 @@ button.choice .text {
   flex-wrap: wrap;
 }
 
+/* Keep the deadline in view while reading a long question. */
+.bar-top.timed {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-block: var(--space-xs);
+  background: var(--color-paper);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+
+.bar-top .timer {
+  margin-inline-start: auto;
+}
+
 .bar-bottom {
   display: flex;
   gap: var(--space-xs);

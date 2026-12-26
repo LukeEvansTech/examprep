@@ -105,6 +105,7 @@ FILTER_LABELS = {
     "notes": "Notes",
 }
 DUE_ALERT = "Due for review"  # the reminder's title, before the count
+NAVIGATOR = "Go to question"
 CLOSE = "Close"  # the phone's navigator sheet
 REVIEW_LEAD = (
     "A hotspot or drag-drop question counts in practice only once its transcribed answers"

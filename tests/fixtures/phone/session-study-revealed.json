@@ -12,6 +12,7 @@
   "seconds_left": null,
   "time_left": null,
   "navigator": [],
+  "navigator_label": null,
   "navigator_close": null,
   "study": {
     "mode": "study",
