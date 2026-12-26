@@ -72,3 +72,8 @@ def test_an_image_only_choice_needs_words_even_if_the_description_is_empty():
         " loading=", ' alt="" loading='
     )
     assert sanitize('<img src="bad.svg" alt="not shown">', "ex", choice=True) == ""
+
+
+def test_invisible_formatting_does_not_describe_an_image():
+    html = '&#8203;<img src="shot.png" alt="&#x2060;&#xad;">'
+    assert 'alt="Image without a description"' in sanitize(html, "ex", choice=True)

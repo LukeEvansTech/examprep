@@ -74,7 +74,7 @@ def _kept(b: dict[str, Any], st: dict[str, Any], now: datetime) -> dict[str, str
         [(r["questionId"], r["at"]) for r in st[k]]
         for k in ("overrides", "reviews", "notes")
     ]
-    said = [words.OFFLINE, words.REVEAL]
+    said = [words.OFFLINE, words.REVEAL, words.UNDESCRIBED_IMAGE]
     questions = fingerprint(
         store.dumps([b["exam"], b["questions"], own, said]), short=True
     )

@@ -6,7 +6,7 @@ import copy
 from datetime import timedelta
 
 import pytest
-from examprep import store
+from examprep import store, words
 from test_phone import BANK, CODE, World, check, ok
 
 AT = f"/exams/{CODE}"
@@ -252,3 +252,26 @@ def test_a_session_with_a_question_since_changed_is_not_carried_on_offline(w):
     with w.db.tx() as c:
         store.import_bank(c, bank, "2026-01-02T08:30:00.000Z")
     assert w.session()["study"] is None
+
+
+def test_diagram_descriptions_reach_live_and_saved_choices(w, monkeypatch):
+    bank = copy.deepcopy(BANK)
+    choices = bank["questions"][0]["choices"]
+    choices[0]["html"] = '<img src="shape.png" alt="A triangle">'
+    choices[1]["html"] = '<img src="other.png" alt="">'
+    with w.db.tx() as c:
+        store.import_bank(c, bank, "2026-01-02T08:30:00.000Z")
+
+    def saved():
+        return ok(w.get(f"{AT}/offline/questions"))["questions"][0]["choices"]
+
+    live = w.start("study-number")["question"]["choices"]
+    page = ok(w.get(f"{AT}/questions/enb-1"))["choices"]
+    for answers in (live, page, saved()):
+        assert 'alt="A triangle"' in answers[0]["html"]
+        assert words.UNDESCRIBED_IMAGE in answers[1]["html"]
+
+    before = ok(w.get(AT))["offline"]["questions"]
+    monkeypatch.setattr(words, "UNDESCRIBED_IMAGE", "Diagram without words")
+    assert ok(w.get(AT))["offline"]["questions"] != before
+    assert "Diagram without words" in saved()[1]["html"]

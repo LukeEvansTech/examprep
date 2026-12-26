@@ -23,6 +23,11 @@ VOID = {"br", "img"}
 IMAGE = re.compile(r"^[\w.-]+\.(png|jpe?g|gif|webp)$", re.IGNORECASE)
 
 
+def _visible(text: str) -> bool:
+    """Spaces and invisible formatting characters do not describe a diagram."""
+    return any(c.isprintable() and not c.isspace() for c in text)
+
+
 class _Clean(HTMLParser):
     def __init__(self, exam: str) -> None:
         super().__init__(convert_charrefs=True)
@@ -48,9 +53,11 @@ class _Clean(HTMLParser):
             alt = ""
             if "alt" in have:
                 description = have["alt"].strip()
-                alt = f' alt="{escape(description)}"'
-                if description:
+                if _visible(description):
                     self.has_words = True
+                    alt = f' alt="{escape(description)}"'
+                else:
+                    alt = ' alt=""'
             img = f'<img src="{url}"{alt} loading="lazy">'
             if self.open and self.open[-1] == "a":
                 self.out.append(img)
@@ -82,7 +89,7 @@ class _Clean(HTMLParser):
 
     def handle_data(self, data: str) -> None:
         if not self.drop:
-            if data.strip():
+            if _visible(data):
                 self.has_words = True
             self.out.append(escape(data))
 
