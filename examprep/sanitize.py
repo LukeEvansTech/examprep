@@ -98,5 +98,7 @@ def sanitize(html: str, exam: str, *, choice: bool = False) -> str:
     # A decorative image beside text stays silent. Alone it cannot leave an answer with just a letter.
     if choice and not p.has_words:
         fallback = f' alt="{escape(words.UNDESCRIBED_IMAGE)}" loading="lazy">'
-        return re.sub(r'(?: alt="")? loading="lazy">', lambda _: fallback, output, count=1)
+        return re.sub(
+            r'(?: alt="")? loading="lazy">', lambda _: fallback, output, count=1
+        )
     return output

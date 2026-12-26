@@ -56,7 +56,9 @@ def test_image_name_is_the_last_path_segment_and_exam_is_escaped():
 
 def test_answer_images_keep_only_escaped_descriptions():
     src = '<img src="shot.png" alt="A &amp; B &lt; C &quot; onerror=&quot;unsafe" onload="bad">'
-    expected = IMG.replace(' loading=', ' alt="A &amp; B &lt; C &quot; onerror=&quot;unsafe" loading=')
+    expected = IMG.replace(
+        " loading=", ' alt="A &amp; B &lt; C &quot; onerror=&quot;unsafe" loading='
+    )
     assert sanitize(src, "ex", choice=True) == expected
     assert sanitize(src, "ex") == expected
 
@@ -66,5 +68,7 @@ def test_an_image_only_choice_needs_words_even_if_the_description_is_empty():
         out = sanitize(f'<p><img src="shot.png"{alt}></p>', "ex", choice=True)
         assert 'alt="Image without a description"' in out
     border = '<img src="shot.png" alt="">'
-    assert sanitize("Words" + border, "ex", choice=True) == "Words" + IMG.replace(" loading=", ' alt="" loading=')
+    assert sanitize("Words" + border, "ex", choice=True) == "Words" + IMG.replace(
+        " loading=", ' alt="" loading='
+    )
     assert sanitize('<img src="bad.svg" alt="not shown">', "ex", choice=True) == ""
