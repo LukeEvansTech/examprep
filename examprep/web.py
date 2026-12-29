@@ -79,7 +79,9 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
     design.static(app, HERE / "static")
     design.mount(app)
     tpl = Jinja2Templates(directory=HERE / "templates")
-    tpl.env.filters["bank_html"] = lambda html, exam: Markup(sanitize(html, exam))
+    tpl.env.filters["bank_html"] = lambda html, exam, choice=False: Markup(
+        sanitize(html, exam, choice=choice)
+    )
     tpl.env.filters["markdown"] = lambda text: Markup(md(text))
     tpl.env.filters["topic"] = views.short_topic
     tabs = [

@@ -32,7 +32,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 import pytest
-from examprep import play, rules, store
+from examprep import play, rules, store, words
 from examprep.config import Settings
 from examprep.web import create_app
 from fastapi.testclient import TestClient
@@ -596,6 +596,28 @@ def test_a_refused_websocket_is_closed_with_1008(tmp_path):
 
 
 # --- text from a bank is escaped in the player ---
+
+
+def test_only_an_unlabelled_image_answer_gets_a_fallback_on_both_pages(tmp_path):
+    w = study_world(tmp_path)
+    qid = w.current()
+    with w.db.tx() as c:
+        data = json.loads(
+            c.execute("SELECT data FROM questions WHERE id = ?", (qid,)).fetchone()[0]
+        )
+        data["stemHtml"] = '<img src="stem.png" alt="">'
+        data["choices"] = [
+            {"letter": "A", "html": '<img src="shape.png" alt="">'},
+            {"letter": "B", "html": 'Square <img src="icon.png" alt="">'},
+            {"letter": "C", "html": '<img src="other.png" alt="A triangle">'},
+        ]
+        c.execute("UPDATE questions SET data = ? WHERE id = ?", (json.dumps(data), qid))
+    for path in ("play", f"q/{qid}"):
+        page = w.client.get(f"/x/{CODE}/{path}").text
+        assert f'shape.png" alt="{words.UNDESCRIBED_IMAGE}"' in page
+        assert 'icon.png" alt=""' in page
+        assert 'other.png" alt="A triangle"' in page
+        assert 'stem.png" alt=""' in page
 
 
 def test_nothing_from_a_bank_reaches_the_player_as_markup(tmp_path):
