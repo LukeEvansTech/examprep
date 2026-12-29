@@ -1,4 +1,4 @@
-fieldkit[web,push] @ git+https://github.com/LukeEvansTech/fieldkit@v0.104.0
+fieldkit[web,push] @ git+https://github.com/LukeEvansTech/fieldkit@v0.108.0
 jinja2
 python-multipart
 uvicorn
