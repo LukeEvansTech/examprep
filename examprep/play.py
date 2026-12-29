@@ -178,6 +178,8 @@ def grade(ctx: Ctx, s: Session, ids: list[str], at: datetime) -> bool:
     """Grade the given answers: one ``answers`` row per question per session (so a repeat adds
     nothing) and one move of the question's card. True when any was not there before."""
     added = False
+    cards = {r["questionId"]: r for r in ctx.state["srs"]}
+    answered_at = stamp(at)
     for qid in ids:
         q = ctx.by_id.get(qid)
         if q is None:
@@ -194,20 +196,22 @@ def grade(ctx: Ctx, s: Session, ids: list[str], at: datetime) -> bool:
                 "mode": s["mode"],
                 "given": given,
                 "correct": correct,
-                "at": stamp(at),
+                "at": answered_at,
             },
         )
         if not fresh:
             continue  # this session already graded the question: do not move the card twice
         added = True
-        card = next((r for r in ctx.state["srs"] if r["questionId"] == qid), None)
-        if card and card["at"] >= stamp(at):
+        card = cards.get(qid)
+        if card and card["at"] >= answered_at:
             continue  # an answer sent late: the card has moved since
-        row = srs.next_srs(qid, s["exam"], ctx.state["srs"], correct, at)
+        row = srs.next_srs(qid, s["exam"], card["card"] if card else None, correct, at)
         store.put_srs(ctx.c, ctx.user_id, row, srs.card_json(row["card"]))
-        ctx.state["srs"] = [r for r in ctx.state["srs"] if r["questionId"] != qid] + [
-            row
-        ]
+        # As before, a moved card goes to the end in grading order.
+        cards.pop(qid, None)
+        cards[qid] = row
+    if added:
+        ctx.state["srs"] = list(cards.values())
     return added
 
 

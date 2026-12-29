@@ -365,10 +365,9 @@ def next_card(
 
 
 def next_srs(
-    qid: str, exam: str, srs_rows: list[dict[str, Any]], correct: bool, at: datetime
+    qid: str, exam: str, prev: dict[str, Any] | None, correct: bool, at: datetime
 ) -> dict[str, Any]:
     """The ``SrsRow`` ``nextSrs`` returns (``card`` still a dict)."""
-    prev = next((r["card"] for r in srs_rows if r["questionId"] == qid), None)
     card = next_card(prev, at, correct)
     return {
         "questionId": qid,

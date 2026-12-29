@@ -63,7 +63,8 @@ def questions_kept(ctx: play.Ctx) -> dict[str, Any]:
 
 def picks(ctx: play.Ctx, env: play_web.Env) -> dict[str, Any]:
     """Per way to start and topic (empty for all of them), the questions a session would ask."""
-    topics = ["", *sorted({q["topic"] for q in ctx.bank["questions"]})]
+    picker = rules.QuestionPicker(ctx.bank["questions"], ctx.state, ctx.now)
+    topics = picker.topics
     out = []
     for start, (mode, order) in STARTS.items():
         name = play.MODE_NAME[mode]
@@ -81,11 +82,8 @@ def picks(ctx: play.Ctx, env: play_web.Env) -> dict[str, Any]:
                         "topic": topic,
                         "ids": [
                             q["id"]
-                            for q in rules.pick_questions(
-                                ctx.bank["questions"],
-                                ctx.state,
+                            for q in picker.pick(
                                 {"mode": mode, "topic": topic or None, "order": order},
-                                ctx.now,
                                 env.rng,
                             )
                         ],
