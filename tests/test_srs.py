@@ -101,11 +101,9 @@ def test_sample_covers_every_state_and_fuzzed_intervals():
 
 def test_next_srs_matches_the_row_shape():
     at = datetime(2026, 10, 1, 12, 0, 0, 123000, tzinfo=UTC)
-    row = srs.next_srs("q1", "az-104", [], True, at)
+    row = srs.next_srs("q1", "az-104", None, True, at)
     assert list(row) == ["questionId", "exam", "card", "due", "at"]
     assert row["at"] == "2026-10-01T12:00:00.123Z"
     assert row["due"] == row["card"]["due"] == "2026-10-01T12:10:00.123Z"
-    again = srs.next_srs(
-        "q1", "az-104", [{"questionId": "q1", "card": row["card"]}], False, at
-    )
+    again = srs.next_srs("q1", "az-104", row["card"], False, at)
     assert again["card"]["reps"] == 2 and again["card"]["state"] == 1

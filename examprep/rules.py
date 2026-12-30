@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import random
 from datetime import UTC, datetime
+from functools import cached_property
 from typing import Any
 
 from examprep.jsx import locale_sorted, parse_date_ms, sort_chars, u16
@@ -98,6 +99,67 @@ def _slice(xs: list[Q], count: Any) -> list[Q]:
     return xs[: int(count)] if count else xs
 
 
+class QuestionPicker:
+    """One request's playable groups. Prepare history only for modes that use it."""
+
+    def __init__(self, qs: list[Q], state: State, now: datetime | None = None):
+        self.state = state
+        self.now = now
+        self.all_questions: list[Q] = []
+        self.by_topic: dict[str, list[Q]] = {}
+        for q in qs:
+            # A topic with only pending transcriptions must still be listed.
+            group = self.by_topic.setdefault(q["topic"], [])
+            if playable(q, state):
+                self.all_questions.append(q)
+                group.append(q)
+
+    @property
+    def topics(self) -> list[str]:
+        """All questions first, then each topic in the phone's order."""
+        return ["", *sorted(self.by_topic)]
+
+    @cached_property
+    def _weak(self) -> set[str]:
+        flags: dict[str, bool] = {}
+        for row in self.state["flags"]:
+            flags.setdefault(row["questionId"], row["flagged"])  # first flag wins
+        missed = {
+            k for k, a in last_answers(self.state).items() if a.get("correct") is False
+        }
+        return missed | {k for k, flagged in flags.items() if flagged}
+
+    @cached_property
+    def _due(self) -> set[str]:
+        return due_ids(self.state, self.now)
+
+    @cached_property
+    def _seen(self) -> set[str]:
+        return {r["questionId"] for r in self.state["srs"]}
+
+    def pick(self, p: dict[str, Any], rng: random.Random | None = None) -> list[Q]:
+        """Apply the session's order and cap to its own pool, never to a wider one."""
+        topic = p.get("topic")
+        pool = self.by_topic.get(topic, []) if topic else self.all_questions
+        shuffle = (rng or random).shuffle
+        if p["mode"] == "srs":
+            due = [q for q in pool if q["id"] in self._due]
+            shuffle(due)
+            fresh = sorted(
+                (q for q in pool if q["id"] not in self._seen),
+                key=lambda q: q["number"],
+            )
+            return _slice(due + fresh[: max(0, 10 - len(due))], p.get("count"))
+        if p["mode"] == "weak":
+            pool = [q for q in pool if q["id"] in self._weak]
+        if p.get("order") == "number":
+            pool = sorted(pool, key=lambda q: q["number"])
+        else:
+            pool = list(pool)
+            shuffle(pool)
+        return _slice(pool, p.get("count"))
+
+
 def pick_questions(
     qs: list[Q],
     s: State,
@@ -106,38 +168,7 @@ def pick_questions(
     rng: random.Random | None = None,
 ) -> list[Q]:
     """Choose a session's questions. Shuffles use ``rng`` (TypeScript: Math.random)."""
-    shuffle = (rng or random).shuffle
-
-    def shuffled(xs: list[Q]) -> list[Q]:
-        xs = list(xs)
-        shuffle(xs)
-        return xs
-
-    topic = p.get("topic")
-    pool = [q for q in qs if playable(q, s) and (not topic or q["topic"] == topic)]
-    if p["mode"] == "weak":
-        last = last_answers(s)
-        pool = [
-            q
-            for q in pool
-            if is_flagged(s, q["id"])
-            or (last.get(q["id"]) or {}).get("correct") is False
-        ]
-    if p["mode"] == "srs":
-        due = due_ids(s, now)
-        seen = {r["questionId"] for r in s["srs"]}
-        due_qs = shuffled([q for q in pool if q["id"] in due])
-        fresh = sorted(
-            (q for q in pool if q["id"] not in seen), key=lambda q: q["number"]
-        )
-        pool = due_qs + fresh[: max(0, 10 - len(due_qs))]  # top up with up to 10 new
-        return _slice(pool, p.get("count"))
-    pool = (
-        sorted(pool, key=lambda q: q["number"])
-        if p.get("order") == "number"
-        else shuffled(pool)
-    )
-    return _slice(pool, p.get("count"))
+    return QuestionPicker(qs, s, now).pick(p, rng)
 
 
 def stats(qs: list[Q], s: State, now: datetime | None = None) -> dict[str, int]:
