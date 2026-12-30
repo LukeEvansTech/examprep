@@ -432,11 +432,16 @@ def removal_mark(c: sqlite3.Connection, b: dict[str, Any], st: dict[str, Any]) -
         "SELECT name, length(bytes) FROM images WHERE exam = ? ORDER BY 1",
     ):
         kept.append([tuple(r) for r in c.execute(sql, (exam,))])
+    # Older banks have no revision until their next upload.
+    revision = Conn(c).one("SELECT value FROM kv WHERE key = ?", f"images:{exam}")
+    if revision:
+        kept.append([tuple(revision)])
     return fingerprint(dumps([question_rev(b), progress_mark(st), kept]), short=True)
 
 
 def remove_exam(c: sqlite3.Connection, exam: str) -> None:
     """Delete an exam, its images and everyone's progress, notes and own answers in it."""
+    c.execute("DELETE FROM kv WHERE key = ?", (f"images:{exam}",))
     c.execute(
         "DELETE FROM kv WHERE key IN (SELECT 'pass:' || user_id || ':' || id FROM results"
         " WHERE exam = ?) OR key IN (SELECT 'changed:' || id FROM questions WHERE exam = ?)",
@@ -465,6 +470,12 @@ def put_image(
         "INSERT INTO images (exam, name, mime, bytes) VALUES (?, ?, ?, ?)"
         " ON CONFLICT (exam, name) DO UPDATE SET mime = excluded.mime, bytes = excluded.bytes",
         (exam, name, mime, data),
+    )
+    # Replacements can keep both the name and the size. Change the bank's
+    # revision in this transaction so confirmation never needs to read the blobs.
+    c.execute(
+        "INSERT OR REPLACE INTO kv (key, value) VALUES (?, json_quote(hex(randomblob(16))))",
+        (f"images:{exam}",),
     )
 
 

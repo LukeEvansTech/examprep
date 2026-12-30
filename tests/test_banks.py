@@ -312,6 +312,44 @@ def test_removing_an_exam_asks_first_and_leaves_the_others(w):
     assert w.client.get("/x/bnk-1").status_code == 404
 
 
+def test_replacing_an_image_with_one_the_same_size_needs_fresh_confirmation(w):
+    # Two one-pixel GIFs with different first palette entries.
+    black = bytes.fromhex(
+        "47494638396101000100800000000000ffffff2c00000000010001000002024401003b"
+    )
+    red = black[:13] + b"\xff" + black[14:]
+    path = "/banks/bnk-1/remove"
+    w.upload(bank(question(1, images=["dot.gif"])))
+    w.images(("dot.gif", black))
+    assert store.image(w.db, "bnk-1", "dot.gif") == ("image/gif", black)
+    old = confirm_mark(w.client.post(path, data={"confirmed": "0"}).text)
+
+    w.images(("dot.gif", red))
+    response = w.client.post(path, data={"confirmed": "1", "mark": old})
+    assert "This exam changed since you were asked." in response.text
+    assert store.image(w.db, "bnk-1", "dot.gif") == ("image/gif", red)
+
+    fresh = confirm_mark(response.text)
+    assert (
+        w.client.post(path, data={"confirmed": "1", "mark": fresh}).status_code == 303
+    )
+    assert store.image(w.db, "bnk-1", "dot.gif") is None
+    assert w.rows()["kv"] == []
+
+
+def test_a_rolled_back_image_upload_keeps_the_original_confirmation(w):
+    path = "/banks/bnk-1/remove"
+    w.upload(bank(question(1)))
+    w.images(("a.png", PNG))
+    mark = confirm_mark(w.client.post(path, data={"confirmed": "0"}).text)
+    with w.db.tx() as c:
+        store.put_image(c, "bnk-1", "a.png", "image/png", PNG + b"x")
+        c.rollback()
+    assert store.image(w.db, "bnk-1", "a.png") == ("image/png", PNG)
+    response = w.client.post(path, data={"confirmed": "1", "mark": mark})
+    assert response.status_code == 303
+
+
 @pytest.mark.parametrize("later", ["note", "bank", "image"])
 def test_a_removal_confirmed_after_a_change_is_asked_again(w, later):
     w.upload(bank(question(1)))
