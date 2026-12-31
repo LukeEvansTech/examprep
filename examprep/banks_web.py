@@ -26,6 +26,7 @@ from .phone_shapes import _exam, _question, _review_item
 
 MAX_UPLOAD = 64 * 1024 * 1024  # one post, every file in it
 MAX_BANK = 8 * 1024 * 1024  # parsing a bank takes many times its size in memory
+MAX_IMAGE = 8 * 1024 * 1024  # each is held whole; words.py names it
 
 
 class Unusable(ValueError):
@@ -180,7 +181,7 @@ def mount(app: FastAPI, env: play_web.Env, tz: str) -> None:
 
     @app.post("/banks/images", response_class=HTMLResponse, dependencies=ok)
     async def upload_images(request: Request):
-        saved, refused = 0, []
+        saved, refused, too_large = 0, [], []
         async with _files(request) as form:
             code = str(form.get("exam", ""))
             await run_in_threadpool(known, code)
@@ -189,7 +190,10 @@ def mount(app: FastAPI, env: play_web.Env, tz: str) -> None:
                 raise HTTPException(400, words.NO_FILE)
             for f in files:  # one at a time: a bank can have hundreds
                 name = (f.filename or "").replace("\\", "/").rsplit("/", 1)[-1]
-                data = await f.read()
+                data = await f.read(MAX_IMAGE + 1)
+                if len(data) > MAX_IMAGE:
+                    too_large.append(name)
+                    continue
                 mime = api.sniff_image(data)
                 if mime is None or api.IMAGE_NAME.fullmatch(name) is None:
                     refused.append(name)
@@ -198,11 +202,14 @@ def mount(app: FastAPI, env: play_web.Env, tz: str) -> None:
                 saved += 1
 
         def answer() -> HTMLResponse:
+            errors = [words.images_refused(refused)] if refused else []
+            if too_large:
+                errors.append(words.images_too_large(too_large))
             return show(
                 request,
                 200 if saved else 400,
                 said=words.images_saved(code, saved) if saved else None,
-                error=words.images_refused(refused) if refused else None,
+                error=" ".join(errors) or None,
                 missing=words.images_missing(missing_images(db, known(code))),
             )
 

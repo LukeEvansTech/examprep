@@ -48,7 +48,7 @@ A request under any other hostname gets a plain-text 400 (`Invalid host`), so se
 On the web, "Question banks" (`/banks`) uploads a bank file and its images, lists the exams and
 removes one. These pages take no key, so they rely on the sign-in in front of the app like every
 other page. A file is refused, and nothing changes, if the app could not show the exam or
-one of its questions from it.
+one of its questions from it. An image over 8 MB is refused; the others sent with it are kept.
 
 A script uses the importer's routes instead:
 
