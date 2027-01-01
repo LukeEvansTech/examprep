@@ -25,7 +25,7 @@
         {
           "label": "Due for review",
           "value": "2",
-          "note": "of 8 scheduled"
+          "note": "of 9 scheduled"
         }
       ]
     },
@@ -53,17 +53,17 @@
           "emptyText": "Nothing to show yet.",
           "points": [
             {
-              "at": "2026-02-04T10:00:00Z",
+              "at": "2026-02-04",
               "value": 40.0,
               "label": "4 Feb 2026 · 40% · 2 of 5 · Passed · pass mark 40%"
             },
             {
-              "at": "2026-02-20T10:00:00Z",
+              "at": "2026-02-20",
               "value": 57.14285714285714,
               "label": "20 Feb 2026 · 57% · 4 of 7 · Failed · pass mark 70%"
             },
             {
-              "at": "2026-03-12T10:00:00Z",
+              "at": "2026-03-12",
               "value": 80.0,
               "label": "12 Mar 2026 · 80% · 4 of 5 · Passed · pass mark 70%"
             }
@@ -100,15 +100,15 @@
           "line": {
             "points": [
               {
-                "at": "2026-02-04T10:00:00Z",
+                "at": "2026-02-04",
                 "value": 40.0
               },
               {
-                "at": "2026-02-20T10:00:00Z",
+                "at": "2026-02-20",
                 "value": 57.14285714285714
               },
               {
-                "at": "2026-03-12T10:00:00Z",
+                "at": "2026-03-12",
                 "value": 80.0
               }
             ]
@@ -225,8 +225,8 @@
     {
       "kind": "bars",
       "title": "Reviews coming up",
-      "note": "Of 8 questions in spaced repetition, 2 are due now, 5 more in the 14 days from today and 1 later. A day with none due is left out.",
-      "empty": "None of the 8 questions in spaced repetition is due in the next 14 days.",
+      "note": "Of 9 questions in spaced repetition, 2 are due now, 5 more in the 14 days from today and 2 later. A day with none due is left out.",
+      "empty": "None of the 9 questions in spaced repetition is due in the next 14 days.",
       "rows": [
         {
           "label": "Due now",

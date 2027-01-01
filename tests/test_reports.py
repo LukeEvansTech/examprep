@@ -107,6 +107,11 @@ ROWS = {
         (ANN, "exb-2", at("03-31")),
         (ANN, "exb-3", at("04-01")),  # past the fortnight
         (ANN, "exb-4", "soon"),  # unreadable: never due
+        (
+            ANN,
+            "exb-5",
+            "2999-01-01T00:00:00.000Z",
+        ),  # a lifetime off, and still scheduled
         (BEN, "exb-6", at("03-17")),
     ],
 }
@@ -177,7 +182,7 @@ def test_the_tiles_count_across_every_exam(w):
         {"label": "Questions seen", "value": "11 of 19", "note": "58%"},
         {"label": "Last-try accuracy", "value": "36%", "note": "4 of 11 right"},
         {"label": "Timed exams", "value": "4", "note": "2 passed"},
-        {"label": "Due for review", "value": "2", "note": "of 8 scheduled"},
+        {"label": "Due for review", "value": "2", "note": "of 9 scheduled"},
     ]
 
 
@@ -220,9 +225,9 @@ def test_scores_chart_each_exam_with_two_timed_results(w):
     (one,) = s["panels"]  # Exam B has one result with a percent: no chart
     assert one["title"] == "EXA-100"
     assert [(p["at"], p["value"]) for p in one["points"]] == [
-        ("2026-02-04T10:00:00Z", 40.0),
-        ("2026-02-20T10:00:00Z", pytest.approx(400 / 7)),  # exact: 57% only in words
-        ("2026-03-12T10:00:00Z", 80.0),
+        ("2026-02-04", 40.0),
+        ("2026-02-20", pytest.approx(400 / 7)),  # exact: 57% only in words
+        ("2026-03-12", 80.0),
     ]
     # the first was sat under a mark of 40, so each point says its own outcome
     assert [p["label"] for p in one["points"][:2]] == [
@@ -272,8 +277,8 @@ def test_reviews_come_in_day_order_in_the_apps_zone(w):
         ("Mon 30 Mar", 1),
         ("Tue 31 Mar", 1),
     ]
-    counted = "2 are due now, 5 more in the 14 days from today and 1 later."
-    assert s["note"].startswith(f"Of 8 questions in spaced repetition, {counted}")
+    counted = "2 are due now, 5 more in the 14 days from today and 2 later."
+    assert s["note"].startswith(f"Of 9 questions in spaced repetition, {counted}")
 
 
 def test_most_missed_names_a_question_by_its_number(w):
@@ -343,6 +348,13 @@ def test_the_latest_exam_keeps_the_pass_mark_it_was_sat_under(w):
     (one,) = s["Timed exam scores"]["panels"]
     assert one["refs"][0]["value"] == 90.0
     assert "a fail against the pass mark of 90%." in one["sentence"]
+
+
+def test_a_timed_exam_is_drawn_on_the_day_its_label_says(w):
+    with w.db.tx() as c:  # half past midnight in London, on summer time
+        c.execute("UPDATE results SET at = '2026-07-14T23:30:00.000Z' WHERE id = 'r3'")
+    last = built(w)["Timed exam scores"]["panels"][0]["points"][-1]
+    assert last["at"] == "2026-07-15" and last["label"].startswith("15 Jul 2026 · 80%")
 
 
 def test_rows_the_app_never_wrote_do_not_take_the_page_down(w):

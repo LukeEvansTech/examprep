@@ -17,7 +17,7 @@ from __future__ import annotations
 import math
 import sqlite3
 from collections import Counter, defaultdict
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -33,9 +33,8 @@ from fieldkit import reports as fk  # type: ignore[import-untyped,import-not-fou
 from . import play_web, views, words
 from .jsx import js_round, parse_date_ms
 
-MIN_TOPIC = (
-    5  # questions answered before a topic's share is shown: fewer make a wild percent
-)
+# questions answered before a topic's share is shown: fewer make a wild percent
+MIN_TOPIC = 5
 MIN_WRONG = 2  # wrong answers before a question is one missed again and again ("twice")
 TOP = 10  # the rows of the topic bars and of the most-missed table
 AHEAD = 14  # the days of reviews shown, today included
@@ -75,14 +74,21 @@ CARDS = (
 
 
 def when(text: Any) -> datetime | None:
-    """A stored time in UTC. None for one that cannot be read, or so far from now that it has no
-    day in every zone: such a card is never due and such a result is not charted."""
+    """A stored time in UTC; None for one that cannot be read, as a card that is never due."""
     ms = parse_date_ms(text) if isinstance(text, str) else None
-    return (
-        None
-        if ms is None or not 0 <= ms < 1e13
-        else datetime.fromtimestamp(ms / 1000, UTC)
-    )
+    try:
+        return None if ms is None else datetime.fromtimestamp(ms / 1000, UTC)
+    except (OverflowError, OSError, ValueError):
+        return None
+
+
+def local_day(at: datetime | None, zone: ZoneInfo) -> date | None:
+    """The day of a time in the app's zone, as the pages show it; None at the calendar's edge,
+    where a time has no day in every zone."""
+    try:
+        return at and at.astimezone(zone).date()
+    except OverflowError:
+        return None
 
 
 def pass_mark(value: Any) -> int | float | None:
@@ -108,7 +114,7 @@ def share(part: int, whole: int) -> str:
     return f"{part:,} of {whole:,} ({percent(part, whole)}%)"
 
 
-def read(con: sqlite3.Connection, user_id: int) -> dict[str, Any]:
+def read(con: sqlite3.Connection, user_id: int, zone: ZoneInfo) -> dict[str, Any]:
     """Everything the sections count, for one person, in six bounded reads."""
     exams = {
         r["code"]: {"total": r["total"], "mark": pass_mark(r["mark"])}
@@ -142,7 +148,8 @@ def read(con: sqlite3.Connection, user_id: int) -> dict[str, Any]:
     timed = []
     for r in con.execute(RESULTS, (user_id,)):
         at = when(r["at"])
-        if at is None or r["exam"] not in exams or not r["total"] or r["total"] < 0:
+        on = local_day(at, zone)
+        if on is None or r["exam"] not in exams or not r["total"] or r["total"] < 0:
             continue  # an attempt with no questions has no percent, as on the exam page
         need = pass_mark(r["mark"])
         need = exams[r["exam"]]["mark"] if need is None else need
@@ -150,6 +157,7 @@ def read(con: sqlite3.Connection, user_id: int) -> dict[str, Any]:
             {
                 "exam": r["exam"],
                 "at": at,
+                "on": on,  # its day in the app's zone: what its label says and where it is drawn
                 "correct": r["correct"],
                 "total": r["total"],
                 "pct": percent(r["correct"], r["total"]),
@@ -250,13 +258,12 @@ def readiness(d: dict[str, Any], now: datetime) -> dict[str, Any]:
     )
 
 
-def day(at: datetime, tz: str) -> str:
-    """ "14 Oct 2026", in the app's zone."""
-    local = at.astimezone(ZoneInfo(tz))
-    return f"{local.day} {local:%b %Y}"
+def long_day(on: date) -> str:
+    """ "14 Oct 2026"."""
+    return f"{on.day} {on:%b %Y}"
 
 
-def score_panel(code: str, some: list[dict[str, Any]], tz: str) -> dict[str, Any]:
+def score_panel(code: str, some: list[dict[str, Any]]) -> dict[str, Any]:
     """One exam's timed results, oldest first, as a chart. Each point says its own outcome:
     a rounded score can read as the mark it missed, and an import can change the mark between
     two exams."""
@@ -276,8 +283,9 @@ def score_panel(code: str, some: list[dict[str, Any]], tz: str) -> dict[str, Any
         said += " An earlier exam had another pass mark: each point says its own."
     one = fk.panel(
         code.upper(),
-        # plotted exactly: a rounded 69.6% would sit on a 70% line it did not reach
-        [(r["at"], r["correct"] / r["total"] * 100) for r in some],
+        # On its day in the app's zone, as its label says: the chart would place a time on its
+        # UTC day. Plotted exactly: a rounded 69.6% would sit on a 70% line it did not reach.
+        [(r["on"], r["correct"] / r["total"] * 100) for r in some],
         sentence=said,
         refs=(
             [(need, "Latest pass mark" if moved else "Pass mark")]
@@ -287,14 +295,14 @@ def score_panel(code: str, some: list[dict[str, Any]], tz: str) -> dict[str, Any
         join=True,
     )
     for point, r in zip(one["points"], some):  # both oldest first
-        said = f"{day(r['at'], tz)} · {r['pct']}% · {r['correct']} of {r['total']}"
+        said = f"{long_day(r['on'])} · {r['pct']}% · {r['correct']} of {r['total']}"
         if r["need"] is not None:
             said += f" · {words.pass_at(r['passed'], r['need'])}"
         point["label"] = said
     return one
 
 
-def scores(d: dict[str, Any], tz: str) -> dict[str, Any]:
+def scores(d: dict[str, Any]) -> dict[str, Any]:
     """The percent scored at each timed exam, one chart for each exam with two or more. A trend
     section built from panels by hand: a percent needs its sign and a pass mark its line.
     """
@@ -303,9 +311,7 @@ def scores(d: dict[str, Any], tz: str) -> dict[str, Any]:
         by[r["exam"]].append(r)
     # not by[code]: the note counts the exams in by
     panels = [
-        score_panel(code, by[code], tz)
-        for code in d["exams"]
-        if len(by.get(code, ())) > 1
+        score_panel(code, by[code]) for code in d["exams"] if len(by.get(code, ())) > 1
     ]
     note = (
         "Each point is one finished timed exam: the percent of its questions answered right."
@@ -334,7 +340,7 @@ def weakest(d: dict[str, Any]) -> dict[str, Any]:
     )
     if len(enough) > TOP:
         note += f" The {TOP} weakest are shown."
-    short = Counter((exam, views.short_topic(topic)) for (exam, topic), *_ in enough)
+    short = Counter((exam, views.short_topic(topic)) for exam, topic in topics)
 
     def name(exam: str, topic: str) -> str:
         # "Topic 1, Storage" and "Topic 2, Storage" would both read "Storage"
@@ -438,11 +444,11 @@ def build(
 ) -> list[dict[str, Any]]:
     """Every section for one person, the most telling first, all read on ``con``."""
     now = now or datetime.now(UTC)
-    d = read(con, user_id)
+    d = read(con, user_id, ZoneInfo(tz))
     sections = [
         figures(d, now),
         readiness(d, now),
-        scores(d, tz),
+        scores(d),
         weakest(d),
         activity(d, tz, now),
         upcoming(d, tz, now),
