@@ -114,6 +114,34 @@ def share(part: int, whole: int) -> str:
     return f"{part:,} of {whole:,} ({percent(part, whole)}%)"
 
 
+def timed_exams(
+    con: sqlite3.Connection, user_id: int, exams: dict[str, Any], zone: ZoneInfo
+) -> list[dict[str, Any]]:
+    """One person's finished timed exams, oldest first, each with the pass mark it was sat
+    under and whether it passed, as the exam page's history decides it."""
+    timed = []
+    for r in con.execute(RESULTS, (user_id,)):
+        at = when(r["at"])
+        on = local_day(at, zone)
+        if on is None or r["exam"] not in exams or not r["total"] or r["total"] < 0:
+            continue  # an attempt with no questions has no percent, as on the exam page
+        need = pass_mark(r["mark"])
+        need = exams[r["exam"]]["mark"] if need is None else need
+        timed.append(
+            {
+                "exam": r["exam"],
+                "at": at,
+                "on": on,  # its day in the app's zone: what its label says and where it is drawn
+                "correct": r["correct"],
+                "total": r["total"],
+                "pct": percent(r["correct"], r["total"]),
+                "need": need,
+                "passed": need is not None and r["correct"] / r["total"] * 100 >= need,
+            }
+        )
+    return sorted(timed, key=lambda r: r["at"])
+
+
 def read(con: sqlite3.Connection, user_id: int, zone: ZoneInfo) -> dict[str, Any]:
     """Everything the sections count, for one person, in six bounded reads."""
     exams = {
@@ -145,27 +173,6 @@ def read(con: sqlite3.Connection, user_id: int, zone: ZoneInfo) -> dict[str, Any
         one["wrong"] += not a["correct"]
         if a["at"] > one["at"]:  # the latest answer, as rules.last_answers picks it
             one["at"], one["right"] = a["at"], bool(a["correct"])
-    timed = []
-    for r in con.execute(RESULTS, (user_id,)):
-        at = when(r["at"])
-        on = local_day(at, zone)
-        if on is None or r["exam"] not in exams or not r["total"] or r["total"] < 0:
-            continue  # an attempt with no questions has no percent, as on the exam page
-        need = pass_mark(r["mark"])
-        need = exams[r["exam"]]["mark"] if need is None else need
-        timed.append(
-            {
-                "exam": r["exam"],
-                "at": at,
-                "on": on,  # its day in the app's zone: what its label says and where it is drawn
-                "correct": r["correct"],
-                "total": r["total"],
-                "pct": percent(r["correct"], r["total"]),
-                "need": need,
-                "passed": need is not None and r["correct"] / r["total"] * 100 >= need,
-            }
-        )
-    timed.sort(key=lambda r: r["at"])
     cards = [
         (r["exam"], due)
         for r in con.execute(CARDS, (user_id,))
@@ -175,7 +182,7 @@ def read(con: sqlite3.Connection, user_id: int, zone: ZoneInfo) -> dict[str, Any
         "exams": exams,
         "stamps": stamps,
         "seen": list(seen.values()),
-        "timed": timed,
+        "timed": timed_exams(con, user_id, exams, zone),
         "cards": cards,
         "twins": {(r["exam"], r["number"]) for r in con.execute(TWINS)},
     }
