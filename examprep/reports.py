@@ -38,6 +38,8 @@ MIN_TOPIC = (
 MIN_WRONG = 2  # wrong answers before a question is one missed again and again ("twice")
 TOP = 10  # the rows of the topic bars and of the most-missed table
 AHEAD = 14  # the days of reviews shown, today included
+# What the shared report macro draws its charts with: fieldkit's own mount would set it.
+GLOBALS = {"fk_reports": {"chart": fk.drawn}}
 
 EXAMS = (
     "SELECT e.code, CASE WHEN json_valid(e.meta)"

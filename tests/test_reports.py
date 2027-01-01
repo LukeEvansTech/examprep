@@ -11,9 +11,8 @@ import json
 from datetime import UTC, datetime
 
 import pytest
-from test_phone import World, check, ok
-
 from examprep import play_web, reports
+from test_phone import World, check, ok
 
 NOW = datetime(
     2026, 3, 18, 12, 0, tzinfo=UTC

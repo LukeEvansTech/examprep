@@ -29,7 +29,6 @@ from fieldkit import (  # type: ignore[import-untyped,import-not-found]
     metrics,
     pages,
 )
-from fieldkit import reports as fk_reports  # type: ignore[import-untyped,import-not-found]
 from fieldkit.db import DB  # type: ignore[import-untyped,import-not-found]
 from markupsafe import Markup
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -95,8 +94,7 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
     version = s.common.version
     tpl.env.globals["sign_out_url"] = s.sign_out_url
     tpl.env.globals["w"] = words
-    # what the shared report macro draws its charts with; fieldkit's own mount would set it
-    tpl.env.globals["fk_reports"] = {"chart": fk_reports.drawn}
+    tpl.env.globals.update(reports.GLOBALS)
 
     def page(request: Request, name: str, nav: str, status: int = 200, **ctx: Any):
         base = {"nav": nav, "version": version, "exam": None, "status": status}
