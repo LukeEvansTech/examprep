@@ -29,6 +29,7 @@ from fieldkit import (  # type: ignore[import-untyped,import-not-found]
     metrics,
     pages,
 )
+from fieldkit import reports as fk_reports  # type: ignore[import-untyped,import-not-found]
 from fieldkit.db import DB  # type: ignore[import-untyped,import-not-found]
 from markupsafe import Markup
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -40,6 +41,7 @@ from . import (
     phone,
     play,
     play_web,
+    reports,
     review_web,
     rules,
     store,
@@ -86,12 +88,15 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
     tpl.env.filters["topic"] = views.short_topic
     tabs = [
         ("exams", words.TITLES["exams"], "/"),
+        ("reports", words.REPORTS, "/reports"),
         ("notifications", words.NOTIFICATIONS, "/notifications"),
     ]
     pages.register(tpl.env, "examprep", tabs, tz=s.common.timezone)
     version = s.common.version
     tpl.env.globals["sign_out_url"] = s.sign_out_url
     tpl.env.globals["w"] = words
+    # what the shared report macro draws its charts with; fieldkit's own mount would set it
+    tpl.env.globals["fk_reports"] = {"chart": fk_reports.drawn}
 
     def page(request: Request, name: str, nav: str, status: int = 200, **ctx: Any):
         base = {"nav": nav, "version": version, "exam": None, "status": status}
@@ -256,6 +261,7 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
     play_web.mount(app, env)
     review_web.mount(app, env)
     banks_web.mount(app, env, s.common.timezone)
+    reports.mount(app, env, s.common.timezone)
     api.mount(app, db, s.upload_key, now)
     phone.install(app, env, s.common.timezone)
     offline.install(app, env)

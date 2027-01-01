@@ -72,6 +72,7 @@ TITLES = {
     "settings": "Settings",
 }
 NOTIFICATIONS = "Notifications"  # the web page of sent alerts; the phone words its own
+REPORTS = "Reports"  # the tab and page of figures across exams
 ALL_EXAMS = "All exams"  # the first breadcrumb and the error page's button
 # The exam page's sections.
 HEADINGS = {
