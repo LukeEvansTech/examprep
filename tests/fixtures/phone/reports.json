@@ -1,0 +1,275 @@
+{
+  "generated": "2026-03-18T12:00:00Z",
+  "sections": [
+    {
+      "kind": "stats",
+      "title": "Across all exams",
+      "note": "Counted from the latest answer to each question now in a bank. Starting an exam over deletes its answers, timed results and schedule, so they leave every figure here.",
+      "empty": "No question now in a bank has been answered yet.",
+      "items": [
+        {
+          "label": "Questions seen",
+          "value": "11 of 19",
+          "note": "58%"
+        },
+        {
+          "label": "Last-try accuracy",
+          "value": "36%",
+          "note": "4 of 11 right"
+        },
+        {
+          "label": "Timed exams",
+          "value": "4",
+          "note": "2 passed"
+        },
+        {
+          "label": "Due for review",
+          "value": "2",
+          "note": "of 9 scheduled"
+        }
+      ]
+    },
+    {
+      "kind": "table",
+      "title": "Readiness by exam",
+      "note": "Covers 2 of 3 exams: those with an answer, a timed result or a review kept. Seen and Right count the latest answer to each question. Last exam is the newest timed exam and Due the reviews due now.",
+      "empty": "No exam has an answer to a question now in its bank yet.",
+      "head": ["Exam", "Seen", "Right", "Last exam", "Pass mark", "Result", "Due"],
+      "rows": [
+        ["EXA-100", "6 of 8 (75%)", "3 of 6 (50%)", "80%", "70%", "Pass", "2"],
+        ["EXB-200", "5 of 6 (83%)", "1 of 5 (20%)", "75%", "80%", "Fail", "0"]
+      ]
+    },
+    {
+      "kind": "trend",
+      "title": "Timed exam scores",
+      "note": "Each point is one finished timed exam: the percent of its questions answered right. Shows 1 of 2 exams with a timed result kept: a chart needs two.",
+      "empty": "No exam has two timed results yet.",
+      "panels": [
+        {
+          "title": "EXA-100",
+          "sentence": "80% in the latest of 3 timed exams (4 of 5 right), a pass against the pass mark of 70%. An earlier exam had another pass mark: each point says its own.",
+          "tone": "plain",
+          "emptyText": "Nothing to show yet.",
+          "points": [
+            {
+              "at": "2026-02-04T10:00:00Z",
+              "value": 40.0,
+              "label": "4 Feb 2026 · 40% · 2 of 5 · Passed · pass mark 40%"
+            },
+            {
+              "at": "2026-02-20T10:00:00Z",
+              "value": 57.14285714285714,
+              "label": "20 Feb 2026 · 57% · 4 of 7 · Failed · pass mark 70%"
+            },
+            {
+              "at": "2026-03-12T10:00:00Z",
+              "value": 80.0,
+              "label": "12 Mar 2026 · 80% · 4 of 5 · Passed · pass mark 70%"
+            }
+          ],
+          "ticks": [
+            {
+              "value": 40,
+              "label": "40"
+            },
+            {
+              "value": 50,
+              "label": "50"
+            },
+            {
+              "value": 60,
+              "label": "60"
+            },
+            {
+              "value": 70,
+              "label": "70"
+            },
+            {
+              "value": 80,
+              "label": "80"
+            }
+          ],
+          "refs": [
+            {
+              "label": "Latest pass mark",
+              "value": 70.0,
+              "valueLabel": "70"
+            }
+          ],
+          "line": {
+            "points": [
+              {
+                "at": "2026-02-04T10:00:00Z",
+                "value": 40.0
+              },
+              {
+                "at": "2026-02-20T10:00:00Z",
+                "value": 57.14285714285714
+              },
+              {
+                "at": "2026-03-12T10:00:00Z",
+                "value": 80.0
+              }
+            ]
+          }
+        }
+      ],
+      "figuresLabel": "Show the figures"
+    },
+    {
+      "kind": "bars",
+      "title": "Weakest topics",
+      "note": "The share of questions whose latest answer was wrong, for each topic with at least 5 questions answered: 2 of 3 topics answered in.",
+      "empty": "No topic has 5 questions answered yet.",
+      "rows": [
+        {
+          "label": "EXB-200 · Volumes",
+          "value": 80,
+          "text": "80% · 4 of 5",
+          "share": 0.8
+        },
+        {
+          "label": "EXA-100 · Addressing",
+          "value": 40,
+          "text": "40% · 2 of 5",
+          "share": 0.4
+        }
+      ]
+    },
+    {
+      "kind": "trend",
+      "title": "Answers each week",
+      "note": "One for each question answered in a session, a question since archived included, in whole weeks, Monday to Sunday. Only answers still kept are counted, and the week of the earliest one is left out as a part week.",
+      "empty": "No whole week of answers yet.",
+      "panels": [
+        {
+          "title": "",
+          "sentence": "6 answers in the last whole week, against a median of 0 a week over the 3 weeks before.",
+          "tone": "plain",
+          "emptyText": "No whole week of answers yet.",
+          "points": [
+            {
+              "at": "2026-02-09",
+              "value": 3.0,
+              "label": "Week of 9 Feb 2026 · 3 answers"
+            },
+            {
+              "at": "2026-02-16",
+              "value": 0.0,
+              "label": "Week of 16 Feb 2026 · 0 answers"
+            },
+            {
+              "at": "2026-02-23",
+              "value": 0.0,
+              "label": "Week of 23 Feb 2026 · 0 answers"
+            },
+            {
+              "at": "2026-03-02",
+              "value": 3.0,
+              "label": "Week of 2 Mar 2026 · 3 answers"
+            },
+            {
+              "at": "2026-03-09",
+              "value": 6.0,
+              "label": "Week of 9 Mar 2026 · 6 answers"
+            }
+          ],
+          "ticks": [
+            {
+              "value": 0,
+              "label": "0"
+            },
+            {
+              "value": 2,
+              "label": "2"
+            },
+            {
+              "value": 4,
+              "label": "4"
+            },
+            {
+              "value": 6,
+              "label": "6"
+            }
+          ],
+          "refs": [],
+          "line": {
+            "points": [
+              {
+                "at": "2026-02-09",
+                "value": 3.0
+              },
+              {
+                "at": "2026-02-16",
+                "value": 0.0
+              },
+              {
+                "at": "2026-02-23",
+                "value": 0.0
+              },
+              {
+                "at": "2026-03-02",
+                "value": 3.0
+              },
+              {
+                "at": "2026-03-09",
+                "value": 6.0
+              }
+            ]
+          }
+        }
+      ],
+      "figuresLabel": "Show the figures"
+    },
+    {
+      "kind": "bars",
+      "title": "Reviews coming up",
+      "note": "Of 9 questions in spaced repetition, 2 are due now, 5 more in the 14 days from today and 2 later. A day with none due is left out.",
+      "empty": "None of the 9 questions in spaced repetition is due in the next 14 days.",
+      "rows": [
+        {
+          "label": "Due now",
+          "value": 2,
+          "text": "2",
+          "share": 1.0
+        },
+        {
+          "label": "Later today",
+          "value": 1,
+          "text": "1",
+          "share": 0.5
+        },
+        {
+          "label": "Fri 20 Mar",
+          "value": 2,
+          "text": "2",
+          "share": 1.0
+        },
+        {
+          "label": "Mon 30 Mar",
+          "value": 1,
+          "text": "1",
+          "share": 0.5
+        },
+        {
+          "label": "Tue 31 Mar",
+          "value": 1,
+          "text": "1",
+          "share": 0.5
+        }
+      ]
+    },
+    {
+      "kind": "table",
+      "title": "Most-missed questions",
+      "note": "Questions now in a bank answered wrong at least twice, the most wrong first: 2 of 2.",
+      "empty": "No question now in a bank has been answered wrong twice.",
+      "head": ["Question", "Exam", "Wrong"],
+      "rows": [
+        ["Q2", "EXA-100", "3 of 3"],
+        ["Q1", "EXA-100", "2 of 3"]
+      ]
+    }
+  ]
+}

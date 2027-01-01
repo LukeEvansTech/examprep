@@ -8,6 +8,7 @@ certification question banks on a Mac or an iPhone.
 - **Spaced repetition** (FSRS) and **weak spots** (questions you last got wrong or flagged).
 - **A reminder** when questions are due for review, on a schedule you set, to the phone app or any [Apprise](https://github.com/caronc/apprise) channel.
 - **Question browser** with search and filters, a per-topic dashboard and exam history.
+- **Reports** across every exam: how much of each bank you have seen, timed scores against the pass mark, the weakest topics, answers per week and the reviews coming up.
 - **Disputed answers**: each question shows where its answer came from (the bank's own answer, community votes, or the cited docs). You can override any answer, and the overrides are counted as "our votes".
 - **Hotspot questions** are interactive, with a review queue for transcriptions.
 - **Rendered by the server**: a session resumes on any device. The pages need a connection; the phone app can study without one.
@@ -61,7 +62,8 @@ the only check on these two routes besides the hostname, so they can sit outside
 
 `/api/v1` is the JSON a phone app reads and writes: exams, an exam's page, the question list and
 a question, the open session (`/api/v1/exams/<code>/session`) and its moves, the review queue
-and a reset (`examprep/phone.py`). It has no sign-in of its own and must sit behind the gateway
+and a reset (`examprep/phone.py`), and the Reports page's sections at `/api/v1/reports`
+(`examprep/reports.py`). It has no sign-in of its own and must sit behind the gateway
 sign-in, never on the importer's open route. `tests/fixtures/phone/` holds one example answer
 per route, from an invented exam.
 

@@ -40,6 +40,7 @@ from . import (
     phone,
     play,
     play_web,
+    reports,
     review_web,
     rules,
     store,
@@ -86,12 +87,14 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
     tpl.env.filters["topic"] = views.short_topic
     tabs = [
         ("exams", words.TITLES["exams"], "/"),
+        ("reports", words.REPORTS, "/reports"),
         ("notifications", words.NOTIFICATIONS, "/notifications"),
     ]
     pages.register(tpl.env, "examprep", tabs, tz=s.common.timezone)
     version = s.common.version
     tpl.env.globals["sign_out_url"] = s.sign_out_url
     tpl.env.globals["w"] = words
+    tpl.env.globals.update(reports.GLOBALS)
 
     def page(request: Request, name: str, nav: str, status: int = 200, **ctx: Any):
         base = {"nav": nav, "version": version, "exam": None, "status": status}
@@ -256,6 +259,7 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments  # one loc
     play_web.mount(app, env)
     review_web.mount(app, env)
     banks_web.mount(app, env, s.common.timezone)
+    reports.mount(app, env, s.common.timezone)
     api.mount(app, db, s.upload_key, now)
     phone.install(app, env, s.common.timezone)
     offline.install(app, env)
