@@ -85,7 +85,7 @@ ROWS = {
             5,
             2,
         ),  # 40%, a pass at the mark it was sat under
-        ("r2", ANN, "exa-100", "02-20", 5, 3),
+        ("r2", ANN, "exa-100", "02-20", 7, 4),  # 57.14%: plotted exactly, said whole
         ("r3", ANN, "exa-100", "03-12", 5, 4),
         ("r4", ANN, "exb-200", "03-11", 4, 3),
         ("r5", ANN, "exb-200", "03-12", 0, 0),  # no questions: no percent to show
@@ -211,10 +211,10 @@ def test_scores_chart_each_exam_with_two_timed_results(w):
     assert one["title"] == "EXA-100"
     assert [(p["at"], p["value"]) for p in one["points"]] == [
         ("2026-02-04T10:00:00Z", 40.0),
-        ("2026-02-20T10:00:00Z", 60.0),
+        ("2026-02-20T10:00:00Z", 57.14),
         ("2026-03-12T10:00:00Z", 80.0),
     ]
-    assert one["points"][-1]["label"] == "12 Mar 2026 · 80% · 4 of 5"
+    assert one["points"][1]["label"] == "20 Feb 2026 · 57% · 4 of 7"
     assert one["refs"] == [{"label": "Pass mark", "value": 70.0, "valueLabel": "70"}]
     assert (
         one["sentence"]
@@ -268,8 +268,8 @@ def test_most_missed_names_a_question_by_its_number(w):
 def test_a_person_with_no_answers_reads_every_sections_empty_words(w):
     sections = built(w, CAT).values()
     assert [s["empty"] for s in sections] == [
-        "No question answered yet.",
-        "No exam has an answer yet.",
+        "No question now in a bank has been answered yet.",
+        "No exam has an answer to a question now in its bank yet.",
         "No exam has two timed results yet.",
         "No topic has 5 questions answered yet.",
         "No whole week of answers yet.",
@@ -298,6 +298,17 @@ def test_each_person_is_counted_alone(w):
     ]
     assert ben["Most-missed questions"]["rows"] == [["Q6", "EXB-200", "2 of 3"]]
     assert "Q6" not in json.dumps(built(w, ANN))
+
+
+def test_the_latest_exam_keeps_the_pass_mark_it_was_sat_under(w):
+    with w.db.tx() as c:  # as an import that changed the exam's mark records it
+        c.execute("INSERT INTO kv (key, value) VALUES ('pass:1:r3', 90)")
+    s = built(w)
+    assert s["Across all exams"]["items"][2]["note"] == "1 passed"
+    assert s["Readiness by exam"]["rows"][0][3:5] == ["80%", "90%"]
+    (one,) = s["Timed exam scores"]["panels"]
+    assert one["refs"][0]["value"] == 90.0
+    assert one["sentence"].endswith("against a pass mark of 90%.")
 
 
 def test_rows_the_app_never_wrote_do_not_take_the_page_down(w):

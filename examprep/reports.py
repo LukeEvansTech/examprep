@@ -191,7 +191,7 @@ def figures(d: dict[str, Any], now: datetime) -> dict[str, Any]:
         items,
         note="Counted from the latest answer to each question now in a bank. Starting an exam"
         " over deletes its answers, timed results and schedule, so they leave every figure here.",
-        empty="No question answered yet.",
+        empty="No question now in a bank has been answered yet.",
     )
 
 
@@ -230,7 +230,7 @@ def readiness(d: dict[str, Any], now: datetime) -> dict[str, Any]:
         note=f"Covers {len(rows)} of {pages.count(len(d['exams']), 'exam')}: those with an"
         " answer, a timed result or a review kept. Seen and Right count the latest answer to"
         " each question. Last exam is the newest timed exam and Due the reviews due now.",
-        empty="No exam has an answer yet.",
+        empty="No exam has an answer to a question now in its bank yet.",
     )
 
 
@@ -252,7 +252,10 @@ def scores(d: dict[str, Any], tz: str) -> dict[str, Any]:
         some = by.get(code, [])  # not by[code]: the note counts the exams in by
         if len(some) < 2:
             continue
-        newest, need = some[-1], d["exams"][code]["mark"]
+        newest = some[-1]
+        need = newest[
+            "need"
+        ]  # the mark the latest was sat under, as Readiness shows it
         said = (
             f"{newest['pct']}% in the latest of {len(some)} timed exams"
             f" ({newest['correct']} of {newest['total']} right)"
@@ -260,7 +263,8 @@ def scores(d: dict[str, Any], tz: str) -> dict[str, Any]:
         said += f", against a pass mark of {need}%." if need is not None else "."
         one = fk.panel(
             code.upper(),
-            [(r["at"], r["pct"]) for r in some],
+            # plotted exactly: a rounded 69.6% would sit on a 70% line it did not reach
+            [(r["at"], round(r["correct"] / r["total"] * 100, 2)) for r in some],
             sentence=said,
             refs=[(need, "Pass mark")] if need is not None else (),
             join=True,
@@ -321,7 +325,8 @@ def activity(d: dict[str, Any], tz: str, now: datetime) -> dict[str, Any]:
         noun="answer",
         tz=tz,
         now=now,
-        note="One for each question answered in a session, in whole weeks, Monday to Sunday."
+        note="One for each question answered in a session, a question since archived"
+        " included, in whole weeks, Monday to Sunday."
         " Only answers still kept are counted, and the week of the earliest one is left out as"
         " a part week.",
         empty="No whole week of answers yet.",
