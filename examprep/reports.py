@@ -248,63 +248,63 @@ def day(at: datetime, tz: str) -> str:
     return f"{local.day} {local:%b %Y}"
 
 
+def score_panel(code: str, some: list[dict[str, Any]], tz: str) -> dict[str, Any]:
+    """One exam's timed results, oldest first, as a chart. Each point says its own outcome:
+    a rounded score can read as the mark it missed, and an import can change the mark between
+    two exams."""
+    newest = some[-1]
+    need = newest["need"]  # the mark the latest was sat under, as Readiness shows it
+    said = (
+        f"{newest['pct']}% in the latest of {len(some)} timed exams"
+        f" ({newest['correct']} of {newest['total']} right)"
+    )
+    if need is None:
+        said += "."
+    else:
+        outcome = "pass" if newest["passed"] else "fail"
+        said += f", a {outcome} against the pass mark of {need}%."
+    moved = len({r["need"] for r in some}) > 1
+    if moved:
+        said += " An earlier exam had another pass mark: each point says its own."
+    one = fk.panel(
+        code.upper(),
+        # plotted exactly: a rounded 69.6% would sit on a 70% line it did not reach
+        [(r["at"], r["correct"] / r["total"] * 100) for r in some],
+        sentence=said,
+        refs=(
+            [(need, "Latest pass mark" if moved else "Pass mark")]
+            if need is not None
+            else ()
+        ),
+        join=True,
+    )
+    for point, r in zip(one["points"], some):  # both oldest first
+        said = f"{day(r['at'], tz)} · {r['pct']}% · {r['correct']} of {r['total']}"
+        if r["need"] is not None:
+            said += f" · {words.pass_at(r['passed'], r['need'])}"
+        point["label"] = said
+    return one
+
+
 def scores(d: dict[str, Any], tz: str) -> dict[str, Any]:
     """The percent scored at each timed exam, one chart for each exam with two or more. A trend
     section built from panels by hand: a percent needs its sign and a pass mark its line.
-    Each point says its own outcome, since a rounded score can read as the mark it missed and
-    an import can change the mark between two exams."""
+    """
     by = defaultdict(list)
     for r in d["timed"]:
         by[r["exam"]].append(r)
-    panels = []
-    for code in d["exams"]:
-        some = by.get(code, [])  # not by[code]: the note counts the exams in by
-        if len(some) < 2:
-            continue
-        newest = some[-1]
-        need = newest[
-            "need"
-        ]  # the mark the latest was sat under, as Readiness shows it
-        said = (
-            f"{newest['pct']}% in the latest of {len(some)} timed exams"
-            f" ({newest['correct']} of {newest['total']} right)"
-        )
-        if need is None:
-            said += "."
-        else:
-            outcome = "pass" if newest["passed"] else "fail"
-            said += f", a {outcome} against the pass mark of {need}%."
-        moved = len({r["need"] for r in some}) > 1
-        if moved:
-            said += " An earlier exam had another pass mark: each point says its own."
-        one = fk.panel(
-            code.upper(),
-            # plotted exactly: a rounded 69.6% would sit on a 70% line it did not reach
-            [(r["at"], r["correct"] / r["total"] * 100) for r in some],
-            sentence=said,
-            refs=(
-                [(need, "Latest pass mark" if moved else "Pass mark")]
-                if need is not None
-                else ()
-            ),
-            join=True,
-        )
-        for point, r in zip(one["points"], some):  # both oldest first
-            words_ = [
-                day(r["at"], tz),
-                f"{r['pct']}%",
-                f"{r['correct']} of {r['total']}",
-            ]
-            if r["need"] is not None:
-                words_.append(words.pass_at(r["passed"], r["need"]))
-            point["label"] = " · ".join(words_)
-        panels.append(one)
-    empty = "No exam has two timed results yet."
+    # not by[code]: the note counts the exams in by
+    panels = [
+        score_panel(code, by[code], tz)
+        for code in d["exams"]
+        if len(by.get(code, ())) > 1
+    ]
     note = (
         "Each point is one finished timed exam: the percent of its questions answered right."
         f" Shows {len(panels)} of {pages.count(len(by), 'exam')} with a timed result kept:"
         " a chart needs two."
     )
+    empty = "No exam has two timed results yet."
     return fk.trend("Timed exam scores", [], note=note, empty=empty) | {
         "panels": panels
     }
