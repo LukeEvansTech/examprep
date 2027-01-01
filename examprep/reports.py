@@ -131,7 +131,7 @@ def timed_exams(
             {
                 "exam": r["exam"],
                 "at": at,
-                "on": on,  # its day in the app's zone: what its label says and where it is drawn
+                "on": on,  # its day in the app's zone, which its label says
                 "correct": r["correct"],
                 "total": r["total"],
                 "pct": percent(r["correct"], r["total"]),
@@ -290,9 +290,11 @@ def score_panel(code: str, some: list[dict[str, Any]]) -> dict[str, Any]:
         said += " An earlier exam had another pass mark: each point says its own."
     one = fk.panel(
         code.upper(),
-        # On its day in the app's zone, as its label says: the chart would place a time on its
-        # UTC day. Plotted exactly: a rounded 69.6% would sit on a 70% line it did not reach.
-        [(r["on"], r["correct"] / r["total"] * 100) for r in some],
+        # At its instant, so two exams on one day keep their order and the phone places each
+        # in its own zone; the label gives the day in the app's. The page's chart draws an
+        # instant on its UTC day, which is at most the zone's offset from that label.
+        # Plotted exactly: a rounded 69.6% would sit on a 70% line it did not reach.
+        [(r["at"], r["correct"] / r["total"] * 100) for r in some],
         sentence=said,
         refs=(
             [(need, "Latest pass mark" if moved else "Pass mark")]

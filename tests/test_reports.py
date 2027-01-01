@@ -225,9 +225,9 @@ def test_scores_chart_each_exam_with_two_timed_results(w):
     (one,) = s["panels"]  # Exam B has one result with a percent: no chart
     assert one["title"] == "EXA-100"
     assert [(p["at"], p["value"]) for p in one["points"]] == [
-        ("2026-02-04", 40.0),
-        ("2026-02-20", pytest.approx(400 / 7)),  # exact: 57% only in words
-        ("2026-03-12", 80.0),
+        ("2026-02-04T10:00:00Z", 40.0),
+        ("2026-02-20T10:00:00Z", pytest.approx(400 / 7)),  # exact: 57% only in words
+        ("2026-03-12T10:00:00Z", 80.0),
     ]
     # the first was sat under a mark of 40, so each point says its own outcome
     assert [p["label"] for p in one["points"][:2]] == [
@@ -350,11 +350,13 @@ def test_the_latest_exam_keeps_the_pass_mark_it_was_sat_under(w):
     assert "a fail against the pass mark of 90%." in one["sentence"]
 
 
-def test_a_timed_exam_is_drawn_on_the_day_its_label_says(w):
+def test_a_timed_exam_is_labelled_with_its_day_in_the_apps_zone(w):
     with w.db.tx() as c:  # half past midnight in London, on summer time
         c.execute("UPDATE results SET at = '2026-07-14T23:30:00.000Z' WHERE id = 'r3'")
     last = built(w)["Timed exam scores"]["panels"][0]["points"][-1]
-    assert last["at"] == "2026-07-15" and last["label"].startswith("15 Jul 2026 · 80%")
+    # sent as the instant it was, which the phone places in its own zone
+    assert last["at"] == "2026-07-14T23:30:00Z"
+    assert last["label"].startswith("15 Jul 2026 · 80%")
 
 
 def test_rows_the_app_never_wrote_do_not_take_the_page_down(w):
