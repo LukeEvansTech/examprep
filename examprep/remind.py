@@ -15,7 +15,7 @@ from .config import Settings
 
 log = logging.getLogger("examprep")
 USER_ID = 1  # the seeded local user, which the first sign-in takes over
-LAST = "reminder_checked"  # kv: when the last check that was not a failed send ran
+LAST = "reminder_checked"  # kv: when the last check that did not have to be tried again ran
 
 
 def due(db: DB, now: datetime) -> list[tuple[str, int]]:
@@ -37,7 +37,9 @@ def due(db: DB, now: datetime) -> list[tuple[str, int]]:
 
 def check(db: DB, common: Common, now: datetime | None = None) -> str:
     """Send the reminder if anything is due. Returns ``notify.send``'s answer, or "nothing due".
-    The check is recorded unless the send failed, so a restart later that day tries again.
+    The check is recorded unless the alert was due and arrived nowhere, so a restart later that
+    day tries again. An alert a phone took is not sent again when a channel refused it, though
+    the answer still says "failed".
     """
     at = now or datetime.now(UTC)
     exams = due(db, at)
@@ -61,7 +63,7 @@ def check(db: DB, common: Common, now: datetime | None = None) -> str:
             open=f"exams/{one}" if one else "exams",
             collapse="due",
         )
-    if not answer.startswith("failed"):
+    if getattr(answer, "took", False) or not answer.startswith("failed"):
         db.put(LAST, at.timestamp())
     log.info("reminder: %s", answer)
     return answer

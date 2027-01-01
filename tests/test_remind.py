@@ -14,6 +14,7 @@ from examprep.web import create_app
 from fastapi.testclient import TestClient
 from fieldkit import notify, push, scheduler
 
+SEND = notify.send  # the library's own, which ``world`` replaces
 NOW = datetime(2026, 1, 5, 8, 0, tzinfo=UTC)
 
 
@@ -177,6 +178,92 @@ def test_a_failed_send_is_tried_again_at_the_next_start(world, started):
     remind.start(db, s)
     remind.start(db, s)
     assert len(sent) == 2 and len(started) == 2
+
+
+@pytest.fixture
+def routes(world, monkeypatch):
+    """FieldKit's own ``send`` over a channel and a phone that are both invented: what each
+    answers is set here, and nothing leaves the process."""
+    s, db, _, _ = world
+    common = dataclasses.replace(
+        s.common,
+        apprise_urls="json://channel.invalid",
+        apns_key_id="invented",
+        apns_team_id="invented",
+        apns_key="invented",
+        apns_topic="invented",
+    )
+    push.register(db, "ab" * 32, "production")
+    card(db, "one-1", 1, NOW)
+    db.put(remind.LAST, NOW.timestamp())
+    says = {"channel": "sent", "phone": 200}
+    tried = []
+
+    def channel(urls, *_):
+        if not urls:
+            return "off"
+        tried.append("channel")
+        return says["channel"]
+
+    def phone(*_, **__):
+        tried.append("phone")
+        return [push.Result("abababab", says["phone"], "")]
+
+    monkeypatch.setattr(notify, "send", SEND)
+    monkeypatch.setattr(notify, "_apprise", channel)
+    monkeypatch.setattr(push, "send", phone)
+    return dataclasses.replace(s, common=common), db, says, tried
+
+
+@pytest.mark.parametrize(
+    "channel, phone, rounds",
+    [
+        ("sent", 200, 1),
+        (notify.REFUSED, 200, 1),  # the phone has it: a restart must not send it again
+        ("sent", 500, 1),
+        (notify.REFUSED, 500, 2),  # it arrived nowhere
+    ],
+)
+def test_a_restart_sends_again_only_what_arrived_nowhere(
+    routes, started, channel, phone, rounds
+):
+    s, db, says, tried = routes
+    says.update(channel=channel, phone=phone)
+    remind.start(db, s)
+    assert (db.get(remind.LAST, None) > NOW.timestamp()) is (rounds == 1)
+    remind.start(db, s)
+    assert tried == ["channel", "phone"] * rounds and len(started) == 2
+
+
+def test_a_total_refusal_is_not_tried_again_once_it_arrives(routes, started):
+    s, db, says, tried = routes
+    says.update(channel=notify.REFUSED, phone=500)
+    remind.start(db, s)
+    says["phone"] = 200
+    remind.start(db, s)
+    remind.start(db, s)
+    assert tried == ["channel", "phone"] * 2 and len(started) == 3
+
+
+def test_a_part_refusal_is_still_reported(routes, caplog):
+    s, db, says, _ = routes
+    says["channel"] = notify.REFUSED
+    with caplog.at_level("INFO", "examprep"):
+        assert remind.check(db, s.common, NOW) == notify.REFUSED
+    assert f"reminder: {notify.REFUSED}" in caplog.text
+
+
+def test_nothing_due_and_nowhere_to_send_are_checks(routes, started):
+    s, db, _, tried = routes
+    nowhere = dataclasses.replace(s.common, apprise_urls="", apns_key="")
+    db.put(remind.LAST, 0)
+    assert remind.check(db, nowhere, NOW) == "off"
+    assert db.get(remind.LAST, None) == NOW.timestamp()
+    db.put(remind.LAST, 0)
+    early = NOW - timedelta(days=1)
+    assert remind.check(db, s.common, early) == "nothing due"
+    assert db.get(remind.LAST, None) == early.timestamp()
+    assert not tried and not started
 
 
 def test_the_command_checks_now(world, capsys):
