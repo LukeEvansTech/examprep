@@ -179,7 +179,8 @@ BANK_NOTE = (
 EXAM, IMAGES = "Exam", "Images"
 IMAGE_FILES, UPLOAD_IMAGES = "Image files", "Upload images"
 IMAGE_NOTE = (
-    "PNG, JPEG, GIF or WebP, named as the bank names them. Several at once is fine."
+    "PNG, JPEG, GIF or WebP, up to 8 MB each, named as the bank names them."
+    " Several at once is fine."
 )
 REMOVE_EXAM = "Remove"
 NO_FILE = "Choose a file first."
@@ -230,6 +231,11 @@ def images_saved(code: str, n: int) -> str:
 def images_refused(names: list[str]) -> str:
     """Files that were not stored."""
     return f"Not stored, as not an image or not a plain name: {_names(names)}."
+
+
+def images_too_large(names: list[str]) -> str:
+    """Files over ``banks_web.MAX_IMAGE``, which were not stored."""
+    return f"Not stored, as larger than 8 MB: {_names(names)}."
 
 
 def images_missing(names: list[str]) -> str | None:

@@ -8,11 +8,12 @@ import re
 from datetime import UTC, datetime
 
 import pytest
-from examprep import banks_web, store
+from examprep import banks_web, store, words
 from examprep.config import Settings
 from examprep.db import open_db
 from examprep.web import create_app
 from fastapi.testclient import TestClient
+from starlette.datastructures import UploadFile
 
 HOME = "http://localhost"
 PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 20
@@ -264,6 +265,54 @@ def test_an_upload_is_bounded_before_it_is_read(w, monkeypatch):
     assert w.client.post("/banks", content=chunks).status_code == 411
     assert w.client.post("/banks", data={"bank": "x"}).status_code == 415
     assert w.rows()["exams"] == []
+
+
+def test_an_image_over_the_limit_is_refused_and_the_others_are_kept(w, monkeypatch):
+    monkeypatch.setattr(banks_web, "MAX_IMAGE", len(PNG))
+    reads = []
+    read = UploadFile.read
+
+    async def recorded(self, size=-1):
+        data = await read(self, size)
+        reads.append((size, len(data)))
+        return data
+
+    monkeypatch.setattr(UploadFile, "read", recorded)
+    w.upload(bank(question(1, images=["a.png", "big.png", "c.png"])))
+    reads.clear()
+    r = w.images(
+        ("a.png", PNG),
+        ("big.png", PNG + b"0" * 500),
+        ("bad.png", b"<svg/>"),
+        ("c.png", PNG),
+    )
+    assert r.status_code == 200
+    assert "2 images saved for BNK-1." in r.text
+    assert "not a plain name: bad.png." in r.text
+    assert "Not stored, as larger than 8 MB: big.png." in r.text
+    assert "1 image is still to upload: big.png." in r.text
+    assert [n for _, n, *_ in w.rows()["images"]] == ["a.png", "c.png"]
+    limit = len(PNG) + 1  # one byte more than is allowed says the file is too large
+    assert reads == [(limit, n) for n in (len(PNG), limit, 6, len(PNG))]
+
+
+def test_an_image_one_byte_over_the_limit_leaves_the_stored_one(w, monkeypatch):
+    monkeypatch.setattr(banks_web, "MAX_IMAGE", len(PNG))
+    w.upload(bank(question(1)))
+    assert w.images(("a.png", PNG)).status_code == 200
+    before = w.rows()
+    r = w.images(("a.png", PNG + b"0"))
+    assert r.status_code == 400
+    assert "Not stored, as larger than 8 MB: a.png." in r.text
+    assert "not a plain name" not in r.text
+    assert w.rows() == before
+
+
+def test_the_image_limit_is_the_one_the_page_names(w):
+    w.upload(bank(question(1)))
+    said = f"{banks_web.MAX_IMAGE // 1024**2} MB"
+    assert f"up to {said} each" in w.client.get("/banks").text
+    assert f"larger than {said}:" in words.images_too_large(["a.png"])
 
 
 @pytest.mark.parametrize("path", ["/banks", "/banks/images", "/banks/bnk-1/remove"])
