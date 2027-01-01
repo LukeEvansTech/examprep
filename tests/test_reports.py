@@ -281,6 +281,24 @@ def test_most_missed_names_a_question_by_its_number(w):
     assert s["rows"] == [["Q2", "EXA-100", "3 of 3"], ["Q1", "EXA-100", "2 of 3"]]
 
 
+def test_names_that_would_read_alike_are_told_apart(w, monkeypatch):
+    monkeypatch.setattr(reports, "MIN_TOPIC", 2)
+    with w.db.tx() as c:
+        # a second question numbered 2, and a second topic that shortens to "Addressing"
+        c.execute("UPDATE questions SET number = 2 WHERE id = 'exa-7'")
+        topic = '{"topic": "Topic 9, Addressing"}'
+        c.execute(
+            "UPDATE questions SET data = ? WHERE id IN ('exa-1', 'exa-2')", (topic,)
+        )
+    s = built(w)
+    assert s["Most-missed questions"]["rows"][0][0] == "Q2 (id exa-2)"
+    assert [r["label"] for r in s["Weakest topics"]["rows"]] == [
+        "EXB-200 · Volumes",
+        "EXA-100 · Topic 9, Addressing",
+        "EXA-100 · Topic 1, Addressing",
+    ]
+
+
 def test_a_person_with_no_answers_reads_every_sections_empty_words(w):
     sections = built(w, CAT).values()
     assert [s["empty"] for s in sections] == [
@@ -290,7 +308,7 @@ def test_a_person_with_no_answers_reads_every_sections_empty_words(w):
         "No topic has 5 questions answered yet.",
         "No whole week of answers yet.",
         "No question is in spaced repetition yet.",
-        "No question has been answered wrong twice.",
+        "No question now in a bank has been answered wrong twice.",
     ]
     for s in sections:
         assert "note" not in s

@@ -263,8 +263,8 @@
     {
       "kind": "table",
       "title": "Most-missed questions",
-      "note": "Questions answered wrong at least twice, over every answer still kept, the most wrong first: 2 of 2.",
-      "empty": "No question has been answered wrong twice.",
+      "note": "Questions now in a bank answered wrong at least twice, the most wrong first: 2 of 2.",
+      "empty": "No question now in a bank has been answered wrong twice.",
       "head": ["Question", "Exam", "Wrong"],
       "rows": [
         ["Q2", "EXA-100", "3 of 3"],

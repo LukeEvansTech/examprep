@@ -3,7 +3,8 @@
 
 An exam's own page shows that exam's tiles, topics and attempts; this is the view across exams.
 Every figure is counted from the rows still kept: "Start over" deletes an exam's answers, timed
-results and schedule, and an archived question leaves these counts as it leaves the exam page.
+results and schedule, and an archived question leaves these counts as it leaves the exam page:
+only the answers of each week still count the ones it was given.
 The sections carry their own words, written here beside the figures they describe, so the page
 and the phone word nothing themselves.
 
@@ -60,6 +61,11 @@ RESULTS = (
     "SELECT r.exam, r.at, r.total, r.correct, kv.value AS mark FROM results r"
     " LEFT JOIN kv ON kv.key = 'pass:' || r.user_id || ':' || r.id WHERE r.user_id = ?"
 )
+# A bank may give two questions one number: those are told apart by their id.
+TWINS = (
+    "SELECT exam, number FROM questions WHERE archived = 0"
+    " GROUP BY exam, number HAVING COUNT(*) > 1"
+)
 # As the exam page's Due tile counts: every card of a live question, one whose transcription
 # waits for review included, which no session serves until it is confirmed.
 CARDS = (
@@ -103,7 +109,7 @@ def share(part: int, whole: int) -> str:
 
 
 def read(con: sqlite3.Connection, user_id: int) -> dict[str, Any]:
-    """Everything the sections count, for one person, in five bounded reads."""
+    """Everything the sections count, for one person, in six bounded reads."""
     exams = {
         r["code"]: {"total": r["total"], "mark": pass_mark(r["mark"])}
         for r in con.execute(EXAMS)
@@ -119,6 +125,7 @@ def read(con: sqlite3.Connection, user_id: int) -> dict[str, Any]:
         one = seen.setdefault(
             q["id"],
             {
+                "id": q["id"],
                 "exam": q["exam"],
                 "number": q["number"],
                 "topic": str(q["topic"] or "No topic"),
@@ -162,6 +169,7 @@ def read(con: sqlite3.Connection, user_id: int) -> dict[str, Any]:
         "seen": list(seen.values()),
         "timed": timed,
         "cards": cards,
+        "twins": {(r["exam"], r["number"]) for r in con.execute(TWINS)},
     }
 
 
@@ -326,11 +334,18 @@ def weakest(d: dict[str, Any]) -> dict[str, Any]:
     )
     if len(enough) > TOP:
         note += f" The {TOP} weakest are shown."
+    short = Counter((exam, views.short_topic(topic)) for (exam, topic), *_ in enough)
+
+    def name(exam: str, topic: str) -> str:
+        # "Topic 1, Storage" and "Topic 2, Storage" would both read "Storage"
+        brief = views.short_topic(topic)
+        return f"{exam.upper()} · {brief if short[exam, brief] == 1 else topic}"
+
     return fk.bars(
         "Weakest topics",
         [
             (
-                f"{exam.upper()} · {views.short_topic(topic)}",
+                name(exam, topic),
                 percent(wrong, n),
                 f"{percent(wrong, n)}% · {wrong} of {n}",
             )
@@ -393,25 +408,24 @@ def missed(d: dict[str, Any]) -> dict[str, Any]:
     """The questions answered wrong most often, by number: never their text."""
     again = [q for q in d["seen"] if q["wrong"] >= MIN_WRONG]
     again.sort(
-        key=lambda q: (-q["wrong"], q["answered"], q["exam"], q["number"], q["at"])
+        key=lambda q: (-q["wrong"], q["answered"], q["exam"], q["number"], q["id"])
     )
-    note = (
-        "Questions answered wrong at least twice, over every answer still kept,"
-        f" the most wrong first: {min(TOP, len(again))} of {len(again)}."
-    )
+
+    def name(q: dict[str, Any]) -> str:
+        said = words.qnum(q["number"])
+        twin = (q["exam"], q["number"]) in d["twins"]
+        return f"{said} (id {q['id']})" if twin else said
+
     return fk.table(
         "Most-missed questions",
         ["Question", "Exam", "Wrong"],
         [
-            (
-                words.qnum(q["number"]),
-                q["exam"].upper(),
-                f"{q['wrong']} of {q['answered']}",
-            )
+            (name(q), q["exam"].upper(), f"{q['wrong']} of {q['answered']}")
             for q in again[:TOP]
         ],
-        note=note,
-        empty="No question has been answered wrong twice.",
+        note="Questions now in a bank answered wrong at least twice, the most wrong first:"
+        f" {min(TOP, len(again))} of {len(again)}.",
+        empty="No question now in a bank has been answered wrong twice.",
     )
 
 
