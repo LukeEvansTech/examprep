@@ -183,7 +183,15 @@ def test_the_tiles_count_across_every_exam(w):
 
 def test_readiness_has_a_row_for_each_exam_started(w):
     s = built(w)["Readiness by exam"]
-    assert s["head"] == ["Exam", "Seen", "Right", "Last exam", "Pass mark", "Due"]
+    assert s["head"] == [
+        "Exam",
+        "Seen",
+        "Right",
+        "Last exam",
+        "Pass mark",
+        "Result",
+        "Due",
+    ]
     assert s["rows"] == [
         [
             "EXA-100",
@@ -191,6 +199,7 @@ def test_readiness_has_a_row_for_each_exam_started(w):
             "3 of 6 (50%)",
             "80%",
             "70%",
+            "Pass",
             "2",
         ],
         [
@@ -199,6 +208,7 @@ def test_readiness_has_a_row_for_each_exam_started(w):
             "1 of 5 (20%)",
             "75%",
             "80%",
+            "Fail",
             "0",
         ],
     ]
@@ -211,14 +221,20 @@ def test_scores_chart_each_exam_with_two_timed_results(w):
     assert one["title"] == "EXA-100"
     assert [(p["at"], p["value"]) for p in one["points"]] == [
         ("2026-02-04T10:00:00Z", 40.0),
-        ("2026-02-20T10:00:00Z", 57.14),
+        ("2026-02-20T10:00:00Z", pytest.approx(400 / 7)),  # exact: 57% only in words
         ("2026-03-12T10:00:00Z", 80.0),
     ]
-    assert one["points"][1]["label"] == "20 Feb 2026 · 57% · 4 of 7"
-    assert one["refs"] == [{"label": "Pass mark", "value": 70.0, "valueLabel": "70"}]
-    assert (
-        one["sentence"]
-        == "80% in the latest of 3 timed exams (4 of 5 right), against a pass mark of 70%."
+    # the first was sat under a mark of 40, so each point says its own outcome
+    assert [p["label"] for p in one["points"][:2]] == [
+        "4 Feb 2026 · 40% · 2 of 5 · Passed · pass mark 40%",
+        "20 Feb 2026 · 57% · 4 of 7 · Failed · pass mark 70%",
+    ]
+    assert one["refs"] == [
+        {"label": "Latest pass mark", "value": 70.0, "valueLabel": "70"}
+    ]
+    assert one["sentence"] == (
+        "80% in the latest of 3 timed exams (4 of 5 right), a pass against the pass mark"
+        " of 70%. An earlier exam had another pass mark: each point says its own."
     )
     assert "Shows 1 of 2 exams with a timed result kept" in s["note"]
 
@@ -294,7 +310,7 @@ def test_each_person_is_counted_alone(w):
         "1",
     ]
     assert ben["Readiness by exam"]["rows"] == [
-        ["EXB-200", "1 of 6 (17%)", "0 of 1 (0%)", "90%", "80%", "1"]
+        ["EXB-200", "1 of 6 (17%)", "0 of 1 (0%)", "90%", "80%", "Pass", "1"]
     ]
     assert ben["Most-missed questions"]["rows"] == [["Q6", "EXB-200", "2 of 3"]]
     assert "Q6" not in json.dumps(built(w, ANN))
@@ -305,10 +321,10 @@ def test_the_latest_exam_keeps_the_pass_mark_it_was_sat_under(w):
         c.execute("INSERT INTO kv (key, value) VALUES ('pass:1:r3', 90)")
     s = built(w)
     assert s["Across all exams"]["items"][2]["note"] == "1 passed"
-    assert s["Readiness by exam"]["rows"][0][3:5] == ["80%", "90%"]
+    assert s["Readiness by exam"]["rows"][0][3:6] == ["80%", "90%", "Fail"]
     (one,) = s["Timed exam scores"]["panels"]
     assert one["refs"][0]["value"] == 90.0
-    assert one["sentence"].endswith("against a pass mark of 90%.")
+    assert "a fail against the pass mark of 90%." in one["sentence"]
 
 
 def test_rows_the_app_never_wrote_do_not_take_the_page_down(w):
@@ -320,7 +336,7 @@ def test_rows_the_app_never_wrote_do_not_take_the_page_down(w):
         c.execute("UPDATE results SET at = 'then' WHERE id = 'r2'")
     s = built(w)
     # no pass mark to set the score against
-    assert s["Readiness by exam"]["rows"][0][3:5] == ["80%", "—"]
+    assert s["Readiness by exam"]["rows"][0][3:6] == ["80%", "—", "—"]
     assert s["Timed exam scores"]["panels"][0]["refs"] == []
     assert s["Weakest topics"]["rows"][0]["label"] == "EXA-100 · Addressing"
 
@@ -329,7 +345,7 @@ def test_the_page_and_the_phone_are_given_the_same_sections(w):
     page = w.client.get("/reports")
     assert page.status_code == 200
     assert '<a href="/reports" aria-current="page">Reports</a>' in page.text
-    assert "Readiness by exam" in page.text and "a pass mark of 70%." in page.text
+    assert "Readiness by exam" in page.text and "the pass mark of 70%." in page.text
     answer = ok(w.get("/reports"))
     assert answer["generated"] == "2026-03-18T12:00:00Z"
     assert answer["sections"] == page.context["sections"] == list(built(w).values())

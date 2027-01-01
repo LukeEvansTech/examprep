@@ -34,10 +34,10 @@
       "title": "Readiness by exam",
       "note": "Covers 2 of 3 exams: those with an answer, a timed result or a review kept. Seen and Right count the latest answer to each question. Last exam is the newest timed exam and Due the reviews due now.",
       "empty": "No exam has an answer to a question now in its bank yet.",
-      "head": ["Exam", "Seen", "Right", "Last exam", "Pass mark", "Due"],
+      "head": ["Exam", "Seen", "Right", "Last exam", "Pass mark", "Result", "Due"],
       "rows": [
-        ["EXA-100", "6 of 8 (75%)", "3 of 6 (50%)", "80%", "70%", "2"],
-        ["EXB-200", "5 of 6 (83%)", "1 of 5 (20%)", "75%", "80%", "0"]
+        ["EXA-100", "6 of 8 (75%)", "3 of 6 (50%)", "80%", "70%", "Pass", "2"],
+        ["EXB-200", "5 of 6 (83%)", "1 of 5 (20%)", "75%", "80%", "Fail", "0"]
       ]
     },
     {
@@ -48,24 +48,24 @@
       "panels": [
         {
           "title": "EXA-100",
-          "sentence": "80% in the latest of 3 timed exams (4 of 5 right), against a pass mark of 70%.",
+          "sentence": "80% in the latest of 3 timed exams (4 of 5 right), a pass against the pass mark of 70%. An earlier exam had another pass mark: each point says its own.",
           "tone": "plain",
           "emptyText": "Nothing to show yet.",
           "points": [
             {
               "at": "2026-02-04T10:00:00Z",
               "value": 40.0,
-              "label": "4 Feb 2026 · 40% · 2 of 5"
+              "label": "4 Feb 2026 · 40% · 2 of 5 · Passed · pass mark 40%"
             },
             {
               "at": "2026-02-20T10:00:00Z",
-              "value": 57.14,
-              "label": "20 Feb 2026 · 57% · 4 of 7"
+              "value": 57.14285714285714,
+              "label": "20 Feb 2026 · 57% · 4 of 7 · Failed · pass mark 70%"
             },
             {
               "at": "2026-03-12T10:00:00Z",
               "value": 80.0,
-              "label": "12 Mar 2026 · 80% · 4 of 5"
+              "label": "12 Mar 2026 · 80% · 4 of 5 · Passed · pass mark 70%"
             }
           ],
           "ticks": [
@@ -92,7 +92,7 @@
           ],
           "refs": [
             {
-              "label": "Pass mark",
+              "label": "Latest pass mark",
               "value": 70.0,
               "valueLabel": "70"
             }
@@ -105,7 +105,7 @@
               },
               {
                 "at": "2026-02-20T10:00:00Z",
-                "value": 57.14
+                "value": 57.14285714285714
               },
               {
                 "at": "2026-03-12T10:00:00Z",

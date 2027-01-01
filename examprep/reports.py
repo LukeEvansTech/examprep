@@ -60,6 +60,8 @@ RESULTS = (
     "SELECT r.exam, r.at, r.total, r.correct, kv.value AS mark FROM results r"
     " LEFT JOIN kv ON kv.key = 'pass:' || r.user_id || ':' || r.id WHERE r.user_id = ?"
 )
+# As the exam page's Due tile counts: every card of a live question, one whose transcription
+# waits for review included, which no session serves until it is confirmed.
 CARDS = (
     "SELECT s.exam, s.due FROM srs s"
     " JOIN questions q ON q.id = s.question_id AND q.archived = 0 WHERE s.user_id = ?"
@@ -220,12 +222,18 @@ def readiness(d: dict[str, Any], now: datetime) -> dict[str, Any]:
                 share(sum(q["right"] for q in mine), len(mine)),
                 f"{r['pct']}%" if r else "None yet",
                 words.NOT_SEEN if need is None else f"{need}%",
+                # said in a word: a rounded 70% can be a fail at a pass mark of 70%
+                (
+                    words.pass_word(r["passed"])
+                    if r and need is not None
+                    else words.NOT_SEEN
+                ),
                 f"{due[code]:,}",
             )
         )
     return fk.table(
         "Readiness by exam",
-        ["Exam", "Seen", "Right", "Last exam", "Pass mark", "Due"],
+        ["Exam", "Seen", "Right", "Last exam", "Pass mark", "Result", "Due"],
         rows,
         note=f"Covers {len(rows)} of {pages.count(len(d['exams']), 'exam')}: those with an"
         " answer, a timed result or a review kept. Seen and Right count the latest answer to"
@@ -243,7 +251,8 @@ def day(at: datetime, tz: str) -> str:
 def scores(d: dict[str, Any], tz: str) -> dict[str, Any]:
     """The percent scored at each timed exam, one chart for each exam with two or more. A trend
     section built from panels by hand: a percent needs its sign and a pass mark its line.
-    """
+    Each point says its own outcome, since a rounded score can read as the mark it missed and
+    an import can change the mark between two exams."""
     by = defaultdict(list)
     for r in d["timed"]:
         by[r["exam"]].append(r)
@@ -260,19 +269,35 @@ def scores(d: dict[str, Any], tz: str) -> dict[str, Any]:
             f"{newest['pct']}% in the latest of {len(some)} timed exams"
             f" ({newest['correct']} of {newest['total']} right)"
         )
-        said += f", against a pass mark of {need}%." if need is not None else "."
+        if need is None:
+            said += "."
+        else:
+            outcome = "pass" if newest["passed"] else "fail"
+            said += f", a {outcome} against the pass mark of {need}%."
+        moved = len({r["need"] for r in some}) > 1
+        if moved:
+            said += " An earlier exam had another pass mark: each point says its own."
         one = fk.panel(
             code.upper(),
             # plotted exactly: a rounded 69.6% would sit on a 70% line it did not reach
-            [(r["at"], round(r["correct"] / r["total"] * 100, 2)) for r in some],
+            [(r["at"], r["correct"] / r["total"] * 100) for r in some],
             sentence=said,
-            refs=[(need, "Pass mark")] if need is not None else (),
+            refs=(
+                [(need, "Latest pass mark" if moved else "Pass mark")]
+                if need is not None
+                else ()
+            ),
             join=True,
         )
         for point, r in zip(one["points"], some):  # both oldest first
-            point["label"] = (
-                f"{day(r['at'], tz)} · {r['pct']}% · {r['correct']} of {r['total']}"
-            )
+            words_ = [
+                day(r["at"], tz),
+                f"{r['pct']}%",
+                f"{r['correct']} of {r['total']}",
+            ]
+            if r["need"] is not None:
+                words_.append(words.pass_at(r["passed"], r["need"]))
+            point["label"] = " · ".join(words_)
         panels.append(one)
     empty = "No exam has two timed results yet."
     note = (
