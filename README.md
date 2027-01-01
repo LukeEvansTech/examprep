@@ -76,6 +76,19 @@ A phone registers for notifications with `PUT /api/v1/devices/<token>` and withd
 `python -m examprep remind` checks for due questions now, and `python -m examprep push-test` sends
 every registered phone a test alert.
 
+For a scheduled reminder sent only to phones, Examprep checks again after 15 minutes and
+then 30 more if all attempts failed before connecting or received a temporary refusal.
+It counts due questions again and stops before the next scheduled time. If any phone
+accepted the reminder or its reply was lost, there is no automatic retry. No retries are
+added for Apprise, the manual command or a missed check made at startup.
+
+A restart cancels pending waits. To avoid sending the same phone reminder twice, Examprep
+records the attempt before contacting Apple. A crash during that step can cost a reminder.
+A scheduled time that passed while the app was down still gets one check at startup.
+If that check cannot make any connection, a later restart can try again. A manual phone
+attempt ends a pending retry, even when the manual attempt could not connect. After a
+sleep past the next scheduled time, the app checks the latest period once.
+
 A phone that has not opened the app for 90 days is dropped at the next send and registers again
 when it is opened. `APNS_KEEP_DAYS` changes the number of days; `0` keeps every phone.
 `python -m examprep push-forget a1b2c3d4` removes the one phone whose token starts with those
