@@ -31,7 +31,7 @@ cryptography==51.0.1
     # via fieldkit
 fastapi==0.170.5
     # via fieldkit
-fieldkit @ git+https://github.com/LukeEvansTech/fieldkit@v0.117.1
+fieldkit @ git+https://github.com/LukeEvansTech/fieldkit@v0.123.1
     # via -r requirements.in
 h11==0.16.0
     # via
