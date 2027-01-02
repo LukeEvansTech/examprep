@@ -18,6 +18,7 @@ By fieldkit's `APP.md` ("An app that does less, or more") that means no run ledg
 - `offline.py`: what the phone keeps to study without a connection, and the late answers it sends. The phone grades nothing and holds no picking rule: a late answer is graded here, once, under its session's ID. A timed exam is never played offline.
 - Which hostnames and origins the routes accept is `fieldkit.guard`: `HostGuard` middleware in `web.py` (every route but `/health`, `/api/health` and `/metrics`) and `guard.same_origin` on the routes that write.
 - `remind.py`: the due-for-review alert, on the schedule in `EXAMPREP_REMINDER`. It counts the questions a spaced repetition session would serve as due at that moment. The exam page's Due tile also counts a transcription waiting for review, which no session serves.
+- Phone-only reminders use the per-device results from `fieldkit.push` and record each notification attempt. Keep the reminder lock out of the retry waits. A restart or another scheduler must respect the existing check timestamp even when the answer from Apple was lost.
 - `rules.py`, `resolve.py`, `srs.py`: grading, picking, the answer rule and spaced repetition.
 - `sw.js`: the script that removes the service worker the earlier app installed.
 - `tests/*-oracle.json` record what the earlier TypeScript app did; the tests replay them.

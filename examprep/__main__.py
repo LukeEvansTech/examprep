@@ -46,13 +46,17 @@ def main(argv: list[str]) -> int:
     import uvicorn  # pylint: disable=import-outside-toplevel
 
     app = create_app(s, db)
-    remind.start(db, s)
-    uvicorn.run(
-        app,
-        host=os.environ.get("HOST", "127.0.0.1"),
-        port=int(os.environ.get("PORT", "8080")),
-        log_config=None,
-    )
+    handle = remind.start(db, s)
+    try:
+        uvicorn.run(
+            app,
+            host=os.environ.get("HOST", "127.0.0.1"),
+            port=int(os.environ.get("PORT", "8080")),
+            log_config=None,
+        )
+    finally:
+        if handle is not None:
+            handle.stop(timeout=2)
     return 0
 
 
